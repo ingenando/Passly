@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aviso de Privacidad — Passly</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1120;--surface:#111827;--surface-c:#1e293b;--tx:#f8fafc;--mu:#94a3b8;--line:#334155;--primary:#2563eb;--primary-container:rgba(37,99,235,.18);--on-primary:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.65;transition:background .2s ease,color .2s ease}
+.wrap{max-width:720px;margin:0 auto;padding:24px 18px 60px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--surface-c);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--primary);font-size:18px}
+header b{font-size:20px;letter-spacing:-.5px}
+.back{color:var(--primary);text-decoration:none;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px 22px;margin-top:16px}
+h1{font-size:24px;margin:4px 0 6px;letter-spacing:-.5px}
+.meta{color:var(--mu);font-size:13px;margin:0 0 16px}
+h2{font-size:17px;margin:26px 0 8px;color:var(--primary)}
+p{margin:0 0 12px;font-size:15px}
+footer{color:var(--mu);font-size:12px;text-align:center;margin-top:28px}
+a{color:var(--primary)}
+.theme-bar{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:16px}
+.theme-bar b{font-size:13px}
+.theme-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.th-btn{border:1px solid var(--line);background:var(--surface-c);color:var(--tx);border-radius:9999px;padding:8px 14px;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;display:flex;align-items:center;gap:7px}
+.th-btn.on{border-color:var(--primary);background:var(--primary-container);color:var(--primary)}
+.th-dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);display:inline-block}
+.swatch-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw.on{border-color:var(--tx);box-shadow:0 0 0 2px var(--primary)}
+.sw-pick{width:28px;height:28px;border:0;border-radius:50%;padding:0;background:transparent;cursor:pointer}
+</style>
+<script>
+/* Mismo sistema de tema de Passly: lee las mismas claves de localStorage,
+   asi la pagina legal abre con el tema y el acento que ya elegiste en Passly.
+   Si aun no elegiste nada, arranca en fondo oscuro (Grafito). */
+var THEMES = {
+  light: { bg:'#f4f6fb', sf:'#ffffff', sc:'#f8fafc', ln:'#e2e8f0', tx:'#0f172a', mu:'#64748b', cs:'light' },
+  oled:  { bg:'#000000', sf:'#0a0a0a', sc:'#121212', ln:'#222222', tx:'#f8fafc', mu:'#8e8e93', cs:'dark' },
+  slate: { bg:'#0b1120', sf:'#111827', sc:'#1e293b', ln:'#334155', tx:'#f8fafc', mu:'#94a3b8', cs:'dark' }
+};
+var ACCENTS = [['#2563eb','Azul v7'],['#7c3aed','Lavanda'],['#10b981','Esmeralda'],['#38bdf8','Cielo'],['#f43f5e','Coral'],['#14b8a6','Turquesa'],['#6366f1','Índigo']];
+function hexToRgb(hex){ var h=String(hex||'#2563eb').replace('#',''); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n=parseInt(h,16); return {r:(n>>16)&255,g:(n>>8)&255,b:n&255}; }
+function applyTheme(theme, accent){
+  var t = theme || localStorage.getItem('passly-theme-v7') || 'slate';
+  var a = accent || localStorage.getItem('passly-accent-v7') || '#2563eb';
+  var pal = THEMES[t] || THEMES.slate;
+  var r = document.documentElement.style;
+  r.setProperty('--bg', pal.bg); r.setProperty('--surface', pal.sf);
+  r.setProperty('--surface-c', pal.sc); r.setProperty('--line', pal.ln);
+  r.setProperty('--tx', pal.tx); r.setProperty('--mu', pal.mu);
+  r.setProperty('color-scheme', pal.cs);
+  var rgb = hexToRgb(a);
+  r.setProperty('--primary', a);
+  r.setProperty('--primary-container', 'rgba('+rgb.r+','+rgb.g+','+rgb.b+','+(t==='light'?'0.11':'0.18')+')');
+  r.setProperty('--on-primary', (0.299*rgb.r+0.587*rgb.g+0.114*rgb.b) > 165 ? '#000000' : '#ffffff');
+  try { localStorage.setItem('passly-theme-v7', t); localStorage.setItem('passly-accent-v7', a); } catch(e){}
+  document.querySelectorAll('[data-theme-btn]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-theme-btn')===t); });
+  document.querySelectorAll('[data-accent-btn]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-accent-btn').toLowerCase()===a.toLowerCase()); });
+  var pick = document.getElementById('accentPick'); if (pick) pick.value = a;
+}
+function setTheme(t){ applyTheme(t, null); }
+function setAccent(a){ applyTheme(null, a); }
+document.addEventListener('DOMContentLoaded', function(){ applyTheme(); });
+</script>
+</head>
+<body><div class="wrap">
+<header><div class="logo">P</div><b>Passly</b></header>
+<a class="back" href="../index.html">← Volver a Passly</a>
+
+<div class="theme-bar"><b>Tema</b>
+<div class="theme-grid">
+<button type="button" class="th-btn" data-theme-btn="light" onclick="setTheme('light')"><span class="th-dot" style="background:#f4f6fb"></span>Claro</button>
+<button type="button" class="th-btn" data-theme-btn="oled" onclick="setTheme('oled')"><span class="th-dot" style="background:#000000"></span>Negro OLED</button>
+<button type="button" class="th-btn" data-theme-btn="slate" onclick="setTheme('slate')"><span class="th-dot" style="background:#0b1120"></span>Grafito</button>
+</div>
+<b style="display:block;margin-top:14px">Color de acento</b>
+<div class="swatch-row" id="swatches"></div>
+</div>
+<script>
+(function(){
+  var row = document.getElementById('swatches');
+  ACCENTS.forEach(function(sw){
+    var b = document.createElement('button');
+    b.type='button'; b.className='sw'; b.style.background=sw[0]; b.title=sw[1];
+    b.setAttribute('data-accent-btn', sw[0]);
+    b.onclick=function(){ setAccent(sw[0]); };
+    row.appendChild(b);
+  });
+  var pick = document.createElement('input');
+  pick.type='color'; pick.id='accentPick'; pick.className='sw-pick'; pick.title='Color personalizado';
+  pick.onchange=function(){ setAccent(this.value); };
+  row.appendChild(pick);
+})();
+</script>
+
+<div class="card"><h1>Aviso de Privacidad</h1><p class="meta">Portal Web: passly.cloud-nx.com · NX Cloud Technologies · Noviembre de 2026</p>
+<h1>Aviso de Privacidad</h1><p class="meta">Portal Web: passly.cloud-nx.com · NX Cloud Technologies · Noviembre de 2026</p>
+
+<p>En NX Cloud Technologies valoramos la confianza y seguridad de quienes utilizan la plataforma web Passly (passly.cloud-nx.com). El presente Aviso de Privacidad explica de manera clara qué datos personales se recaban, con qué finalidad se utilizan y cómo se protegen dentro del portal.</p>
+<h2>1. Responsable de los Datos</h2>
+<p>El responsable del tratamiento y resguardo de los datos recabados en passly.cloud-nx.com es NX Cloud Technologies, operando como proyecto digital independiente de administración de grupos y suscripciones compartidas.</p>
+<h2>2. Datos Personales que Recabamos</h2>
+<p>Para el funcionamiento del portal y la seguridad de las cuentas compartidas, únicamente recabamos las siguientes categorías de información:</p>
+<p><strong>Datos de identificación y contacto:</strong> Nombre o alias del usuario, correo electrónico de acceso al portal y número telefónico (WhatsApp) para envío de recibos y soporte.</p>
+<p><strong>Datos de gestión y facturación:</strong> Plataformas contratadas, perfil asignado, fechas de corte, historial de pagos reportados, cálculos de prorrateo y solicitudes de alta o baja programada.</p>
+<p><strong>Datos técnicos y de auditoría de seguridad:</strong> Dirección IP, ubicación geográfica aproximada (ciudad, región y país), navegador, sistema operativo, token técnico para entrega de notificaciones push y registro de fecha y hora al revelar o copiar contraseñas.</p>
+<h2>3. Finalidades del Tratamiento de Datos</h2>
+<p>La información recabada se utiliza exclusivamente para los siguientes fines:</p>
+<p><strong>Administración del servicio:</strong> Crear y gestionar el perfil del usuario en Passly, mostrar sus credenciales asignadas, calcular estados de cuenta con prorrateo y procesar bajas al corte.</p>
+<p><strong>Seguridad y prevención de fraude:</strong> Mantener una bitácora de auditoría cada vez que se consulta o copia una contraseña, con el único propósito de proteger las cuentas contra accesos no autorizados o filtraciones a terceros.</p>
+<p><strong>Notificaciones operativas:</strong> Enviar avisos sobre aprobación de plataformas, confirmación de pagos, recordatorios de vencimiento o cambios importantes en el portal.</p>
+<p><strong>Compromiso de Cero Publicidad y Cero Venta de Datos:</strong> NX Cloud Technologies no vende, alquila ni comparte tu información personal con redes publicitarias ni terceros con fines comerciales. Los registros de ubicación aproximada e IP se usan exclusivamente para auditoría de seguridad ante accesos indebidos.</p>
+<h2>4. Infraestructura Tecnológica y Almacenamiento</h2>
+<p>Passly opera sobre infraestructura en la nube con cifrado en tránsito (HTTPS/TLS) utilizando servicios de Google Firebase (autenticación, base de datos Firestore y mensajería push) y Cloudflare (protección de red y enrutamiento seguro). El portal no utiliza cookies de rastreo publicitario; únicamente emplea almacenamiento local esencial para mantener tu sesión activa y tus preferencias visuales.</p>
+<h2>5. Transferencia de Información</h2>
+<p>Tus datos personales no se transfieren a terceros, salvo el procesamiento técnico estrictamente necesario realizado por nuestros proveedores de infraestructura en la nube (Google Firebase y Cloudflare) para alojar la aplicación y entregar notificaciones push en tu dispositivo.</p>
+<h2>6. Derechos del Usuario (Acceso, Rectificación y Cancelación)</h2>
+<p>En cualquier momento puedes solicitar la actualización de tu nombre, correo o teléfono registrado, desactivar las notificaciones push directamente desde los permisos de tu navegador o dispositivo, o solicitar la eliminación de tu perfil del portal una vez concluidos tus ciclos activos, contactando al administrador a través de los medios disponibles en Passly.</p>
+<h2>7. Actualizaciones al Aviso de Privacidad</h2>
+<p>NX Cloud Technologies podrá modificar este Aviso de Privacidad para reflejar mejoras técnicas o nuevas funcionalidades en Passly. Cualquier cambio estará disponible directamente en passly.cloud-nx.com con su fecha de actualización correspondiente.</p>
+
+
+</div>
+<footer>NX Cloud Technologies · Passly · passly.cloud-nx.com</footer>
+</div></body></html>
