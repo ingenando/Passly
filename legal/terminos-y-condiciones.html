@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Términos y Condiciones del Servicio — Passly</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1120;--surface:#111827;--surface-c:#1e293b;--tx:#f8fafc;--mu:#94a3b8;--line:#334155;--primary:#2563eb;--primary-container:rgba(37,99,235,.18);--on-primary:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.65;transition:background .2s ease,color .2s ease}
+.wrap{max-width:720px;margin:0 auto;padding:24px 18px 60px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--surface-c);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--primary);font-size:18px}
+header b{font-size:20px;letter-spacing:-.5px}
+.back{color:var(--primary);text-decoration:none;font-size:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px 22px;margin-top:16px}
+h1{font-size:24px;margin:4px 0 6px;letter-spacing:-.5px}
+.meta{color:var(--mu);font-size:13px;margin:0 0 16px}
+h2{font-size:17px;margin:26px 0 8px;color:var(--primary)}
+p{margin:0 0 12px;font-size:15px}
+footer{color:var(--mu);font-size:12px;text-align:center;margin-top:28px}
+a{color:var(--primary)}
+.theme-bar{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:16px}
+.theme-bar b{font-size:13px}
+.theme-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.th-btn{border:1px solid var(--line);background:var(--surface-c);color:var(--tx);border-radius:9999px;padding:8px 14px;font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;display:flex;align-items:center;gap:7px}
+.th-btn.on{border-color:var(--primary);background:var(--primary-container);color:var(--primary)}
+.th-dot{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);display:inline-block}
+.swatch-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw.on{border-color:var(--tx);box-shadow:0 0 0 2px var(--primary)}
+.sw-pick{width:28px;height:28px;border:0;border-radius:50%;padding:0;background:transparent;cursor:pointer}
+</style>
+<script>
+/* Mismo sistema de tema de Passly: lee las mismas claves de localStorage,
+   asi la pagina legal abre con el tema y el acento que ya elegiste en Passly.
+   Si aun no elegiste nada, arranca en fondo oscuro (Grafito). */
+var THEMES = {
+  light: { bg:'#f4f6fb', sf:'#ffffff', sc:'#f8fafc', ln:'#e2e8f0', tx:'#0f172a', mu:'#64748b', cs:'light' },
+  oled:  { bg:'#000000', sf:'#0a0a0a', sc:'#121212', ln:'#222222', tx:'#f8fafc', mu:'#8e8e93', cs:'dark' },
+  slate: { bg:'#0b1120', sf:'#111827', sc:'#1e293b', ln:'#334155', tx:'#f8fafc', mu:'#94a3b8', cs:'dark' }
+};
+var ACCENTS = [['#2563eb','Azul v7'],['#7c3aed','Lavanda'],['#10b981','Esmeralda'],['#38bdf8','Cielo'],['#f43f5e','Coral'],['#14b8a6','Turquesa'],['#6366f1','Índigo']];
+function hexToRgb(hex){ var h=String(hex||'#2563eb').replace('#',''); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; var n=parseInt(h,16); return {r:(n>>16)&255,g:(n>>8)&255,b:n&255}; }
+function applyTheme(theme, accent){
+  var t = theme || localStorage.getItem('passly-theme-v7') || 'slate';
+  var a = accent || localStorage.getItem('passly-accent-v7') || '#2563eb';
+  var pal = THEMES[t] || THEMES.slate;
+  var r = document.documentElement.style;
+  r.setProperty('--bg', pal.bg); r.setProperty('--surface', pal.sf);
+  r.setProperty('--surface-c', pal.sc); r.setProperty('--line', pal.ln);
+  r.setProperty('--tx', pal.tx); r.setProperty('--mu', pal.mu);
+  r.setProperty('color-scheme', pal.cs);
+  var rgb = hexToRgb(a);
+  r.setProperty('--primary', a);
+  r.setProperty('--primary-container', 'rgba('+rgb.r+','+rgb.g+','+rgb.b+','+(t==='light'?'0.11':'0.18')+')');
+  r.setProperty('--on-primary', (0.299*rgb.r+0.587*rgb.g+0.114*rgb.b) > 165 ? '#000000' : '#ffffff');
+  try { localStorage.setItem('passly-theme-v7', t); localStorage.setItem('passly-accent-v7', a); } catch(e){}
+  document.querySelectorAll('[data-theme-btn]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-theme-btn')===t); });
+  document.querySelectorAll('[data-accent-btn]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-accent-btn').toLowerCase()===a.toLowerCase()); });
+  var pick = document.getElementById('accentPick'); if (pick) pick.value = a;
+}
+function setTheme(t){ applyTheme(t, null); }
+function setAccent(a){ applyTheme(null, a); }
+document.addEventListener('DOMContentLoaded', function(){ applyTheme(); });
+</script>
+</head>
+<body><div class="wrap">
+<header><div class="logo">P</div><b>Passly</b></header>
+<a class="back" href="../index.html">← Volver a Passly</a>
+
+<div class="theme-bar"><b>Tema</b>
+<div class="theme-grid">
+<button type="button" class="th-btn" data-theme-btn="light" onclick="setTheme('light')"><span class="th-dot" style="background:#f4f6fb"></span>Claro</button>
+<button type="button" class="th-btn" data-theme-btn="oled" onclick="setTheme('oled')"><span class="th-dot" style="background:#000000"></span>Negro OLED</button>
+<button type="button" class="th-btn" data-theme-btn="slate" onclick="setTheme('slate')"><span class="th-dot" style="background:#0b1120"></span>Grafito</button>
+</div>
+<b style="display:block;margin-top:14px">Color de acento</b>
+<div class="swatch-row" id="swatches"></div>
+</div>
+<script>
+(function(){
+  var row = document.getElementById('swatches');
+  ACCENTS.forEach(function(sw){
+    var b = document.createElement('button');
+    b.type='button'; b.className='sw'; b.style.background=sw[0]; b.title=sw[1];
+    b.setAttribute('data-accent-btn', sw[0]);
+    b.onclick=function(){ setAccent(sw[0]); };
+    row.appendChild(b);
+  });
+  var pick = document.createElement('input');
+  pick.type='color'; pick.id='accentPick'; pick.className='sw-pick'; pick.title='Color personalizado';
+  pick.onchange=function(){ setAccent(this.value); };
+  row.appendChild(pick);
+})();
+</script>
+
+<div class="card"><h1>Términos y Condiciones del Servicio</h1><p class="meta">Portal Web: passly.cloud-nx.com · Versión 7.1 · Última actualización: Noviembre de 2026</p>
+<h1>Términos y Condiciones del Servicio</h1><p class="meta">Portal Web: passly.cloud-nx.com · Versión 7.1 · Última actualización: Noviembre de 2026</p>
+
+<p>El presente documento establece las condiciones generales que regulan el acceso y uso de la plataforma web Passly (passly.cloud-nx.com), operada bajo la denominación comercial independiente NX Cloud Technologies. Al ingresar al portal, activar una cuenta o utilizar los accesos asignados, el usuario acepta de manera expresa los presentes términos.</p>
+<h2>1. Naturaleza del Servicio e Identidad del Operador</h2>
+<p>NX Cloud Technologies es una denominación comercial utilizada para la gestión digital independiente de grupos compartidos y administración de suscripciones mediante la aplicación web Passly. Se aclara expresamente que NX Cloud Technologies opera como un proyecto independiente de administración y no constituye una sociedad mercantil formalmente constituida, entidad financiera ni distribuidor oficial de las plataformas de entretenimiento gestionadas.</p>
+<h2>2. Uso Personal de Credenciales y Prohibición de Reventa</h2>
+<p>Los accesos proporcionados en el portal (usuarios, contraseñas y PIN de perfil) son estrictamente personales e intransferibles para el titular registrado y los dispositivos acordados al momento de contratar.</p>
+<p><strong>Prohibición de difusión:</strong> Queda estrictamente prohibido compartir, publicar, ceder o revender las credenciales a terceros ajenos al acuerdo.</p>
+<p><strong>Integridad de las cuentas:</strong> El usuario no deberá modificar correos electrónicos, contraseñas maestras, métodos de pago ni configuraciones generales de las cuentas compartidas, ni utilizar perfiles distintos al que le fue asignado.</p>
+<p><strong>Monitoreo y suspensión sin reembolso:</strong> Por seguridad del grupo, el sistema registra cada visualización o copia de contraseñas. Si se detectan inicios de sesión sospechosos, ubicaciones no autorizadas o incumplimiento de estas reglas, NX Cloud Technologies podrá suspender o cancelar el acceso de forma inmediata y sin derecho a reembolso.</p>
+<p><strong>Control Antifraude Activo:</strong> Por protección de todos los integrantes del grupo, las contraseñas en Passly permanecen ocultas y se bloquean automáticamente tras 10 segundos de visualización. Toda consulta o copia queda registrada con fecha, hora, ciudad aproximada y dispositivo.</p>
+<h2>3. Ciclos de Facturación, Pagos y Prorrateo</h2>
+<p><strong>Fecha de corte mensual:</strong> Cada servicio contratado se rige por una fecha de corte mensual visible en el portal del usuario y en sus estados de cuenta.</p>
+<p><strong>Contratación de plataformas extra (Prorrateo):</strong> Cuando el usuario solicite agregar una plataforma adicional durante un ciclo ya iniciado, el sistema calculará un cargo único proporcional (prorrateo) correspondiente a los días restantes hasta su siguiente fecha de corte, sumado a la mensualidad regular del periodo entrante. A partir de los meses siguientes se cobrará únicamente la tarifa mensual ordinaria.</p>
+<p><strong>Validación de pagos:</strong> Los pagos realizados mediante transferencia o medios acordados deberán reportarse a través del portal o canal de contacto para su validación y actualización del estado de cuenta. El retraso posterior a la fecha de corte podrá ocasionar la pausa temporal del servicio.</p>
+<h2>4. Bajas Programadas y Política de Cancelación</h2>
+<p><strong>Baja individual por plataforma:</strong> El usuario puede solicitar la cancelación de cualquier plataforma activa desde su panel sin afectar el resto de sus servicios contratados.</p>
+<p><strong>Efecto al corte:</strong> Toda baja solicitada se programa para aplicarse en la fecha de corte vigente. El usuario conservará el acceso completo hasta el último día del periodo ya cubierto y dejará de recibir cargos por dicha plataforma en ciclos posteriores.</p>
+<p><strong>No reembolsos parciales:</strong> Debido a la naturaleza digital del servicio, no se efectúan devoluciones monetarias por días no utilizados dentro de un ciclo mensual que ya haya comenzado.</p>
+<h2>5. Disponibilidad de Plataformas Externas</h2>
+<p>Passly funciona exclusivamente como herramienta de administración y consulta de accesos. Las fallas técnicas, mantenimientos, cambios de catálogo o modificaciones de políticas internas (como restricciones de hogar o dispositivos simultáneos) implementadas por los proveedores externos de streaming son ajenos a NX Cloud Technologies. Ante cualquier incidencia de acceso, se brindará soporte razonable para restablecer la continuidad del servicio.</p>
+<h2>6. Comunicaciones y Actualizaciones</h2>
+<p>El usuario acepta recibir avisos operativos, recordatorios de corte, confirmaciones de solicitud y alertas de seguridad mediante notificaciones web (push) en su navegador o a través del contacto registrado. NX Cloud Technologies podrá actualizar estos Términos y Condiciones en cualquier momento publicando la versión vigente en passly.cloud-nx.com.</p>
+
+
+</div>
+<footer>NX Cloud Technologies · Passly · passly.cloud-nx.com</footer>
+</div></body></html>
