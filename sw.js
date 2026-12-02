@@ -23,15 +23,31 @@ try {
     var title = n.title || 'Passly';
     var options = {
       body: n.body || (payload && payload.data && payload.data.body) || '',
-      icon: 'icon-192.png',
-      badge: 'icon-192.png',
-      data: (payload && payload.data) || {}
+      icon: n.icon || 'icon-192.png',
+      badge: n.badge || 'icon-192.png',
+      image: n.image || undefined,
+      actions: n.actions || [{ action: 'open', title: 'Ver en Passly' }],
+      vibrate: n.vibrate || [200, 100, 200],
+      data: (payload && payload.data) || { url: 'https://passly.cloud-nx.com/' }
     };
     return self.registration.showNotification(title, options);
   });
+  /* Al tocar la notificacion (o el boton "Ver en Passly"), abrir Passly. */
+  self.addEventListener('notificationclick', function(event) {
+    event.notification.close();
+    if (event.action === 'close') return;
+    event.waitUntil(
+      clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(list) {
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].url.indexOf('passly.cloud-nx.com') !== -1) return list[i].focus();
+        }
+        return clients.openWindow('https://passly.cloud-nx.com/');
+      })
+    );
+  });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v5-fcm';
+const CACHE_NAME = 'passly-v6-notif';
 const ASSETS = [
   './',
   './index.html',

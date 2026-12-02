@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -119,7 +119,7 @@ body.landing-mode main{max-width:1060px;margin:0 auto;padding:14px 16px 36px}
 
 .tb-search{flex:1;max-width:440px;position:relative;display:none}
 @media (min-width: 600px){ .tb-search{display:block} }
-.tb-search i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mu);font-size:18px;pointer-events:none}
+.tb-search svg.icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mu);font-size:18px;pointer-events:none}
 .tb-search input{
   width:100%;background:var(--surface-c);border:1px solid var(--line);
   border-radius:9999px;padding:9px 16px 9px 40px;font-size:13px;color:var(--tx);
@@ -279,7 +279,7 @@ p{margin:0;color:var(--mu);font-size:14px}
 .f-pill.on{background:var(--primary-container);border-color:var(--primary);color:var(--primary)}
 
 .search-box{position:relative;margin-bottom:12px}
-.search-box i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mu);font-size:18px;pointer-events:none}
+.search-box svg.icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mu);font-size:18px;pointer-events:none}
 .search-box input{padding-left:40px;border-radius:9999px;padding-top:10px;padding-bottom:10px;font-size:14px}
 
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow-sm)}
@@ -345,7 +345,7 @@ nav.mobile-nav {
   transition: all .2s ease;
   position: relative;
 }
-.nav-btn i.icon { font-size: 22px; }
+.nav-btn .icon { font-size: 22px; }
 .nav-btn .txt { display: none; white-space: nowrap; }
 .nav-btn.on {
   flex: 1.55;
@@ -396,7 +396,14 @@ textarea{height:100px;font:13px ui-monospace,monospace}
 .tt b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--tx)}
 .tt.total{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
 .tt.total b{font-size:20px}
-.icon{font-family:'Material Symbols Rounded',sans-serif;font-style:normal;vertical-align:middle;line-height:1}
+.icon{display:inline-block;vertical-align:middle;flex:none;width:1em;height:1em}
+svg.icon{width:1em;height:1em}
+/* Iconos SVG en linea (reemplazo de la fuente de iconos: AdGuard la bloquea y se veia el nombre como texto) */
+.demo-pill{display:inline-flex;align-items:center;gap:4px;background:#7c3aed;color:#fff;font:800 11px 'Plus Jakarta Sans',sans-serif;letter-spacing:.08em;padding:4px 9px;border-radius:9999px;white-space:nowrap}
+.req-card .card-header{flex-wrap:wrap}
+.req-card .card-header .grow{flex:1 1 160px;min-width:0}
+.req-card .card-header .grow b{white-space:normal;overflow:visible;text-overflow:clip}
+.req-svc{font-size:13px;color:var(--tx);margin:10px 0 0;padding:10px 12px;background:var(--surface-c);border:1px solid var(--line);border-radius:12px}
 .code-box{background:var(--primary-container);border:1px dashed var(--primary);color:var(--primary);font:800 22px ui-monospace,monospace;letter-spacing:2px;text-align:center;padding:16px;border-radius:18px;margin:14px 0;word-break:break-all}
 
 /* REGISTRO VISUAL DE CLIENTES */
@@ -631,11 +638,11 @@ textarea{height:100px;font:13px ui-monospace,monospace}
 <body>
 <main id="app"></main>
 <nav class="mobile-nav" id="mainNav" style="display:none">
-  <button class="nav-btn" id="n1" onclick="go('home')"><i class="icon">home</i><span class="txt">Inicio</span></button>
-  <button class="nav-btn" id="n2" onclick="go('reqs')"><i class="icon">notifications_active</i><span class="txt">Solicitudes</span><span class="badge-dot" id="reqDot" style="display:none"></span></button>
-  <button class="nav-btn" id="n3" onclick="go('accts')"><i class="icon">dataset</i><span class="txt">Cuentas</span></button>
-  <button class="nav-btn" id="n4" onclick="go('clients')"><i class="icon">group</i><span class="txt">Clientes</span></button>
-  <button class="nav-btn" id="n5" onclick="go('sets')"><i class="icon">settings</i><span class="txt">Ajustes</span></button>
+  <button class="nav-btn" id="n1" onclick="go('home')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/></svg><span class="txt">Inicio</span></button>
+  <button class="nav-btn" id="n2" onclick="go('reqs')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/><path d="M18.5 3.5a4.2 4.2 0 0 1 0 5.5"/></svg><span class="txt">Solicitudes</span><span class="badge-dot" id="reqDot" style="display:none"></span></button>
+  <button class="nav-btn" id="n3" onclick="go('accts')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5V12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V5.5"/><path d="M4 12v6.5c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V12"/></svg><span class="txt">Cuentas</span></button>
+  <button class="nav-btn" id="n4" onclick="go('clients')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 20c.7-3 2.8-4.5 5.5-4.5s4.8 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.8 15.6c2.4.3 4 1.6 4.6 4"/></svg><span class="txt">Clientes</span></button>
+  <button class="nav-btn" id="n5" onclick="go('sets')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg><span class="txt">Ajustes</span></button>
 </nav>
 <div id="sheet"></div>
 
@@ -657,6 +664,7 @@ var ADMIN_UID = "x4XlJ47x3Kbck9eSM6TQKCmU3zj2";
 var KEY = 'subs-v1', S = { accounts: [], settings: {}, lastBackup: null, portalMap: {}, clientTags: {}, clientEmails: {} }, view = 'home';
 var ACC_EXP = {}, ACC_TAB = {}, CLI_EXP = {}, CLI_FILTER = 'all', CLI_SEARCH = '', HOME_SEARCH = '', EDIT_BILLING = false;
 var FB_READY = false, auth = null, db = null, CUR_USER = null, USER_ROLE = null, ACTIVE_SESSION_UID = null;
+var DEMO_MODE = false; /* Modo demo offline (v15): datos locales de prueba, sin Firebase. Se activa solo con el correo demo en el login. */
 var LOGIN_MODAL = false, LOGIN_STEP = 1, LOGIN_EMAIL = '', LOGIN_ERR = '', LOGIN_LOADING = false, LOGIN_LOAD_TXT = '', LOGIN_VERIFIED = false;
 var PORTAL_DATA = null, PORTAL_TAB = 'home', CATALOG_DATA = [], CLIENT_REQS = [], CLIENT_NOTICES = [];
 var CLIENT_SUB_REQS = [], ADMIN_SUB_REQS = [], ADMIN_AUDIT_LOGS = [], CLIENT_PW_TIMERS = {};
@@ -781,10 +789,11 @@ if (FIREBASE_CONFIG.apiKey && window.firebase) {
    NOTIFICACIONES PUSH (FCM) - solo funciones, sin cambios visuales
    La clave VAPID es publica (no es una contrasena).
    ========================================================= */
-var PASSLY_VERSION = '11.0';
+var PASSLY_VERSION = '14.0';
 var FCM_VAPID_KEY = 'BPHmUs6CXRALhs-9hy0JikVOPfaA5MiLakuuUE8IKZDq6iz1Pq-gvUYF9OWLtw9GXjfhqtDWXXF8eNlhj8Oj7QY';
 var FCM_MESSAGING = null, FCM_TOKEN = null;
 function setupFCM(user, role){
+  if (DEMO_MODE) return;
   try {
     if (!FB_READY || !window.firebase || !firebase.messaging) return;
     if (!firebase.messaging.isSupported || !firebase.messaging.isSupported()) return;
@@ -838,18 +847,48 @@ var FCM_PROMPT_SHOWN = false;
    NO estan activas en ESTE dispositivo (no por cuenta).
    Solo se muestra una vez por sesion. No pide el permiso
    directo: muestra el mensaje y el cliente decide tocar Activar. */
+/* Detección iOS (v15): en iPhone/iPad las notificaciones web solo funcionan
+   con iOS 16.4 o posterior Y con Passly agregado a la pantalla de inicio
+   (PWA). En Safari normal no hay push: hay que mostrar cómo instalarla. */
+function isIOSDevice(){
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+}
+function isIOSPWAInstalled(){
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || !!window.navigator.standalone;
+}
+function iosVersionBelow164(){
+  var m = (navigator.userAgent || '').match(/OS (\d+)_(\d+)/);
+  if (!m) return false;
+  var maj = parseInt(m[1], 10), min = parseInt(m[2], 10);
+  return maj < 16 || (maj === 16 && min < 4);
+}
+function openIOSInstallHint(){
+  var oldVer = iosVersionBelow164();
+  openS('<h2>'+ic('notifications_off')+' Activa las notificaciones en iPhone</h2>' +
+    '<p>En iPhone, las notificaciones web solo funcionan con <b>iOS 16.4 o posterior</b> y con Passly <b>agregado a tu pantalla de inicio</b>. En Safari normal no te pueden llegar los avisos.</p>' +
+    (oldVer ? '<p style="color:var(--warn);font-weight:600">Tu iPhone parece tener una versión anterior a iOS 16.4: actualízalo primero en Ajustes &gt; General &gt; Actualización de software.</p>' : '') +
+    '<p><b>Para instalar Passly:</b></p>' +
+    '<p>1. Toca <b>Compartir</b> (el cuadro con la flecha hacia arriba) en la barra de Safari.<br>2. Toca <b>Agregar a pantalla de inicio</b>.<br>3. Abre Passly desde el ícono nuevo de tu inicio y toca <b>Activar notificaciones</b> en Mi perfil.</p>' +
+    '<div class="acts"><button class="btn" onclick="closeS()">Entendido</button></div>');
+}
 function maybeAskNotifPrompt(){
   try {
+    if (DEMO_MODE) return;
     if (FCM_PROMPT_SHOWN) return;
     FCM_PROMPT_SHOWN = true;
     if (!('Notification' in window) || typeof openS !== 'function') return;
     var st = Notification.permission;
     if (st === 'granted') return;
+    if (isIOSDevice() && !isIOSPWAInstalled()) { openIOSInstallHint(); return; }
     if (st === 'denied') {
-      openS('<h2><i class="icon">notifications_off</i> Activa las notificaciones</h2><p>Chrome bloqueó las notificaciones de Passly en este dispositivo, por eso no te llegan los avisos importantes, como cambios de contraseña, pagos verificados y avisos de tu servicio.</p><p>Para activarlas: toca el candado junto a la dirección, entra a <b>Permisos del sitio &gt; Notificaciones</b> y ponlo en <b>Permitir</b>. Luego vuelve a entrar y toca "Volver a activar notificaciones" en Mi perfil.</p><div class="acts"><button class="btn" onclick="closeS()">Entendido</button></div>');
+      if (isIOSDevice()) {
+        openS('<h2>'+ic('notifications_off')+' Activa las notificaciones</h2><p>Las notificaciones de Passly están bloqueadas en este iPhone. Para activarlas: ve a <b>Ajustes &gt; Passly &gt; Notificaciones</b> y actívalas. Luego vuelve a entrar y toca "Volver a activar notificaciones" en Mi perfil.</p><div class="acts"><button class="btn" onclick="closeS()">Entendido</button></div>');
+        return;
+      }
+      openS('<h2>'+ic('notifications_off')+' Activa las notificaciones</h2><p>Chrome bloqueó las notificaciones de Passly en este dispositivo, por eso no te llegan los avisos importantes, como cambios de contraseña, pagos verificados y avisos de tu servicio.</p><p>Para activarlas: toca el candado junto a la dirección, entra a <b>Permisos del sitio &gt; Notificaciones</b> y ponlo en <b>Permitir</b>. Luego vuelve a entrar y toca "Volver a activar notificaciones" en Mi perfil.</p><div class="acts"><button class="btn" onclick="closeS()">Entendido</button></div>');
       return;
     }
-    openS('<h2><i class="icon">notifications</i> Activa las notificaciones</h2><p>Por favor activa las notificaciones en este dispositivo. Por ahí te vamos a avisar cosas importantes: cambios de contraseña, pagos verificados, servicios activados y avisos de tu cuenta.</p><p>Si no las activas, no te va a llegar nada aunque te mandemos el aviso.</p><div class="acts"><button class="btn g" onclick="closeS()">Ahora no</button><button class="btn" onclick="closeS();askNotifPerm()">Activar notificaciones</button></div>');
+    openS('<h2>'+ic('notifications')+' Activa las notificaciones</h2><p>Por favor activa las notificaciones en este dispositivo. Por ahí te vamos a avisar cosas importantes: cambios de contraseña, pagos verificados, servicios activados y avisos de tu cuenta.</p><p>Si no las activas, no te va a llegar nada aunque te mandemos el aviso.</p><div class="acts"><button class="btn g" onclick="closeS()">Ahora no</button><button class="btn" onclick="closeS();askNotifPerm()">Activar notificaciones</button></div>');
   } catch (e) {}
 }
 
@@ -857,7 +896,7 @@ function maybeAskNotifPrompt(){
    Los textos legales viven en /legal/ como paginas propias,
    con la misma identidad visual de Passly. */
 function openAbout(){
-  openS('<h2><i class="icon">info</i> Acerca de Passly</h2>' +
+  openS('<h2>'+ic('info')+' Acerca de Passly</h2>' +
     '<p><b>Versión ' + PASSLY_VERSION + '</b></p>' +
     '<p>Gestor de suscripciones y cobros. Esta versión incluye notificaciones push, cliente de prueba, avisos que se pueden borrar y envío automático de avisos.</p>' +
     '<div class="acts" style="flex-direction:column;align-items:stretch">' +
@@ -867,6 +906,30 @@ function openAbout(){
 }
 function openPrivacy(){ window.open('legal/aviso-de-privacidad.html', '_blank'); }
 function openTerms(){ window.open('legal/terminos-y-condiciones.html', '_blank'); }
+
+/* Historial de avisos enviados (admin): todos los avisos de la
+   coleccion notices, los mas recientes primero, con cliente, titulo,
+   fecha y si ya lo leyo. Sirve para comprobar que un aviso se envio. */
+async function openNoticesHistory(){
+  if (!db || USER_ROLE !== 'admin') return;
+  openS('<h2>'+ic('campaign')+' Historial de avisos enviados</h2><p>Cargando...</p>');
+  try {
+    var snap = await db.collection('notices').orderBy('createdAt', 'desc').limit(50).get();
+    if (!snap.size) { openS('<h2>'+ic('campaign')+' Historial de avisos enviados</h2><p>Todavía no se ha enviado ningún aviso.</p><div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>'); return; }
+    var uidToName = {};
+    Object.keys(S.portalMap || {}).forEach(function(k){ uidToName[S.portalMap[k]] = k; });
+    var rows = snap.docs.map(function(doc){
+      var n = doc.data() || {};
+      var key = uidToName[n.uid] || '';
+      var cli = CL.find(function(g){ return g.key === key; });
+      var name = cli ? cli.name : (key || 'Cliente');
+      var when = n.createdAt ? new Date(n.createdAt).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      var chip = n.read ? '<span class="chip ok">Leído</span>' : '<span class="chip warn">Sin leer</span>';
+      return '<div class="row"><div class="grow"><b>' + esc(name) + '</b><small><span>' + esc(n.title || '') + '</span><span>' + esc(n.body || '') + '</span></small></div><div style="text-align:right"><div style="font-size:11px;color:var(--mu)">' + esc(when) + '</div>' + chip + '</div></div>';
+    }).join('');
+    openS('<h2>'+ic('campaign')+' Historial de avisos enviados</h2>' + rows + '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>');
+  } catch (e) { openS('<h2>'+ic('campaign')+' Historial de avisos enviados</h2><p>No se pudo cargar el historial. Revisa tu conexión.</p><div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>'); }
+}
 
 function sanitizeState(obj){
   if (!obj || typeof obj !== 'object') obj = {};
@@ -895,6 +958,7 @@ function withTimeout(promise, ms){
 
 var syncTimer = null;
 function save() {
+  if (DEMO_MODE) return; /* Demo: todo queda en memoria, nunca se guardan datos reales. */
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
   if (FB_READY && USER_ROLE === 'admin' && db) {
     if (syncTimer) clearTimeout(syncTimer);
@@ -936,6 +1000,88 @@ function esc(s){
 }
 
 function money(n){ return '$' + (+n||0).toLocaleString('es-MX', { maximumFractionDigits: 2 }); }
+/* ICONOS SVG EN LINEA (v15): reemplazo de la fuente de iconos.
+   AdGuard bloquea la fuente y se veia el nombre del icono como texto.
+   Estilo igual que los SVG de la landing: viewBox 24, trazo 1.5px, currentColor. */
+var ICONS = {
+  'account_balance_wallet': '<path d="M3 7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v1"/><path d="M3 6v12a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5"/><path d="M16 13h.01"/>',
+  'account_circle': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="3"/><path d="M6.3 18.8c1-2.7 3-4 5.7-4s4.7 1.3 5.7 4"/>',
+  'add': '<path d="M12 5v14M5 12h14"/>',
+  'add_circle': '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  'add_shopping_cart': '<path d="M3 4h2l2.4 11.2A2 2 0 0 0 9.4 17H18a2 2 0 0 0 2-1.6L21.5 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17.5" cy="20" r="1.4"/><path d="M17.5 11.5v5M15 14h5"/>',
+  'admin_panel_settings': '<path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/>',
+  'arrow_forward': '<path d="M4 12h15"/><path d="M13 6l6 6-6 6"/>',
+  'autorenew': '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/>',
+  'calculate': '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7.5h6"/><path d="M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/>',
+  'calendar_month': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/><path d="M8 15h2.5"/>',
+  'calendar_today': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/>',
+  'campaign': '<path d="M3 10.5v3l3.5.8L18 19V5L6.5 9.7 3 10.5z"/><path d="M18.5 8.5a4 4 0 0 1 0 7"/><path d="M8.5 15.5V19a1.5 1.5 0 0 0 3 0v-2.7"/>',
+  'celebration': '<path d="M12 13L5 21h14l-7-8z"/><path d="M12 13V4"/><path d="M9.5 8L7 5.5M14.5 8L17 5.5M12 6.5V3.5"/>',
+  'chat': '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/>',
+  'check': '<path d="M4 12.5l5 5L20 6.5"/>',
+  'check_circle': '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/>',
+  'chevron_right': '<path d="M9 6l6 6-6 6"/>',
+  'close': '<path d="M6 6l12 12M18 6L6 18"/>',
+  'cloud_sync': '<path d="M7 18a4.5 4.5 0 1 1 .6-8.96A5.5 5.5 0 0 1 18.3 11 3.5 3.5 0 0 1 17.5 18H7z"/><path d="M9.5 13.5l-1.5 1.5 1.5 1.5M14.5 10.5l1.5-1.5-1.5-1.5"/>',
+  'cloud_upload': '<path d="M7 18a4.5 4.5 0 1 1 .6-8.96A5.5 5.5 0 0 1 18.3 11 3.5 3.5 0 0 1 17.5 18H7z"/><path d="M12 12v6M9.5 15.5L12 13l2.5 2.5"/>',
+  'content_copy': '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  'contrast': '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18V3z" fill="currentColor" stroke="none"/>',
+  'credit_card': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/>',
+  'dataset': '<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5V12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V5.5"/><path d="M4 12v6.5c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V12"/>',
+  'delete': '<path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6.5 7l.9 12.2A1 1 0 0 0 8.4 20h7.2a1 1 0 0 0 1-.8L17.5 7"/><path d="M10 11v6M14 11v6"/>',
+  'devices': '<rect x="2.5" y="4" width="14" height="11" rx="2"/><path d="M6 19h7"/><rect x="16.5" y="9" width="5" height="11" rx="1.5"/>',
+  'edit': '<path d="M4 20l1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L8 19l-4 1z"/>',
+  'error': '<circle cx="12" cy="12" r="9"/><path d="M12 7.5V13"/><path d="M12 16.5h.01"/>',
+  'event_available': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/><path d="M9 15.5l2 2 4-4"/>',
+  'event_busy': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/><path d="M9.5 14.5l5 5M14.5 14.5l-5 5"/>',
+  'expand_less': '<path d="M6 15l6-6 6 6"/>',
+  'expand_more': '<path d="M6 9l6 6 6-6"/>',
+  'group': '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 20c.7-3 2.8-4.5 5.5-4.5s4.8 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.8 15.6c2.4.3 4 1.6 4.6 4"/>',
+  'history': '<path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 20v-5h5"/><path d="M12 7.5V12l3 2"/>',
+  'home': '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/>',
+  'hourglass_empty': '<path d="M7 3h10M7 21h10"/><path d="M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9s8 3 8 9"/>',
+  'image': '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 3 3 4-4 4 4"/>',
+  'inbox': '<path d="M4 13l2.5-8h11L20 13v6a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-6z"/><path d="M4 13h5l1.5 2h3L15 13h5"/>',
+  'info': '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/>',
+  'key': '<circle cx="8" cy="14" r="4.5"/><path d="M11.5 10.5L20 2"/><path d="M16 6l2.5 2.5M13.5 8.5L16 11"/>',
+  'layers': '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+  'location_on': '<path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  'lock': '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  'lock_open': '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.8-1.3"/>',
+  'logout': '<path d="M15 3h4a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-4"/><path d="M3 12h12"/><path d="M11 8l4 4-4 4"/>',
+  'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  'notifications': '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/>',
+  'notifications_active': '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/><path d="M18.5 3.5a4.2 4.2 0 0 1 0 5.5"/>',
+  'notifications_off': '<path d="M6.5 9a5.5 5.5 0 0 1 10.8-1.4M18 9c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>',
+  'pause_circle': '<circle cx="12" cy="12" r="9"/><path d="M10 9.5v5M14 9.5v5"/>',
+  'payments': '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6.5 9.5h.01M17.5 14.5h.01"/>',
+  'person': '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/>',
+  'person_add': '<circle cx="10" cy="8" r="3.2"/><path d="M3.5 19.5c.9-2.9 3.3-4.5 6.5-4.5 1 0 1.9.2 2.7.6"/><path d="M18 8v6M15 11h6"/>',
+  'photo_camera': '<path d="M4 8h2.6L8.5 5.5h7L17.4 8H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.2"/>',
+  'public': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.8 2.6 4 5.6 4 9s-1.2 6.4-4 9c-2.8-2.6-4-5.6-4-9s1.2-6.4 4-9z"/>',
+  'receipt': '<path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21V3z"/><path d="M9.5 8h5M9.5 12h5"/>',
+  'receipt_long': '<path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21V3z"/><path d="M9.5 8h5M9.5 12h5M9.5 16h3"/>',
+  'save': '<path d="M5 3h11l3 3v15H5V3z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6"/>',
+  'schedule': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  'search': '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+  'send': '<path d="M21 3L10.5 13.5"/><path d="M21 3L14 21l-3.5-7.5L3 10l18-7z"/>',
+  'settings': '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/>',
+  'shield': '<path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/>',
+  'smartphone': '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  'support_agent': '<path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19a4 4 0 0 1-4 3h-3"/>',
+  'task_alt': '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9"/>',
+  'tv': '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 21h6"/>',
+  'undo': '<path d="M8 5L3 10l5 5"/><path d="M3 10h11a6 6 0 0 1 0 12h-3"/>',
+  'verified': '<path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4.5"/>',
+  'visibility': '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  'visibility_off': '<path d="M4 4l16 16"/><path d="M9.9 5.9A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.4 17.4 0 0 1-2.7 3.5M6 6.5A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5c1.2 0 2.3-.3 3.3-.7"/>',
+  'vpn_key': '<circle cx="7.5" cy="15.5" r="4"/><path d="M10.8 12.2L20 3"/><path d="M15.5 7.5l2.5 2.5M18 5l2 2"/>',
+  'warning': '<path d="M12 4L2.5 20h19L12 4z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/>',
+};
+function ic(n, st, ti){
+  var p = ICONS[n] || ICONS.info;
+  return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (st ? ' style="' + st + '"' : '') + (ti ? ' title="' + ti + '"' : '') + '>' + p + '</svg>';
+}
 function today(){ var d = new Date(); d.setHours(0,0,0,0); return d; }
 function mk(d){ var m = d.getMonth() + 1; return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m; }
 function fmt(d){ return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }); }
@@ -960,11 +1106,11 @@ function initials(name){
   return ((parts[0] ? parts[0][0] : '') + (parts[1] ? parts[1][0] : '')).toUpperCase() || 'N';
 }
 function vib(ms){ if (navigator.vibrate) navigator.vibrate(ms || 35); }
-function toggleInp(id, btn){ var el = document.getElementById(id); if (!el) return; var show = el.type === 'password'; el.type = show ? 'text' : 'password'; btn.innerHTML = '<i class="icon" style="font-size:20px">' + (show ? 'visibility_off' : 'visibility') + '</i>'; }
+function toggleInp(id, btn){ var el = document.getElementById(id); if (!el) return; var show = el.type === 'password'; el.type = show ? 'text' : 'password'; btn.innerHTML = ic(show ? 'visibility_off' : 'visibility', 'font-size:20px'); }
 
 function fireLocalNotif(title, body){
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  var opts = { body: body || '', icon: 'icon-192.png', vibrate: [200, 100, 200] };
+  var opts = { body: body || '', icon: 'icon-192.png', badge: 'icon-192.png', image: 'icon-192.png', vibrate: [200, 100, 200], actions: [{ action: 'open', title: 'Ver en Passly' }], data: { url: 'https://passly.cloud-nx.com/' } };
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(function(reg){ reg.showNotification(title, opts); }).catch(function(){});
   }
@@ -1097,6 +1243,8 @@ function detectDeviceFromUA(ua){
 
 async function fetchGeoInfo(){
   var fallback = { ip: 'desconocida', city: 'Desconocida', region: 'Desconocida' };
+  /* En modo demo no hay internet: ubicación de prueba, sin llamar a la API. */
+  if (DEMO_MODE) return { ip: '189.203.45.67', city: 'Toluca', region: 'Estado de México', org: 'Totalplay Telecomunicaciones' };
   try {
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var tid = ctrl ? setTimeout(function(){ ctrl.abort(); }, 4000) : null;
@@ -1112,7 +1260,9 @@ async function fetchGeoInfo(){
     return {
       ip: (data && data.ip) || 'desconocida',
       city: (data && data.city) || 'Desconocida',
-      region: (data && data.region) || 'Desconocida'
+      region: (data && data.region) || 'Desconocida',
+      /* Operadora / ISP si la API la devuelve (campo org, isp o carrier). Nunca GPS. */
+      org: (data && (data.org || data.isp || data.carrier || data.asn_org)) || ''
     };
   } catch (e) {
     return fallback;
@@ -1191,9 +1341,9 @@ function openAdminProfileModal(){
       '<h2 style="margin:0;font-size:22px">' + esc(name) + '</h2>' +
       '<p style="margin-top:2px">' + esc(email) + ' • <span style="color:var(--primary);font-weight:700">Administrador</span></p>' +
       '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap">' +
-        '<button type="button" class="mini primary" onclick="document.getElementById(\'admAvInp\').click()"><i class="icon" style="font-size:15px">photo_camera</i> ' + (hasPhoto ? 'Cambiar foto' : 'Subir foto') + '</button>' +
+        '<button type="button" class="mini primary" onclick="document.getElementById(\'admAvInp\').click()">'+ic('photo_camera', 'font-size:15px')+' ' + (hasPhoto ? 'Cambiar foto' : 'Subir foto') + '</button>' +
         (hasPhoto ? '<button type="button" class="mini d" onclick="removeAdminAvatar()">Quitar foto</button>' : '') +
-        '<button type="button" class="mini" onclick="editAdminNameInline()"><i class="icon" style="font-size:15px">edit</i> Editar nombre</button>' +
+        '<button type="button" class="mini" onclick="editAdminNameInline()">'+ic('edit', 'font-size:15px')+' Editar nombre</button>' +
         '<input id="admAvInp" type="file" accept="image/*" style="display:none" onchange="uploadAdminAvatar(this)">' +
       '</div>' +
     '</div>' +
@@ -1208,13 +1358,14 @@ function openAdminProfileModal(){
       '<div class="tt"><span>Adeudo acumulado</span><b style="color:' + (totalDebt > 0 ? 'var(--bad)' : 'var(--tx)') + '">' + money(totalDebt) + '</b></div>' +
     '</div>' +
     '<div class="grid-2" style="margin-top:14px">' +
-      '<button class="btn g" onclick="closeS();go(\'audit\')"><i class="icon">shield</i> Actividad claves</button>' +
-      '<button class="btn g" onclick="openLoginHistory()"><i class="icon">devices</i> Dispositivos</button>' +
+      '<button class="btn g" onclick="closeS();go(\'audit\')">'+ic('shield')+' Actividad claves</button>' +
+      '<button class="btn g" onclick="openLoginHistory()">'+ic('devices')+' Dispositivos</button>' +
     '</div>' +
-    '<button class="btn g" style="width:100%;margin-top:10px" onclick="openVault()"><i class="icon">lock_open</i> Bóveda de contraseñas</button>' +
+    '<button class="btn g" style="width:100%;margin-top:10px" onclick="closeS();openNoticesHistory()">'+ic('campaign')+' Historial de avisos enviados</button>' +
+    '<button class="btn g" style="width:100%;margin-top:10px" onclick="openVault()">'+ic('lock_open')+' Bóveda de contraseñas</button>' +
     '<div class="acts" style="margin-top:10px">' +
       '<button class="btn g" onclick="closeS()">Cerrar</button>' +
-      '<button class="btn d" onclick="closeS();doLogout()"><i class="icon">logout</i> Cerrar sesión</button>' +
+      '<button class="btn d" onclick="closeS();doLogout()">'+ic('logout')+' Cerrar sesión</button>' +
     '</div>'
   );
 }
@@ -1303,7 +1454,7 @@ function renderLogin(focusInp){
 
   var dis = LOGIN_LOADING ? ' disabled' : '';
   var progressHtml = LOGIN_LOADING ? '<div class="g-progress"></div>' : '';
-  var errHtml = LOGIN_ERR ? '<div class="g-err"><i class="icon" style="font-size:18px;flex:none">error</i><span>' + esc(LOGIN_ERR) + '</span></div>' : '';
+  var errHtml = LOGIN_ERR ? '<div class="g-err">'+ic('error', 'font-size:18px;flex:none')+'<span>' + esc(LOGIN_ERR) + '</span></div>' : '';
   var modalInner = '';
 
   if (LOGIN_STEP === 1) {
@@ -1312,14 +1463,14 @@ function renderLogin(focusInp){
       errHtml +
       '<div class="g-actions">' +
         '<button class="g-link" type="button"' + dis + ' onclick="LOGIN_STEP=3;LOGIN_ERR=\'\';renderLogin(true)">Tengo un código</button>' +
-        '<button class="g-btn" id="btnNextEmail" type="button"' + dis + ' onclick="loginNext()">' + (LOGIN_LOADING ? '<span class="spinner"></span> ' + esc(LOGIN_LOAD_TXT || 'Verificando...') : 'Siguiente <i class="icon" style="font-size:18px">arrow_forward</i>') + '</button>' +
+        '<button class="g-btn" id="btnNextEmail" type="button"' + dis + ' onclick="loginNext()">' + (LOGIN_LOADING ? '<span class="spinner"></span> ' + esc(LOGIN_LOAD_TXT || 'Verificando...') : 'Siguiente '+ic('arrow_forward', 'font-size:18px')+'') + '</button>' +
       '</div>';
   } else if (LOGIN_STEP === 2) {
-    var verBadge = LOGIN_VERIFIED ? '<i class="icon" style="font-size:16px;color:var(--ok)" title="Correo verificado">verified</i>' : '<i class="icon" style="font-size:18px;color:var(--primary)">account_circle</i>';
-    var hintHtml = !LOGIN_VERIFIED ? '<div class="g-hint"><i class="icon" style="font-size:16px;color:var(--primary);flex:none">info</i><span>Si aún no creas tu cuenta, toca <b>Tengo un código</b> para activarla.</span></div>' : '';
+    var verBadge = LOGIN_VERIFIED ? ''+ic('verified', 'font-size:16px;color:var(--ok)', null, 'Correo verificado')+'' : ''+ic('account_circle', 'font-size:18px;color:var(--primary)')+'';
+    var hintHtml = !LOGIN_VERIFIED ? '<div class="g-hint">'+ic('info', 'font-size:16px;color:var(--primary);flex:none')+'<span>Si aún no creas tu cuenta, toca <b>Tengo un código</b> para activarla.</span></div>' : '';
     modalInner = '<h2 class="g-title">Te damos la bienvenida</h2>' +
-      '<div class="g-pill-wrap"><button class="g-pill" type="button"' + dis + ' onclick="LOGIN_STEP=1;LOGIN_ERR=\'\';renderLogin(true)">' + verBadge + '<span>' + esc(LOGIN_EMAIL) + '</span><i class="icon" style="font-size:16px">expand_more</i></button></div>' +
-      '<div class="g-field inp-eye"><input id="lgPass" type="password" autocomplete="current-password" placeholder="Ingresa tu contraseña"' + dis + ' onkeydown="if(event.key===\'Enter\')doLogin()"><button class="eye-btn" type="button" onclick="toggleInp(\'lgPass\', this)"><i class="icon" style="font-size:20px">visibility</i></button></div>' +
+      '<div class="g-pill-wrap"><button class="g-pill" type="button"' + dis + ' onclick="LOGIN_STEP=1;LOGIN_ERR=\'\';renderLogin(true)">' + verBadge + '<span>' + esc(LOGIN_EMAIL) + '</span>'+ic('expand_more', 'font-size:16px')+'</button></div>' +
+      '<div class="g-field inp-eye"><input id="lgPass" type="password" autocomplete="current-password" placeholder="Ingresa tu contraseña"' + dis + ' onkeydown="if(event.key===\'Enter\')doLogin()"><button class="eye-btn" type="button" onclick="toggleInp(\'lgPass\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center">' +
         '<button class="g-link" style="padding:2px 0;font-size:12px" type="button"' + dis + ' onclick="doForgotPass()">¿Olvidaste tu contraseña?</button>' +
         '<button class="g-link" style="padding:2px 0;font-size:12px" type="button"' + dis + ' onclick="LOGIN_STEP=3;LOGIN_ERR=\'\';renderLogin(true)">Tengo un código</button>' +
@@ -1333,7 +1484,7 @@ function renderLogin(focusInp){
     modalInner = '<h2 class="g-title">Activar cuenta</h2><p class="g-sub">Regístrate con el código de invitación que te envió tu administrador</p>' +
       '<div class="g-field"><input id="actCode" style="text-transform:uppercase;letter-spacing:1.5px;font-weight:700" placeholder="Código (Ej. PASS-8F3K9X2M)"' + dis + '></div>' +
       '<div class="g-field"><input id="actEmail" type="email" placeholder="Tu correo electrónico"' + dis + '></div>' +
-      '<div class="g-field inp-eye"><input id="actPass" type="password" placeholder="Crea una contraseña (mín. 6)"' + dis + ' onkeydown="if(event.key===\'Enter\')doActivate()"><button class="eye-btn" type="button" onclick="toggleInp(\'actPass\', this)"><i class="icon" style="font-size:20px">visibility</i></button></div>' +
+      '<div class="g-field inp-eye"><input id="actPass" type="password" placeholder="Crea una contraseña (mín. 6)"' + dis + ' onkeydown="if(event.key===\'Enter\')doActivate()"><button class="eye-btn" type="button" onclick="toggleInp(\'actPass\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' +
       errHtml +
       '<div class="g-actions">' +
         '<button class="g-link" type="button"' + dis + ' onclick="LOGIN_STEP=1;LOGIN_ERR=\'\';renderLogin(true)">Ya tengo cuenta</button>' +
@@ -1352,7 +1503,7 @@ function renderLogin(focusInp){
     '<div class="auth-overlay" onclick="if(event.target===this)closeAuthModal()">' +
       '<div class="g-card">' +
         progressHtml +
-        '<button class="g-close" type="button" onclick="closeAuthModal()" aria-label="Cerrar"><i class="icon" style="font-size:18px">close</i></button>' +
+        '<button class="g-close" type="button" onclick="closeAuthModal()" aria-label="Cerrar">'+ic('close', 'font-size:18px')+'</button>' +
         '<div class="g-logo"><img src="logo.png" alt="Passly" onerror="this.style.display=\'none\'"></div>' +
         modalInner +
       '</div>' +
@@ -1363,7 +1514,7 @@ function renderLogin(focusInp){
       '<div class="lp-nav">' +
         '<div class="lp-brand"><img src="logo.png" alt="Passly" onerror="this.style.display=\'none\'"><b style="font-size:20px;color:var(--tx);letter-spacing:-.4px">Passly</b></div>' +
         '<div style="display:flex;gap:8px;align-items:center">' +
-          '<button class="icon-circle" type="button" title="Cambiar tema" onclick="cycleQuickTheme()"><i class="icon" style="font-size:18px">contrast</i></button>' +
+          '<button class="icon-circle" type="button" title="Cambiar tema" onclick="cycleQuickTheme()">'+ic('contrast', 'font-size:18px')+'</button>' +
           '<button class="mini" type="button" onclick="openAuthModal(1)">Iniciar sesión</button>' +
           '<button class="mini primary" type="button" onclick="openAuthModal(3)">Registrarme</button>' +
         '</div>' +
@@ -1456,6 +1607,274 @@ function isValidEmailFormat(email){
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }
 
+/* =========================================================
+   MODO DEMO OFFLINE (v15, solo pruebas locales)
+   Se activa entrando con el correo demo en el login, con
+   cualquier contraseña. No hay botón ni texto visible que lo
+   anuncie. En demo la app NUNCA toca Firebase Auth, Firestore
+   ni FCM y NUNCA lee ni escribe datos reales: todo vive en
+   memoria (estado de prueba + una imitación local de Firestore
+   con las mismas colecciones). Al cerrar sesión o recargar, el
+   demo desaparece y los datos reales siguen intactos.
+   ========================================================= */
+var DEMO_EMAIL = 'demo@passly.local';
+var DEMO_DB = null;
+var DEMO_CLIENT_UID = 'demo-uid-ana';
+
+/* Imitación en memoria de Firestore: solo lo que usa la app
+   (doc get/set/update/delete, add, where/orderBy/limit/get y
+   onSnapshot con aviso al cambiar). Sin red, sin persistencia. */
+function makeDemoDb(){
+  var store = {};
+  var listeners = [];
+  var seq = 0;
+  function colData(path){ if (!store[path]) store[path] = {}; return store[path]; }
+  function notify(path){
+    listeners.filter(function(l){ return l.path === path; }).forEach(function(l){
+      try { l.cb(buildSnap(l)); } catch (e) {}
+    });
+  }
+  function applyQuery(docs, q){
+    var arr = docs.slice();
+    (q.wheres || []).forEach(function(w){
+      arr = arr.filter(function(d){
+        var v = (d.data() || {})[w.f];
+        return w.op === '==' ? v === w.v : true;
+      });
+    });
+    if (q.order) {
+      var f = q.order.f, dir = q.order.dir === 'desc' ? -1 : 1;
+      arr.sort(function(a, b){
+        var va = (a.data() || {})[f], vb = (b.data() || {})[f];
+        if (va === null || va === undefined) va = 0;
+        if (vb === null || vb === undefined) vb = 0;
+        if (typeof va === 'object') va = va.seconds ? va.seconds * 1000 : 0;
+        if (typeof vb === 'object') vb = vb.seconds ? vb.seconds * 1000 : 0;
+        return (va < vb ? -1 : (va > vb ? 1 : 0)) * dir;
+      });
+    }
+    if (q.lim) arr = arr.slice(0, q.lim);
+    return arr;
+  }
+  function buildSnap(q){
+    var data = colData(q.path);
+    var docs = Object.keys(data).map(function(id){
+      var ref = makeDocRef(q.path, id);
+      return { id: id, exists: !!data[id], data: function(){ var d = data[id]; return d ? JSON.parse(JSON.stringify(d)) : undefined; }, ref: ref };
+    });
+    var arr = applyQuery(docs, q);
+    return { docs: arr, size: arr.length, empty: arr.length === 0,
+      forEach: function(fn){ arr.forEach(fn); },
+      docChanges: function(){ return arr.map(function(d){ return { type: 'added', doc: d }; }); } };
+  }
+  function makeDocRef(path, id){
+    var ref = {
+      id: id,
+      path: path + '/' + id,
+      get: function(){ var d = colData(path)[id]; return Promise.resolve({ id: id, exists: !!d, data: function(){ return d ? JSON.parse(JSON.stringify(d)) : undefined; }, ref: ref }); },
+      set: function(data, opts){
+        var cur = colData(path)[id] || {};
+        colData(path)[id] = (opts && opts.merge) ? Object.assign({}, cur, JSON.parse(JSON.stringify(data))) : JSON.parse(JSON.stringify(data));
+        notify(path);
+        return Promise.resolve();
+      },
+      update: function(data){
+        var cur = colData(path)[id] || {};
+        colData(path)[id] = Object.assign({}, cur, JSON.parse(JSON.stringify(data)));
+        notify(path);
+        return Promise.resolve();
+      },
+      delete: function(){ delete colData(path)[id]; notify(path); return Promise.resolve(); },
+      collection: function(sub){ return makeColRef(path + '/' + id + '/' + sub); }
+    };
+    return ref;
+  }
+  function makeQuery(path, wheres, order, lim){
+    var q = { path: path, wheres: wheres || [], order: order || null, lim: lim || 0 };
+    return {
+      where: function(f, op, v){ return makeQuery(path, q.wheres.concat([{ f: f, op: op, v: v }]), q.order, q.lim); },
+      orderBy: function(f, dir){ return makeQuery(path, q.wheres, { f: f, dir: dir || 'asc' }, q.lim); },
+      limit: function(n){ return makeQuery(path, q.wheres, q.order, n); },
+      get: function(){ return Promise.resolve(buildSnap(q)); },
+      onSnapshot: function(cb, errCb){
+        var l = { path: path, wheres: q.wheres, order: q.order, lim: q.lim, cb: cb };
+        listeners.push(l);
+        try { cb(buildSnap(q)); } catch (e) {}
+        return function(){ var i = listeners.indexOf(l); if (i !== -1) listeners.splice(i, 1); };
+      }
+    };
+  }
+  function makeColRef(path){
+    return {
+      doc: function(id){ return makeDocRef(path, id || ('demo_' + (++seq) + '_' + Date.now().toString(36))); },
+      add: function(data){
+        var id = 'demo_' + (++seq) + '_' + Date.now().toString(36);
+        colData(path)[id] = JSON.parse(JSON.stringify(data));
+        notify(path);
+        return Promise.resolve({ id: id });
+      },
+      where: function(f, op, v){ return makeQuery(path, [{ f: f, op: op, v: v }], null, 0); },
+      orderBy: function(f, dir){ return makeQuery(path, [], { f: f, dir: dir || 'asc' }, 0); },
+      limit: function(n){ return makeQuery(path, [], null, n); },
+      get: function(){ return Promise.resolve(buildSnap({ path: path, wheres: [], order: null, lim: 0 })); },
+      onSnapshot: function(cb, errCb){ return makeQuery(path, [], null, 0).onSnapshot(cb, errCb); }
+    };
+  }
+  return {
+    collection: function(name){ return makeColRef(name); },
+    batch: function(){
+      var ops = [];
+      return {
+        delete: function(ref){ ops.push(ref); },
+        commit: function(){ ops.forEach(function(r){ r.delete(); }); return Promise.resolve(); }
+      };
+    }
+  };
+}
+
+/* Datos de prueba del demo: cuentas, clientes, solicitudes y auditoría. */
+function buildDemoSeed(){
+  var t = today(), curM = mk(t);
+  var prev = new Date(t.getFullYear(), t.getMonth() - 1, 1), prevM = mk(prev);
+  var now = Date.now();
+  function du(name, amount, day, pfl, pin, startMonth, paidMonths){
+    return { id: uid(), name: name, amount: amount, day: day, phone: '5612345678', pfl: pfl || '', pin: pin || '', startMonth: startMonth || curM, paidMonths: paidMonths || [curM], paused: false };
+  }
+  var accounts = [
+    { id: 'demo-acc-netflix', name: 'Netflix 4K', login: 'netflix@demo.local', pw: 'DemoNetflix123', cost: 199, payDay: 15, slots: 4, catalogPrice: 85, mode: 'cred', logo: '', users: [
+      du('Ana Demo', 85, 15, 'Perfil 1', '1234'),
+      du('Luis Demo', 85, 15, 'Perfil 2', '5678')
+    ]},
+    { id: 'demo-acc-disney', name: 'Disney+', login: 'disney@demo.local', pw: 'DemoDisney123', cost: 179, payDay: 18, slots: 4, catalogPrice: 75, mode: 'cred', logo: '', users: [
+      du('Ana Demo', 75, 18, 'Perfil 1', ''),
+      du('María Demo', 75, 18, 'Perfil 1', '', prevM, [])
+    ]},
+    { id: 'demo-acc-spotify', name: 'Spotify', login: 'spotify@demo.local', pw: 'DemoSpotify123', cost: 129, payDay: 20, slots: 6, catalogPrice: 45, mode: 'cred', logo: '', users: [
+      du('Carlos Demo', 45, 20, '', '')
+    ]}
+  ];
+  var state = {
+    accounts: accounts,
+    settings: { adminName: 'Admin Demo', owner: 'Admin Demo', theme: 'light', accent: '#2563eb', mpLink: '', adminWa: '5215612345678' },
+    portalMap: { 'ana demo': 'demo-uid-ana', 'luis demo': 'demo-uid-luis', 'maría demo': 'demo-uid-maria', 'carlos demo': 'demo-uid-carlos' },
+    clientTags: { 'carlos demo': 'vip' },
+    clientEmails: { 'ana demo': 'ana@demo.local', 'luis demo': 'luis@demo.local', 'maría demo': 'maria@demo.local', 'carlos demo': 'carlos@demo.local' },
+    clientBilling: {},
+    lastBackup: null
+  };
+  return {
+    state: state,
+    requests: [
+      { id: 'demo-req-pay1', type: 'payment', status: 'pending', uid: 'demo-uid-maria', clientName: 'María Demo', amount: 75, method: 'Transferencia', reference: 'DEMO-001', createdAt: now - 3600e3 },
+      { id: 'demo-req-svc1', type: 'service', status: 'pending', uid: 'demo-uid-carlos', clientName: 'Carlos Demo', serviceName: 'Disney+', price: 75, note: 'Quiere un perfil extra para su hermano', accountId: 'demo-acc-disney', createdAt: now - 7200e3 },
+      { id: 'demo-req-tk1', type: 'ticket', status: 'pending', uid: 'demo-uid-ana', clientName: 'Ana Demo', category: 'Contraseña incorrecta', description: 'No puedo entrar a Netflix con la clave del portal.', createdAt: now - 5400e3 }
+    ],
+    subReqs: [
+      { id: 'demo-sub-add1', type: 'add', status: 'pending', uid: 'demo-uid-luis', clientName: 'Luis Demo', platformId: 'demo-acc-spotify', platformName: 'Spotify', note: 'Alta de prueba', prorrateo: { diasRestantes: 18, fechaCorteTexto: '20 dic', fechaCorte: '2026-12-20', tarifaDiaria: 1.5, montoProrrateo: 27, mensualidadRegular: 45, totalSiguientePago: 72 }, createdAt: now - 3600e3, createdAtMs: now - 3600e3 },
+      { id: 'demo-sub-can1', type: 'cancel', status: 'scheduled', uid: 'demo-uid-carlos', clientName: 'Carlos Demo', platformId: 'demo-acc-spotify', platformName: 'Spotify', profileName: 'Perfil 1', effectiveDate: '2026-12-20', effectiveDateText: '20 dic 2026', adminConfirmed: false, createdAt: now - 86400e3, createdAtMs: now - 86400e3 }
+    ],
+    notices: [
+      { id: 'demo-notice-1', uid: 'demo-uid-ana', title: 'Pago verificado — Netflix 4K', body: 'Tu pago de $85 fue verificado. ¡Gracias!', read: false, createdAt: now - 7200e3 }
+    ],
+    auditLogs: [
+      { id: 'demo-audit-1', uid: 'demo-uid-ana', clientName: 'Ana Demo', platformName: 'Netflix 4K', groupName: 'Netflix 4K · Perfil 1', action: 'reveal', geo: { ip: '189.203.45.67', city: 'Toluca', region: 'Estado de México', org: 'Totalplay Telecomunicaciones' }, userAgent: '', device: 'Android • Chrome', timestampMs: now - 7200e3, timestamp: null },
+      { id: 'demo-audit-2', uid: 'demo-uid-maria', clientName: 'María Demo', platformName: 'Disney+', groupName: 'Disney+ · Perfil 1', action: 'copy', geo: { ip: '189.203.45.67', city: 'Toluca', region: 'Estado de México', org: 'Totalplay Telecomunicaciones' }, userAgent: '', device: 'iOS • Safari', timestampMs: now - 3600e3, timestamp: null }
+    ],
+    invites: [],
+    catalog: [
+      { id: 'demo-acc-netflix', name: 'Netflix 4K', logo: '', price: 85, free: 2, mode: 'cred' },
+      { id: 'demo-acc-disney', name: 'Disney+', logo: '', price: 75, free: 2, mode: 'cred' },
+      { id: 'demo-acc-spotify', name: 'Spotify', logo: '', price: 45, free: 5, mode: 'cred' }
+    ]
+  };
+}
+
+function seedDemoCollections(seed){
+  var now = Date.now();
+  function put(col, docs){
+    docs.forEach(function(d){ db.collection(col).doc(d.id).set(d); });
+  }
+  put('requests', seed.requests);
+  put('subscription_requests', seed.subReqs);
+  put('notices', seed.notices);
+  put('audit_logs', seed.auditLogs);
+  put('invites', seed.invites);
+  buildClientList();
+  var gAna = CL.find(function(x){ return x.key === 'ana demo'; });
+  if (gAna) {
+    var d = cliData(gAna);
+    d.rows.forEach(function(row){ var c = findAcc(row.cid); if (c && c.pw) row.pw = c.pw; });
+    d.incPw = true;
+    db.collection('portal').doc(DEMO_CLIENT_UID).set(Object.assign({}, d, { updatedAt: now }));
+  }
+  db.collection('catalog').doc('public').set({ items: seed.catalog, mpLink: '', adminWa: '5215612345678', updatedAt: now });
+}
+
+function demoUser(uid, email){
+  return { uid: uid, email: email, getIdToken: function(){ return Promise.resolve(''); } };
+}
+
+async function enterDemoMode(){
+  DEMO_MODE = true;
+  DEMO_DB = makeDemoDb();
+  db = DEMO_DB;
+  /* Sin Firebase cargado (offline), el código que usa serverTimestamp
+     necesita este mínimo para no fallar; en demo el valor real lo da
+     timestampMs / createdAtMs. */
+  if (!window.firebase) window.firebase = { firestore: { FieldValue: { serverTimestamp: function(){ return null; } } } };
+  var seed = buildDemoSeed();
+  S = sanitizeState(seed.state);
+  applyTheme();
+  seedDemoCollections(seed);
+  CUR_USER = demoUser('demo-admin', DEMO_EMAIL);
+  ACTIVE_SESSION_UID = 'demo-admin';
+  USER_ROLE = 'admin';
+  LOGIN_LOADING = false; LOGIN_MODAL = false; LOGIN_STEP = 1; LOGIN_ERR = '';
+  try { startAdminInviteListener(); startAdminReqListener(); startAdminSubReqListener(); startAdminAuditListener(); } catch (e) { console.error(e); }
+  render();
+  try { recordLogin(CUR_USER, 'admin', 'Admin Demo'); } catch (e) {}
+  toast('Modo demo: datos de prueba, sin conexión');
+}
+
+/* Etiqueta DEMO + cambio entre vista de admin y de cliente (solo en demo). */
+function demoTopHtml(){
+  if (!DEMO_MODE) return '';
+  var label = USER_ROLE === 'client' ? 'Ver panel admin' : 'Ver portal cliente';
+  return '<span class="demo-pill">DEMO</span><button class="mini" type="button" onclick="demoToggleView()" title="Cambiar entre vista de administrador y de cliente">' + label + '</button>';
+}
+function demoToggleView(){
+  if (!DEMO_MODE) return;
+  if (USER_ROLE === 'client') enterDemoAdmin(); else enterDemoClient();
+}
+function enterDemoAdmin(){
+  USER_ROLE = 'admin';
+  CUR_USER = demoUser('demo-admin', DEMO_EMAIL);
+  ACTIVE_SESSION_UID = 'demo-admin';
+  render();
+}
+async function enterDemoClient(){
+  buildClientList();
+  var g = CL.find(function(x){ return x.key === 'ana demo'; }) || CL[0];
+  if (!g) { toast('No hay clientes de prueba'); return; }
+  var uid = (S.portalMap && S.portalMap[g.key]) || DEMO_CLIENT_UID;
+  CUR_USER = demoUser(uid, (S.clientEmails && S.clientEmails[g.key]) || 'ana@demo.local');
+  ACTIVE_SESSION_UID = uid;
+  USER_ROLE = 'client';
+  document.body.className = 'client-mode';
+  var nav = $('#mainNav'); if (nav) nav.style.display = 'none';
+  try {
+    var pdoc = await withTimeout(db.collection('portal').doc(uid).get(), 4000).catch(function(){ return null; });
+    PORTAL_DATA = (pdoc && pdoc.exists) ? pdoc.data() : null;
+    var cdoc = await withTimeout(db.collection('catalog').doc('public').get(), 4000).catch(function(){ return null; });
+    CATALOG_DATA = (cdoc && cdoc.exists && cdoc.data().items) ? cdoc.data().items : [];
+    await loadClientReqs();
+    await loadClientSubReqs();
+    startClientNoticeListener();
+    startClientSubReqListener();
+  } catch (e) { PORTAL_DATA = null; }
+  renderClientPortal();
+}
+
 async function loginNext(){
   if (LOGIN_LOADING) return;
   var inp = $('#lgEmail');
@@ -1469,6 +1888,15 @@ async function loginNext(){
   }
   LOGIN_EMAIL = e;
   LOGIN_ERR = '';
+  /* Correo demo: pasa directo a la contraseña sin tocar Firebase. */
+  if (e === DEMO_EMAIL) {
+    LOGIN_VERIFIED = false;
+    LOGIN_STEP = 2;
+    LOGIN_LOADING = false;
+    LOGIN_LOAD_TXT = '';
+    renderLogin(true);
+    return;
+  }
   LOGIN_LOADING = true;
   LOGIN_LOAD_TXT = 'Verificando correo...';
   renderLogin(false);
@@ -1512,6 +1940,8 @@ async function doLogin(){
     var el = $('#lgPass'); if (el) { el.classList.add('shake'); el.focus(); }
     return;
   }
+  /* Correo demo: entra al modo de pruebas offline, sin Firebase. */
+  if (LOGIN_EMAIL === DEMO_EMAIL) { LOGIN_LOADING = false; LOGIN_LOAD_TXT = ''; enterDemoMode(); return; }
   LOGIN_ERR = '';
   LOGIN_LOADING = true;
   LOGIN_LOAD_TXT = 'Iniciando sesión...';
@@ -1596,6 +2026,8 @@ async function doActivate(){
 }
 
 function doLogout(){
+  /* Salir del demo: recarga y vuelve a la pantalla real (datos intactos). */
+  if (DEMO_MODE) { location.reload(); return; }
   if (unsubReqs) { unsubReqs(); unsubReqs = null; }
   if (unsubNotices) { unsubNotices(); unsubNotices = null; }
   if (unsubInvites) { unsubInvites(); unsubInvites = null; }
@@ -1626,7 +2058,12 @@ function startClientNoticeListener(){
     var list = snap.docs.map(function(doc){ return Object.assign({ id: doc.id }, doc.data()); }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
     if (noticesInitialized && list.length > CLIENT_NOTICES.length) {
       var newest = list[0];
-      fireLocalNotif('Passly: ' + (newest.title || 'Nuevo aviso'), newest.body || '');
+      /* El aviso ya llega por push (FCM) cuando la app esta cerrada o
+         en segundo plano. La notificacion local solo se muestra si la
+         app esta abierta y visible, para no avisar dos veces lo mismo. */
+      if (document.visibilityState === 'visible') {
+        fireLocalNotif('Passly: ' + (newest.title || 'Nuevo aviso'), newest.body || '');
+      }
     }
     CLIENT_NOTICES = list;
     noticesInitialized = true;
@@ -1691,11 +2128,11 @@ async function deleteReadNotices(){
 
 async function openClientNotifications(){
   if(!db || !CUR_USER) return;
-  openS('<h2><i class="icon">notifications</i> Notificaciones</h2><p>Cargando tu historial...</p>');
+  openS('<h2>'+ic('notifications')+' Notificaciones</h2><p>Cargando tu historial...</p>');
   try {
     var snap = await db.collection('notices').where('uid','==',CUR_USER.uid).get();
     var notices = snap.docs.map(function(doc){return Object.assign({id:doc.id},doc.data());}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
-    openS('<h2><i class="icon">notifications</i> Notificaciones</h2><p>Historial de avisos y resoluciones</p>' +
+    openS('<h2>'+ic('notifications')+' Notificaciones</h2><p>Historial de avisos y resoluciones</p>' +
       (notices.length ? notices.map(function(n){return '<div class="notice-card"><b>' + esc(n.title || 'Aviso') + '</b><p style="color:var(--tx);margin:5px 0">' + esc(n.body || '') + '</p><small>' + fmtDT(n.createdAt) + '</small>' + (n.read ? '<span class="chip ok" style="margin-left:8px">Leído</span>' : '') + '<div style="margin-top:8px;display:flex;gap:8px">' + (!n.read ? '<button class="mini primary" onclick="dismissNotice(' + "'" + esc(n.id) + "'" + ');openClientNotifications()">Marcar leído</button>' : '') + '<button class="mini" onclick="deleteNotice(' + "'" + esc(n.id) + "'" + ')">Eliminar</button></div>' + '</div>';}).join('') : '<div class="empty"><p>Sin notificaciones por ahora.</p></div>') + '<div class="acts">' + (notices.some(function(n){return n.read;}) ? '<button class="btn d" onclick="deleteReadNotices()">Borrar leídas</button>' : '') + '<button class="btn g" onclick="closeS()">Cerrar</button></div>');
   } catch(e){console.error(e);openS('<h2>Notificaciones</h2><p>No se pudo cargar el historial. Revisa las reglas de Firestore.</p><button class="btn g" onclick="closeS()">Cerrar</button>');}
 }
@@ -1706,14 +2143,14 @@ function openClientProfile(){
   var d=PORTAL_DATA || {};
   openS('<div style="text-align:center"><span class="avatar-circle lg-av" style="margin:auto">' + esc(initials(d.name || (CUR_USER && CUR_USER.email) || 'C')) + '</span><h2>Mi perfil</h2><p>' + esc(d.name || 'Cliente') + '</p></div>' +
     '<label>Mi WhatsApp</label><input id="cpPhone" type="tel" inputmode="numeric" value="' + esc(d.phone || '') + '">' +
-    '<button class="btn g" style="width:100%;margin-top:10px" onclick="saveClientPhone()"><i class="icon">save</i> Guardar WhatsApp</button>' +
-    '<label>Nueva contraseña (mínimo 6 caracteres)</label><div class="inp-eye"><input id="cpNewPw" type="password"><button class="eye-btn" onclick="toggleInp(\'cpNewPw\',this)"><i class="icon">visibility</i></button></div>' +
-    '<button class="btn g" style="width:100%;margin-top:10px" onclick="changeClientPass()"><i class="icon">key</i> Cambiar contraseña</button>' +
-    '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button><button class="btn d" onclick="doLogout()"><i class="icon">logout</i> Cerrar sesión</button></div>');
+    '<button class="btn g" style="width:100%;margin-top:10px" onclick="saveClientPhone()">'+ic('save')+' Guardar WhatsApp</button>' +
+    '<label>Nueva contraseña (mínimo 6 caracteres)</label><div class="inp-eye"><input id="cpNewPw" type="password"><button class="eye-btn" onclick="toggleInp(\'cpNewPw\',this)">'+ic('visibility')+'</button></div>' +
+    '<button class="btn g" style="width:100%;margin-top:10px" onclick="changeClientPass()">'+ic('key')+' Cambiar contraseña</button>' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button><button class="btn d" onclick="doLogout()">'+ic('logout')+' Cerrar sesión</button></div>');
 }
 function openSupportTicket(){
   if(!CUR_USER || !db) return;
-  openS('<h2><i class="icon">support_agent</i> Soporte Passly</h2><p>Cuéntanos qué sucede para ayudarte.</p>' +
+  openS('<h2>'+ic('support_agent')+' Soporte Passly</h2><p>Cuéntanos qué sucede para ayudarte.</p>' +
     '<label>Tipo de incidencia</label><select id="supportCat"><option>Contraseña incorrecta</option><option>Límite de pantallas</option><option>Problema con mi perfil</option><option>Duda con un pago</option><option>Otro</option></select>' +
     '<label>Descripción</label><textarea id="supportDesc" maxlength="1500" placeholder="Describe lo que ocurre y el servicio afectado..."></textarea>' +
     '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="submitSupportTicket()">Enviar ticket</button></div>');
@@ -1743,10 +2180,10 @@ function renderClientPortal(){
         '<img src="logo.png" alt="Passly" style="height:34px;border-radius:9px" onerror="this.style.display=\'none\'">' +
         '<b style="font-size:19px;font-weight:800;letter-spacing:-.4px">Passly</b>' +
       '</div>' +
-      '<div class="tb-right">' +
-        '<button class="icon-circle" type="button" title="Cambiar tema" onclick="cycleQuickTheme()"><i class="icon" style="font-size:18px">contrast</i></button>' +
+      '<div class="tb-right">' + demoTopHtml() +
+        '<button class="icon-circle" type="button" title="Cambiar tema" onclick="cycleQuickTheme()">'+ic('contrast', 'font-size:18px')+'</button>' +
         '<button class="icon-circle" type="button" title="Avisos" onclick="openClientNotifications()">' +
-          '<i class="icon" style="font-size:19px">notifications</i>' +
+          ''+ic('notifications', 'font-size:19px')+'' +
           (CLIENT_NOTICES.some(function(n){return !n.read;}) ? '<span class="dot"></span>' : '') +
         '</button>' +
         '<button class="user-pill" type="button" onclick="openClientProfile()" title="Mi perfil">' +
@@ -1760,10 +2197,10 @@ function renderClientPortal(){
     $('#app').innerHTML = topBarHtml +
       '<div class="content-area">' +
         '<div class="card" style="text-align:center;padding:36px 20px">' +
-          '<i class="icon" style="font-size:44px;color:var(--primary);margin-bottom:10px">hourglass_empty</i>' +
+          ''+ic('hourglass_empty', 'font-size:44px;color:var(--primary);margin-bottom:10px')+'' +
           '<h2 style="margin:0 0 8px">Tu portal se está preparando</h2>' +
           '<p>Tu administrador aún no ha publicado tus servicios en este perfil.</p>' +
-          '<button class="btn g" style="margin-top:20px" onclick="doLogout()"><i class="icon">logout</i> Cerrar sesión</button>' +
+          '<button class="btn g" style="margin-top:20px" onclick="doLogout()">'+ic('logout')+' Cerrar sesión</button>' +
         '</div>' +
       '</div>';
     return;
@@ -1777,35 +2214,45 @@ function renderClientPortal(){
   var noticesHtml = CLIENT_NOTICES.map(function(n){
     return '<div class="notice-card">' +
       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">' +
-        '<div><b style="color:var(--primary);font-size:14px"><i class="icon" style="font-size:16px">notifications_active</i> ' + esc(n.title) + '</b><p style="color:var(--tx);margin-top:4px;font-size:13px">' + esc(n.body) + '</p></div>' +
+        '<div><b style="color:var(--primary);font-size:14px">'+ic('notifications_active', 'font-size:16px')+' ' + esc(n.title) + '</b><p style="color:var(--tx);margin-top:4px;font-size:13px">' + esc(n.body) + '</p></div>' +
         '<button class="mini primary" onclick="dismissNotice(\'' + n.id + '\')">Entendido</button>' +
       '</div></div>';
   }).join('');
 
   var alertBanner = '';
   if (pendingPayReq) {
-    alertBanner = '<div class="banner-info"><i class="icon">schedule</i><div><b>Pago en revisión (' + money(pendingPayReq.amount) + ')</b><br><span style="font-weight:400">Ref: ' + esc(pendingPayReq.reference || 'Sin ref') + ' • En cuanto el administrador lo verifique, tu saldo se actualizará.</span></div></div>';
+    alertBanner = '<div class="banner-info">'+ic('schedule')+'<div><b>Pago en revisión (' + money(pendingPayReq.amount) + ')</b><br><span style="font-weight:400">Ref: ' + esc(pendingPayReq.reference || 'Sin ref') + ' • En cuanto el administrador lo verifique, tu saldo se actualizará.</span></div></div>';
   } else if (d.pastDebt > 0) {
     var owedSvcs = d.rows.filter(function(r){ return !r.isUpToDate; }).map(function(r){ return r.svc + ' (' + money(r.totalPay) + ')'; }).join(', ');
-    alertBanner = '<div class="banner-alert"><i class="icon">warning</i><div><b>Tienes pagos atrasados: ' + money(d.totalPay) + '</b><br><span style="font-weight:400">Pendiente: ' + esc(owedSvcs) + '. Evita la suspensión de tus accesos.</span></div></div>';
+    alertBanner = '<div class="banner-alert">'+ic('warning')+'<div><b>Tienes pagos atrasados: ' + money(d.totalPay) + '</b><br><span style="font-weight:400">Pendiente: ' + esc(owedSvcs) + '. Evita la suspensión de tus accesos.</span></div></div>';
   } else if (d.totalPay > 0) {
     var curSvcs = d.rows.filter(function(r){ return !r.isUpToDate; }).map(function(r){ return r.svc + ' (' + money(r.totalPay) + ')'; }).join(', ');
-    alertBanner = '<div class="banner-warn"><i class="icon">notifications_active</i><div><b>Tienes pago pendiente este ciclo: ' + money(d.totalPay) + '</b><br><span style="font-weight:400">Servicios: ' + esc(curSvcs) + '</span></div></div>';
+    alertBanner = '<div class="banner-warn">'+ic('notifications_active')+'<div><b>Tienes pago pendiente este ciclo: ' + money(d.totalPay) + '</b><br><span style="font-weight:400">Servicios: ' + esc(curSvcs) + '</span></div></div>';
   }
 
   var pendingSubAdds = CLIENT_SUB_REQS.filter(function(r){ return r.type === 'add' && r.status === 'pending'; }).length;
   var tabsHtml =
     '<div class="client-nav-pills">' +
-      '<button class="c-pill ' + (PORTAL_TAB === 'home' ? 'on' : '') + '" onclick="PORTAL_TAB=\'home\';renderClientPortal()"><i class="icon" style="font-size:17px">home</i> Inicio</button>' +
-      '<button class="c-pill ' + (PORTAL_TAB === 'payments' ? 'on' : '') + '" onclick="PORTAL_TAB=\'payments\';renderClientPortal()"><i class="icon" style="font-size:17px">payments</i> Pagos</button>' +
-      '<button class="c-pill ' + (PORTAL_TAB === 'catalog' ? 'on' : '') + '" onclick="PORTAL_TAB=\'catalog\';renderClientPortal()"><i class="icon" style="font-size:17px">add_shopping_cart</i> Pedir servicio' + (pendingSubAdds ? ' (' + pendingSubAdds + ')' : '') + '</button>' +
-      '<button class="c-pill ' + (PORTAL_TAB === 'profile' ? 'on' : '') + '" onclick="PORTAL_TAB=\'profile\';renderClientPortal()"><i class="icon" style="font-size:17px">settings</i> Configuración</button>' +
-      '<button class="c-pill" onclick="openSupportTicket()"><i class="icon" style="font-size:17px">support_agent</i> Soporte</button>' +
+      '<button class="c-pill ' + (PORTAL_TAB === 'home' ? 'on' : '') + '" onclick="PORTAL_TAB=\'home\';renderClientPortal()">'+ic('home', 'font-size:17px')+' Inicio</button>' +
+      '<button class="c-pill ' + (PORTAL_TAB === 'payments' ? 'on' : '') + '" onclick="PORTAL_TAB=\'payments\';renderClientPortal()">'+ic('payments', 'font-size:17px')+' Pagos</button>' +
+      '<button class="c-pill ' + (PORTAL_TAB === 'catalog' ? 'on' : '') + '" onclick="PORTAL_TAB=\'catalog\';renderClientPortal()">'+ic('add_shopping_cart', 'font-size:17px')+' Pedir servicio' + (pendingSubAdds ? ' (' + pendingSubAdds + ')' : '') + '</button>' +
+      '<button class="c-pill ' + (PORTAL_TAB === 'profile' ? 'on' : '') + '" onclick="PORTAL_TAB=\'profile\';renderClientPortal()">'+ic('settings', 'font-size:17px')+' Configuración</button>' +
+      '<button class="c-pill" onclick="openSupportTicket()">'+ic('support_agent', 'font-size:17px')+' Soporte</button>' +
     '</div>';
 
   var bodyHtml = '';
 
   if (PORTAL_TAB === 'home') {
+    /* Aviso persistente: mientras el cliente no tenga las notificaciones
+       activadas en este dispositivo, el banner queda fijo en su Inicio
+       con el boton para activarlas. El modal de entrada sigue siendo
+       una vez por sesion, para no hostigar ni que Chrome lo marque spam. */
+    var notifBannerHtml = '';
+    try {
+      if (('Notification' in window) && Notification.permission !== 'granted') {
+        notifBannerHtml = '<div class="banner-info" style="margin-bottom:14px">'+ic('notifications_off')+'<div style="flex:1"><b>Activa las notificaciones</b><br><span style="font-weight:400">Por aquí te avisamos de pagos, cambios de contraseña y avisos de tu cuenta. Si no las activas, no te va a llegar nada.</span></div><button class="btn" style="white-space:nowrap" onclick="askNotifPerm()">Activar</button></div>';
+      }
+    } catch (e) {}
     var prorSubTxt = (+d.prorationTotal > 0) ? (' • Prorrateo: ' + money(d.prorationTotal)) : '';
     bodyHtml +=
       '<section class="client-hero">' +
@@ -1815,27 +2262,27 @@ function renderClientPortal(){
         '</div>' +
         '<p style="margin-top:6px;max-width:480px">Aquí puedes administrar tus servicios, consultar tus accesos, pagos y solicitudes de forma rápida y segura.</p>' +
       '</section>' +
-      noticesHtml + alertBanner +
+      notifBannerHtml + noticesHtml + alertBanner +
       '<div class="kpi-grid-3">' +
         '<div class="kpi-card">' +
-          '<div class="kpi-top"><div class="kpi-ico blue"><i class="icon">layers</i></div><span class="kpi-label">Servicios activos</span></div>' +
+          '<div class="kpi-top"><div class="kpi-ico blue">'+ic('layers')+'</div><span class="kpi-label">Servicios activos</span></div>' +
           '<div class="kpi-val">' + activeRows.length + '</div>' +
           '<div class="kpi-sub"><span class="status-dot ' + (d.totalPay === 0 ? 'ok' : 'warn') + '">' + (d.totalPay === 0 ? 'Todo al día' : 'Con saldo pendiente') + '</span></div>' +
         '</div>' +
         '<div class="kpi-card">' +
-          '<div class="kpi-top"><div class="kpi-ico purple"><i class="icon">calendar_today</i></div><span class="kpi-label">Total a pagar</span></div>' +
+          '<div class="kpi-top"><div class="kpi-ico purple">'+ic('calendar_today')+'</div><span class="kpi-label">Total a pagar</span></div>' +
           '<div class="kpi-val">' + (d.totalPay > 0 ? money(d.totalPay) : '$0') + ' <small style="font-size:13px;font-weight:700;color:var(--mu)">MXN</small></div>' +
           '<div class="kpi-sub">Anterior: ' + money(d.pastDebt) + ' • Ciclo: ' + money(d.curDue) + prorSubTxt + '</div>' +
         '</div>' +
         '<div class="kpi-card">' +
-          '<div class="kpi-top"><div class="kpi-ico green"><i class="icon">autorenew</i></div><span class="kpi-label">Próximo corte</span></div>' +
+          '<div class="kpi-top"><div class="kpi-ico green">'+ic('autorenew')+'</div><span class="kpi-label">Próximo corte</span></div>' +
           '<div class="kpi-val" style="font-size:21px">' + esc(nextDueRow ? nextDueRow.nextCycleText : 'Sin fecha') + '</div>' +
           '<div class="kpi-sub">' + esc(nextDueRow ? nextDueRow.svc : 'Al corriente') + '</div>' +
         '</div>' +
       '</div>' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
         '<h2 style="margin:0">Mis suscripciones</h2>' +
-        '<button class="mini primary" onclick="PORTAL_TAB=\'catalog\';renderClientPortal()"><i class="icon" style="font-size:15px">add</i> Agregar plataforma</button>' +
+        '<button class="mini primary" onclick="PORTAL_TAB=\'catalog\';renderClientPortal()">'+ic('add', 'font-size:15px')+' Agregar plataforma</button>' +
       '</div>' +
       '<div class="subs-grid">' +
         d.rows.map(function(r, idx){
@@ -1861,7 +2308,7 @@ function renderClientPortal(){
             ? ('Acceso activo hasta el ' + esc(cancelEffText) + '. No se renovará el siguiente ciclo.')
             : esc(r.statusText);
           var cancelBtnHtml = (!r.paused && !isCancelSched)
-            ? '<button type="button" class="mini subtle-danger" onclick="openCancelSubscription(' + idx + ')"><i class="icon" style="font-size:14px">event_busy</i> Solicitar baja</button>'
+            ? '<button type="button" class="mini subtle-danger" onclick="openCancelSubscription(' + idx + ')">'+ic('event_busy', 'font-size:14px')+' Solicitar baja</button>'
             : '';
 
           return '<div class="sub-card">' +
@@ -1887,7 +2334,7 @@ function renderClientPortal(){
       '</div>' +
       '<div class="client-bottom-grid">' +
         '<div class="card" style="margin:0">' +
-          '<h2 style="margin:0 0 10px"><i class="icon" style="color:var(--primary)">calendar_month</i> Próximos pagos</h2>' +
+          '<h2 style="margin:0 0 10px">'+ic('calendar_month', 'color:var(--primary)')+' Próximos pagos</h2>' +
           d.rows.map(function(r, idx){
             var cReq = findScheduledCancelForRow(r, idx);
             var isC = !!(r.cancelScheduled || cReq);
@@ -1900,19 +2347,19 @@ function renderClientPortal(){
         '</div>' +
         '<div class="help-card">' +
           '<div>' +
-            '<div class="kpi-ico blue" style="margin-bottom:12px"><i class="icon">support_agent</i></div>' +
+            '<div class="kpi-ico blue" style="margin-bottom:12px">'+ic('support_agent')+'</div>' +
             '<h2 style="margin:0 0 6px">¿Ya realizaste tu pago o necesitas ayuda?</h2>' +
             '<p>Envía tu referencia para acreditar tu mensualidad o contáctanos directamente.</p>' +
           '</div>' +
           '<div style="display:flex;flex-direction:column;gap:8px">' +
-            '<button class="btn" style="width:100%" onclick="openReportPayment()"><i class="icon">check_circle</i> Reportar pago →</button>' + '<button class="btn g" style="width:100%" onclick="openSupportTicket()"><i class="icon">support_agent</i> Crear ticket de soporte</button>' +
-            (d.adminWa ? '<a class="btn g" style="width:100%" target="_blank" rel="noopener" href="' + waLink(d.adminWa, 'Hola, soy ' + d.name + ', te escribo desde mi portal de Passly.') + '"><i class="icon">chat</i> WhatsApp de soporte</a>' : '') +
+            '<button class="btn" style="width:100%" onclick="openReportPayment()">'+ic('check_circle')+' Reportar pago →</button>' + '<button class="btn g" style="width:100%" onclick="openSupportTicket()">'+ic('support_agent')+' Crear ticket de soporte</button>' +
+            (d.adminWa ? '<a class="btn g" style="width:100%" target="_blank" rel="noopener" href="' + waLink(d.adminWa, 'Hola, soy ' + d.name + ', te escribo desde mi portal de Passly.') + '">'+ic('chat')+' WhatsApp de soporte</a>' : '') +
           '</div>' +
         '</div>' +
       '</div>';
   } else if (PORTAL_TAB === 'payments') {
     bodyHtml += '<div class="card"><h2 style="margin:0 0 12px">Opciones para pagar</h2>';
-    if (d.mpLink) bodyHtml += '<a class="btn mp" style="width:100%;margin-bottom:10px" target="_blank" rel="noopener" href="' + esc(d.mpLink) + '"><i class="icon">credit_card</i> Pagar con Mercado Pago</a>';
+    if (d.mpLink) bodyHtml += '<a class="btn mp" style="width:100%;margin-bottom:10px" target="_blank" rel="noopener" href="' + esc(d.mpLink) + '">'+ic('credit_card')+' Pagar con Mercado Pago</a>';
     if (d.owner || d.bank || d.clabe) {
       bodyHtml += '<div class="tkc" style="margin-bottom:14px">' +
         (d.owner ? '<div class="tt"><span>Titular</span><b>' + esc(d.owner) + '</b></div>' : '') +
@@ -1920,8 +2367,8 @@ function renderClientPortal(){
         (d.clabe ? '<div class="tt"><span>CLABE / Cuenta</span><span style="display:flex;align-items:center;gap:8px"><b>' + esc(d.clabe) + '</b><button class="mini" onclick="copyTxt(\'' + esc(d.clabe) + '\')">Copiar</button></span></div>' : '') +
       '</div>';
     }
-    bodyHtml += '<button class="btn ok" style="width:100%" onclick="openReportPayment()"><i class="icon">check_circle</i> Ya pagué (Enviar referencia)</button>';
-    if (d.adminWa) bodyHtml += '<a class="btn w" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="' + waLink(d.adminWa, 'Hola, soy ' + d.name + ', te escribo desde mi portal de Passly.') + '"><i class="icon">chat</i> Contactar por WhatsApp</a>';
+    bodyHtml += '<button class="btn ok" style="width:100%" onclick="openReportPayment()">'+ic('check_circle')+' Ya pagué (Enviar referencia)</button>';
+    if (d.adminWa) bodyHtml += '<a class="btn w" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="' + waLink(d.adminWa, 'Hola, soy ' + d.name + ', te escribo desde mi portal de Passly.') + '">'+ic('chat')+' Contactar por WhatsApp</a>';
     bodyHtml += '</div>';
 
     var payReqs = CLIENT_REQS.filter(function(r){ return r.type === 'payment'; });
@@ -1934,7 +2381,7 @@ function renderClientPortal(){
   } else if (PORTAL_TAB === 'catalog') {
     var cutISO = getClientNextCutDate(d);
     var cutDt = parseFechaLocal(cutISO);
-    bodyHtml += '<div class="banner-info"><i class="icon">calculate</i><div><b>Contratación con prorrateo transparente</b><br><span style="font-weight:400">Tu próxima fecha de corte estimada es el <b>' + esc(cutDt ? fmt(cutDt) : 'próximo ciclo') + '</b>. Al tocar Solicitar verás el cálculo exacto de días restantes + siguiente mensualidad antes de confirmar.</span></div></div>';
+    bodyHtml += '<div class="banner-info">'+ic('calculate')+'<div><b>Contratación con prorrateo transparente</b><br><span style="font-weight:400">Tu próxima fecha de corte estimada es el <b>' + esc(cutDt ? fmt(cutDt) : 'próximo ciclo') + '</b>. Al tocar Solicitar verás el cálculo exacto de días restantes + siguiente mensualidad antes de confirmar.</span></div></div>';
     if (!CATALOG_DATA.length) {
       bodyHtml += '<div class="empty"><p>Por ahora no hay lugares disponibles en el catálogo.</p></div>';
     } else {
@@ -1970,7 +2417,7 @@ function renderClientPortal(){
     bodyHtml += '<div class="card"><h2 style="margin:0 0 10px">Notificaciones</h2>' +
       (notifSt === 'granted' ? '<p style="color:var(--ok)">✓ Notificaciones activadas en este dispositivo.</p>' :
       '<p style="margin-bottom:12px">Activa las alertas para enterarte al instante de cambios de contraseña o avisos.</p>') +
-      '<button class="btn g" style="width:100%" onclick="askNotifPerm()"><i class="icon">notifications</i> ' + (notifSt === 'granted' ? 'Volver a activar notificaciones' : 'Activar notificaciones') + '</button>' +
+      '<button class="btn g" style="width:100%" onclick="askNotifPerm()">'+ic('notifications')+' ' + (notifSt === 'granted' ? 'Volver a activar notificaciones' : 'Activar notificaciones') + '</button>' +
     '</div>' +
     '<div class="card"><h2 style="margin:0 0 10px">Mis datos</h2>' +
       '<label>Correo de acceso</label><input disabled value="' + esc(CUR_USER.email || '') + '">' +
@@ -1978,24 +2425,26 @@ function renderClientPortal(){
     '</div>' +
     '<div class="card"><h2 style="margin:0 0 10px">Acerca de</h2>' +
       '<p style="color:var(--mu);font-size:13px">Passly, versión ' + PASSLY_VERSION + '.</p>' +
-      '<button class="btn g" style="width:100%" onclick="openAbout()"><i class="icon">info</i> Acerca de, Aviso de Privacidad y Términos</button>' +
+      '<button class="btn g" style="width:100%" onclick="openAbout()">'+ic('info')+' Acerca de, Aviso de Privacidad y Términos</button>' +
     '</div>' +
     '<div class="card"><h2 style="margin:0 0 10px">Cambiar contraseña</h2>' +
-      '<label>Nueva contraseña (mínimo 6 caracteres)</label><div class="inp-eye"><input id="cpNewPw" type="password"><button class="eye-btn" type="button" onclick="toggleInp(\'cpNewPw\', this)"><i class="icon" style="font-size:20px">visibility</i></button></div>' +
-      '<button class="btn g" style="width:100%;margin-top:14px" onclick="changeClientPass()"><i class="icon">key</i> Actualizar contraseña</button>' +
+      '<label>Nueva contraseña (mínimo 6 caracteres)</label><div class="inp-eye"><input id="cpNewPw" type="password"><button class="eye-btn" type="button" onclick="toggleInp(\'cpNewPw\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' +
+      '<button class="btn g" style="width:100%;margin-top:14px" onclick="changeClientPass()">'+ic('key')+' Actualizar contraseña</button>' +
     '</div>';
   }
 
   var secFooterHtml =
     '<footer class="portal-sec-foot">' +
-      '<i class="icon" style="font-size:16px;color:var(--primary);flex:none">shield</i>' +
-      '<span>Por seguridad del grupo, las consultas y copias de credenciales registran fecha, hora y ubicación aproximada.</span>' +
+      ''+ic('shield', 'font-size:16px;color:var(--primary);flex:none')+'' +
+      '<span>Por seguridad del grupo, las consultas y copias de credenciales registran fecha, hora y ubicación aproximada por IP.</span>' +
     '</footer>';
 
   $('#app').innerHTML = topBarHtml + '<div class="content-area">' + tabsHtml + bodyHtml + secFooterHtml + '</div>';
 }
 
 function askNotifPerm(){
+  if (isIOSDevice() && !isIOSPWAInstalled()) { openIOSInstallHint(); return; }
+  if (DEMO_MODE) { toast('En modo demo no se activan notificaciones push'); return; }
   if (!('Notification' in window)) { toast('Tu navegador no soporta notificaciones'); return; }
   Notification.requestPermission().then(function(p){
     toast(p === 'granted' ? 'Notificaciones activadas' : 'Permiso denegado');
@@ -2012,6 +2461,7 @@ async function saveClientPhone(){
 }
 async function changeClientPass(){
   var np = ($('#cpNewPw').value || ''); if (np.length < 6) { toast('Mínimo 6 caracteres'); return; }
+  if (DEMO_MODE) { toast('En modo demo no se puede cambiar la contraseña'); return; }
   try { await CUR_USER.updatePassword(np); $('#cpNewPw').value = ''; toast('Contraseña actualizada'); }
   catch (e) { toast('Por seguridad, cierra sesión y vuelve a entrar para cambiar tu contraseña.'); }
 }
@@ -2082,7 +2532,7 @@ function openRequestService(cid, name, price){
 
   openS(
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' +
-      '<div class="kpi-ico blue"><i class="icon">add_shopping_cart</i></div>' +
+      '<div class="kpi-ico blue">'+ic('add_shopping_cart')+'</div>' +
       '<div><h2 style="margin:0">Contratar ' + esc(name) + '</h2><p>Revisa el desglose antes de confirmar</p></div>' +
     '</div>' +
     '<div class="prorrateo-box">' +
@@ -2090,10 +2540,10 @@ function openRequestService(cid, name, price){
       '<div class="tt"><span>Prorrateo ciclo actual (' + pr.diasRestantes + ' ' + (pr.diasRestantes === 1 ? 'día' : 'días') + ' × ' + money(pr.tarifaDiaria) + '/día)</span><b>' + money(pr.montoProrrateo) + '</b></div>' +
       '<div class="tt"><span>Mensualidad siguiente ciclo</span><b>' + money(pr.mensualidadRegular) + '</b></div>' +
       '<div class="tt total"><span>Total en tu próximo corte</span><b style="color:var(--primary)">' + money(pr.totalSiguientePago) + '</b></div>' +
-      '<div class="prorrateo-note"><i class="icon" style="font-size:18px;color:var(--primary);flex:none">info</i><span>Este total único incluye los días proporcionales restantes de tu ciclo actual más el mes completo del siguiente ciclo. <b>En meses posteriores pagarás únicamente ' + money(pr.mensualidadRegular) + '/mes.</b></span></div>' +
+      '<div class="prorrateo-note">'+ic('info', 'font-size:18px;color:var(--primary);flex:none')+'<span>Este total único incluye los días proporcionales restantes de tu ciclo actual más el mes completo del siguiente ciclo. <b>En meses posteriores pagarás únicamente ' + money(pr.mensualidadRegular) + '/mes.</b></span></div>' +
     '</div>' +
     '<label>Nombre de perfil deseado o nota (opcional)</label><input id="rsNote" placeholder="Ej. Perfil Juan, PIN 1234">' +
-    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" id="btnSubAdd" onclick="submitServiceReq()"><i class="icon">check_circle</i> Confirmar solicitud</button></div>'
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" id="btnSubAdd" onclick="submitServiceReq()">'+ic('check_circle')+' Confirmar solicitud</button></div>'
   );
 }
 
@@ -2154,14 +2604,14 @@ function openCancelSubscription(idx){
       '<div><h2 style="margin:0">Solicitar baja — ' + esc(r.svc) + '</h2><p>' + (r.pfl ? 'Perfil: ' + esc(r.pfl) : 'Suscripción individual') + '</p></div>' +
     '</div>' +
     '<div class="banner-warn" style="margin-top:12px">' +
-      '<i class="icon">event_available</i>' +
+      ''+ic('event_available')+'' +
       '<div><b>Conservarás tu acceso hasta el ' + esc(effText) + '</b><br>' +
       '<span style="font-weight:400">Al confirmar, seguirás disfrutando <b>' + esc(r.svc) + '</b> hasta el final de tu periodo ya pagado. A partir del siguiente ciclo se suspenderá su facturación <b>sin afectar tus demás plataformas activas</b>.</span></div>' +
     '</div>' +
     '<label>Motivo de baja (opcional)</label><input id="cnReason" maxlength="200" placeholder="Ej. Ya no la utilizo este mes">' +
     '<div class="acts">' +
       '<button class="btn g" onclick="closeS()">Conservar servicio</button>' +
-      '<button class="btn d" id="btnSubCancel" onclick="submitCancelSubscription()"><i class="icon">event_busy</i> Programar baja</button>' +
+      '<button class="btn d" id="btnSubCancel" onclick="submitCancelSubscription()">'+ic('event_busy')+' Programar baja</button>' +
     '</div>'
   );
 }
@@ -2241,7 +2691,7 @@ function dismissActivation(id){
 }
 
 async function openLoginHistory(){
-  openS('<h2><i class="icon" style="color:var(--primary)">devices</i> Dispositivos con login</h2><p>Cargando historial...</p>');
+  openS('<h2>'+ic('devices', 'color:var(--primary)')+' Dispositivos con login</h2><p>Cargando historial...</p>');
   try {
     var snap = await withTimeout(db.collection('logins').orderBy('at', 'desc').limit(40).get(), 5000);
     var logs = snap.docs.map(function(doc){ return Object.assign({ id: doc.id }, doc.data()); });
@@ -2261,13 +2711,13 @@ function renderLoginHistory(filter){
   var rows = !logs.length ? '<div class="empty"><p>Sin registros en esta categoría.</p></div>' : logs.map(function(l){
     var isAdm = l.role === 'admin';
     return '<div class="row">' +
-      '<i class="icon" style="color:' + (isAdm ? 'var(--primary)' : 'var(--ok)') + ';font-size:24px">' + (isAdm ? 'admin_panel_settings' : 'smartphone') + '</i>' +
+      ic(isAdm ? 'admin_panel_settings' : 'smartphone', 'color:' + (isAdm ? 'var(--primary)' : 'var(--ok)') + ';font-size:24px') +
       '<div class="grow"><b>' + esc(l.name || l.email) + '</b><small><span>' + esc(l.device || 'Dispositivo') + '</span><span>' + fmtDT(l.at) + '</span></small></div>' +
       '<span class="chip ' + (isAdm ? 'info' : 'ok') + '">' + (isAdm ? 'Admin' : 'Cliente') + '</span>' +
     '</div>';
   }).join('');
 
-  openS('<h2><i class="icon" style="color:var(--primary)">devices</i> Dispositivos con login</h2>' +
+  openS('<h2>'+ic('devices', 'color:var(--primary)')+' Dispositivos con login</h2>' +
     '<div class="subtabs">' +
       '<button class="subtab ' + (filter === 'all' ? 'on' : '') + '" onclick="renderLoginHistory(\'all\')">Todos</button>' +
       '<button class="subtab ' + (filter === 'admin' ? 'on' : '') + '" onclick="renderLoginHistory(\'admin\')">Míos (Admin)</button>' +
@@ -2279,6 +2729,7 @@ function renderLoginHistory(filter){
 async function sendNoticeToUid(targetUid, title, body, clientEmail){
   if (!targetUid || !db) return;
   await db.collection('notices').add({ uid: targetUid, title: title, body: body, read: false, createdAt: Date.now() });
+  if (DEMO_MODE) return; /* En demo el aviso queda guardado localmente; sin push ni correo. */
   /* Push automatica: el Worker de Cloudflare le manda la notificacion
      al cliente. Si falla, el aviso ya quedo guardado en Firestore. */
   try {
@@ -2312,7 +2763,7 @@ function openSendNotice(mode, id){
     '</select>' +
     '<label>Título del aviso</label><input id="ntTitle" placeholder="Ej. Aviso importante">' +
     '<label>Mensaje</label><textarea id="ntBody" placeholder="Escribe el mensaje que verá el cliente en su portal..."></textarea>' +
-    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="execSendNotice(\'' + mode + '\',\'' + id + '\')"><i class="icon">send</i> Enviar aviso</button></div>');
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="execSendNotice(\'' + mode + '\',\'' + id + '\')">'+ic('send')+' Enviar aviso</button></div>');
 }
 function fillNoticeTpl(mode, id){
   var tpl = $('#ntTpl').value, svc = mode === 'acc' ? findAcc(id).name : 'tus servicios';
@@ -2403,7 +2854,7 @@ function findUserForCancelReq(r){
 
 function renderReqCards(){
   var actHtml = RECENT_ACTIVATIONS.map(function(a){
-    return '<div class="banner-ok"><div><b><i class="icon" style="font-size:16px">verified</i> ' + esc(a.name) + ' activó su portal</b><br><span style="font-weight:400">' + esc(a.email) + ' • ' + fmtDT(a.at) + '</span></div><button class="mini ok" onclick="dismissActivation(\'' + a.id + '\')">OK</button></div>';
+    return '<div class="banner-ok"><div><b>'+ic('verified', 'font-size:16px')+' ' + esc(a.name) + ' activó su portal</b><br><span style="font-weight:400">' + esc(a.email) + ' • ' + fmtDT(a.at) + '</span></div><button class="mini ok" onclick="dismissActivation(\'' + a.id + '\')">OK</button></div>';
   }).join('');
 
   var activeSubReqs = ADMIN_SUB_REQS.filter(function(r){
@@ -2414,12 +2865,13 @@ function renderReqCards(){
     var ts = getTsMs(r.createdAt) || r.createdAtMs || 0;
     if (r.type === 'add') {
       var p = r.prorrateo || {};
-      return '<div class="card" style="border-left:4px solid var(--primary)">' +
+      return '<div class="card req-card" style="border-left:4px solid var(--primary)">' +
         '<div class="card-header">' +
-          '<div class="kpi-ico cyan"><i class="icon">add_circle</i></div>' +
+          '<div class="kpi-ico cyan">'+ic('add_circle')+'</div>' +
           '<div class="grow"><b>' + esc(r.clientName || 'Cliente') + ' solicita ' + esc(r.platformName || 'Plataforma') + '</b><small><span>Alta con prorrateo</span><span>' + fmtDT(ts) + '</span></small></div>' +
           '<span class="chip info">Alta extra</span>' +
         '</div>' +
+        '<p class="req-svc">Servicio solicitado: <b>' + esc(r.platformName || 'Plataforma') + '</b></p>' +
         '<div class="tkc" style="margin:12px 0 8px">' +
           '<div class="tt"><span>Prorrateo (' + (p.diasRestantes || 0) + ' días hasta corte ' + esc(p.fechaCorteTexto || p.fechaCorte || '-') + ')</span><b>' + money(p.montoProrrateo || 0) + '</b></div>' +
           '<div class="tt"><span>Mensualidad regular</span><b>' + money(p.mensualidadRegular || 0) + '/mes</b></div>' +
@@ -2427,57 +2879,58 @@ function renderReqCards(){
         '</div>' +
         (r.note ? '<p style="font-size:13px;color:var(--tx);margin:6px 0 0"><b>Nota:</b> ' + esc(r.note) + '</p>' : '') +
         '<div class="acts" style="margin-top:14px">' +
-          '<button class="btn d" onclick="rejectSubReq(\'' + esc(r.id) + '\')"><i class="icon">close</i> Rechazar</button>' +
-          '<button class="btn" onclick="approveSubAddReq(\'' + esc(r.id) + '\')"><i class="icon">person_add</i> Aprobar y asignar</button>' +
+          '<button class="btn d" onclick="rejectSubReq(\'' + esc(r.id) + '\')">'+ic('close')+' Rechazar</button>' +
+          '<button class="btn" onclick="approveSubAddReq(\'' + esc(r.id) + '\')">'+ic('person_add')+' Aprobar y asignar</button>' +
         '</div>' +
       '</div>';
     }
     var effTxt = r.effectiveDateText || r.effectiveDate || 'próximo corte';
     var confirmedChip = r.adminConfirmed ? '<span class="chip ok">Renovación desactivada</span>' : '<span class="chip warn">Baja programada</span>';
-    return '<div class="card" style="border-left:4px solid var(--bad)">' +
+    return '<div class="card req-card" style="border-left:4px solid var(--bad)">' +
       '<div class="card-header">' +
-        '<div class="kpi-ico rose"><i class="icon">event_busy</i></div>' +
+        '<div class="kpi-ico rose">'+ic('event_busy')+'</div>' +
         '<div class="grow"><b>Baja: ' + esc(r.clientName || 'Cliente') + ' · ' + esc(r.platformName || 'Plataforma') + '</b><small><span>Efectiva al corte: ' + esc(effTxt) + '</span>' + (r.profileName ? '<span>Perfil: ' + esc(r.profileName) + '</span>' : '') + '<span>' + fmtDT(ts) + '</span></small></div>' +
         confirmedChip +
       '</div>' +
       (r.reason ? '<p style="font-size:13px;color:var(--tx);margin:10px 0 0"><b>Motivo:</b> ' + esc(r.reason) + '</p>' : '') +
       '<div class="acts" style="margin-top:14px;flex-wrap:wrap">' +
-        '<button class="btn g" onclick="revertSubCancel(\'' + esc(r.id) + '\')"><i class="icon">undo</i> Anular</button>' +
-        (!r.adminConfirmed ? '<button class="btn" onclick="confirmSubCancel(\'' + esc(r.id) + '\')"><i class="icon">event_available</i> Confirmar al corte</button>' : '') +
-        '<button class="btn d" onclick="executeSubCancelNow(\'' + esc(r.id) + '\')"><i class="icon">pause_circle</i> Pausar ahora</button>' +
+        '<button class="btn g" onclick="revertSubCancel(\'' + esc(r.id) + '\')">'+ic('undo')+' Anular</button>' +
+        (!r.adminConfirmed ? '<button class="btn" onclick="confirmSubCancel(\'' + esc(r.id) + '\')">'+ic('event_available')+' Confirmar al corte</button>' : '') +
+        '<button class="btn d" onclick="executeSubCancelNow(\'' + esc(r.id) + '\')">'+ic('pause_circle')+' Pausar ahora</button>' +
       '</div>' +
     '</div>';
   }).join('');
 
   var listHtml = ADMIN_REQS.map(function(r){
     if (r.type === 'ticket') {
-      return '<div class="card" style="border-left:4px solid var(--primary)">' +
-        '<div class="card-header"><div class="kpi-ico blue"><i class="icon">support_agent</i></div><div class="grow"><b>' + esc(r.clientName || 'Cliente') + ' · ' + esc(r.category || 'Incidencia') + '</b><small>' + fmtDT(r.createdAt) + '</small></div><span class="chip info">Ticket</span></div>' +
+      return '<div class="card req-card" style="border-left:4px solid var(--primary)">' +
+        '<div class="card-header"><div class="kpi-ico blue">'+ic('support_agent')+'</div><div class="grow"><b>' + esc(r.clientName || 'Cliente') + ' · ' + esc(r.category || 'Incidencia') + '</b><small>' + fmtDT(r.createdAt) + '</small></div><span class="chip info">Ticket</span></div>' +
         '<p style="color:var(--tx);margin:12px 0;white-space:pre-wrap">' + esc(r.description || '') + '</p>' +
-        '<div class="acts"><button class="btn" onclick="resolveTicket(' + JSON.stringify(r.id).replace(/"/g, '&quot;') + ')"><i class="icon">task_alt</i> Marcar resuelto</button></div></div>';
+        '<div class="acts"><button class="btn" onclick="resolveTicket(' + JSON.stringify(r.id).replace(/"/g, '&quot;') + ')">'+ic('task_alt')+' Marcar resuelto</button></div></div>';
     }
     if (r.type === 'payment') {
-      return '<div class="card" style="border-left:4px solid var(--warn)">' +
+      return '<div class="card req-card" style="border-left:4px solid var(--warn)">' +
         '<div class="card-header">' +
-          '<div class="kpi-ico amber"><i class="icon">payments</i></div>' +
+          '<div class="kpi-ico amber">'+ic('payments')+'</div>' +
           '<div class="grow"><b>' + esc(r.clientName) + ' reportó pago: ' + money(r.amount) + '</b><small><span>' + esc(r.method || 'Transferencia') + '</span><span>Ref: ' + esc(r.reference || 'Sin ref') + '</span><span>' + fmtDT(r.createdAt) + '</span></small></div>' +
           '<span class="chip warn">Pago pendiente</span>' +
         '</div>' +
         '<div class="acts" style="margin-top:14px">' +
-          '<button class="btn d" onclick="resolveReq(\'' + r.id + '\',\'rejected\')"><i class="icon">close</i> Rechazar</button>' +
-          '<button class="btn ok" onclick="approvePaymentReq(\'' + r.id + '\')"><i class="icon">check</i> Verificar y aplicar</button>' +
+          '<button class="btn d" onclick="resolveReq(\'' + r.id + '\',\'rejected\')">'+ic('close')+' Rechazar</button>' +
+          '<button class="btn ok" onclick="approvePaymentReq(\'' + r.id + '\')">'+ic('check')+' Verificar y aplicar</button>' +
         '</div>' +
       '</div>';
     } else {
-      return '<div class="card" style="border-left:4px solid var(--primary)">' +
+      return '<div class="card req-card" style="border-left:4px solid var(--primary)">' +
         '<div class="card-header">' +
-          '<div class="kpi-ico blue"><i class="icon">add_shopping_cart</i></div>' +
+          '<div class="kpi-ico blue">'+ic('add_shopping_cart')+'</div>' +
           '<div class="grow"><b>' + esc(r.clientName) + ' solicita ' + esc(r.serviceName) + '</b><small><span>' + money(r.price) + '/mes</span><span>' + esc(r.note || 'Sin nota') + '</span><span>' + fmtDT(r.createdAt) + '</span></small></div>' +
           '<span class="chip info">Nuevo servicio</span>' +
         '</div>' +
+        '<p class="req-svc">Servicio solicitado: <b>' + esc(r.serviceName) + '</b> · ' + money(r.price) + '/mes</p>' +
         '<div class="acts" style="margin-top:14px">' +
-          '<button class="btn d" onclick="resolveReq(\'' + r.id + '\',\'rejected\')"><i class="icon">close</i> Rechazar</button>' +
-          '<button class="btn" onclick="approveServiceReq(\'' + r.id + '\')"><i class="icon">check</i> Aprobar y asignar</button>' +
+          '<button class="btn d" onclick="resolveReq(\'' + r.id + '\',\'rejected\')">'+ic('close')+' Rechazar</button>' +
+          '<button class="btn" onclick="approveServiceReq(\'' + r.id + '\')">'+ic('check')+' Aprobar y asignar</button>' +
         '</div>' +
       '</div>';
     }
@@ -2503,7 +2956,7 @@ function renderSubReqHistory(){
       ? ('Prorrateo ' + money(r.prorrateo.montoProrrateo || 0) + ' + ' + money(r.prorrateo.mensualidadRegular || 0) + '/mes')
       : ('Corte efectivo: ' + esc(r.effectiveDateText || r.effectiveDate || '-'));
     return '<div class="row">' +
-      '<i class="icon" style="color:' + (isAdd ? 'var(--primary)' : 'var(--bad)') + ';font-size:22px">' + (isAdd ? 'add_circle' : 'event_busy') + '</i>' +
+      ic(isAdd ? 'add_circle' : 'event_busy', 'color:' + (isAdd ? 'var(--primary)' : 'var(--bad)') + ';font-size:22px') +
       '<div class="grow"><b>' + esc(r.clientName || 'Cliente') + ' · ' + esc(r.platformName || 'Plataforma') + '</b><small><span>' + (isAdd ? 'Alta extra' : 'Baja') + '</span><span>' + extra + '</span><span>' + fmtDT(ts) + '</span></small></div>' +
       stChip +
     '</div>';
@@ -2520,13 +2973,13 @@ function reqsView(){
   var header = '<div class="page-head"><div><h1>Solicitudes</h1><p>Altas con prorrateo, bajas programadas, pagos y soporte</p></div>' +
     (totalActive ? '<span class="chip info">' + totalActive + ' por atender</span>' : '<span class="chip ok">Al día</span>') + '</div>' +
     '<div class="subtabs">' +
-      '<button class="subtab ' + (REQ_TAB === 'pending' ? 'on' : '') + '" onclick="REQ_TAB=\'pending\';render()"><i class="icon" style="font-size:16px">inbox</i> Pendientes (' + totalVisiblePending + ')</button>' +
-      '<button class="subtab ' + (REQ_TAB === 'history' ? 'on' : '') + '" onclick="REQ_TAB=\'history\';render()"><i class="icon" style="font-size:16px">history</i> Historial</button>' +
+      '<button class="subtab ' + (REQ_TAB === 'pending' ? 'on' : '') + '" onclick="REQ_TAB=\'pending\';render()">'+ic('inbox', 'font-size:16px')+' Pendientes (' + totalVisiblePending + ')</button>' +
+      '<button class="subtab ' + (REQ_TAB === 'history' ? 'on' : '') + '" onclick="REQ_TAB=\'history\';render()">'+ic('history', 'font-size:16px')+' Historial</button>' +
     '</div>';
 
   if (REQ_TAB === 'history') return header + renderSubReqHistory();
   if (!totalVisiblePending && !RECENT_ACTIVATIONS.length) {
-    return header + '<div class="empty"><i class="icon" style="font-size:40px;color:var(--primary);margin-bottom:8px">inbox</i><p>No tienes solicitudes, bajas programadas ni pagos pendientes por revisar.</p></div>';
+    return header + '<div class="empty">'+ic('inbox', 'font-size:40px;color:var(--primary);margin-bottom:8px')+'<p>No tienes solicitudes, bajas programadas ni pagos pendientes por revisar.</p></div>';
   }
   return header + renderReqCards();
 }
@@ -2560,14 +3013,57 @@ async function approveSubAddReq(reqId){
   toast('Revisa el perfil y guarda para aprobar el alta con prorrateo');
 }
 
+/* PUBLICACIÓN DEL PORTAL AL APROBAR (v15): antes, al aprobar un alta el
+   cliente solo veía el correo en su portal, no la contraseña, hasta que
+   el admin volvía a Usuarios a actualizar el portal a mano. Ahora la
+   aprobación publica el portal en ese mismo momento, con la contraseña
+   incluida, y muestra el mensaje de activación aquí mismo. */
+async function publishPortalWithPw(key, targetUid, platformId){
+  var acc = platformId ? findAcc(platformId) : null;
+  if (acc && acc.pw) {
+    if (DEMO_MODE) { await refreshClientPortalSafe(key, targetUid, platformId, acc.pw); return true; }
+    if (KEY_CRYPTO) {
+      try { var plain = await dec(acc.pw); await refreshClientPortalSafe(key, targetUid, platformId, plain); return true; } catch (e) {}
+    }
+  }
+  await refreshClientPortalSafe(key, targetUid);
+  return false;
+}
+function unlockAndRepublishPw(key, uid, platformId){
+  withKey(function(){
+    publishPortalWithPw(key, uid, platformId).then(function(ok){
+      toast(ok ? 'Contraseña publicada en el portal del cliente' : 'No se pudo publicar la contraseña');
+      render();
+    });
+  });
+}
+function showApprovalPortalMsg(opts){
+  var withPw = !!opts.withPw;
+  var h = '<h2>' + esc(opts.title) + '</h2>' +
+    '<div class="tkc">' +
+      '<div class="tt"><span>Cliente</span><b>' + esc(opts.clientName) + '</b></div>' +
+      '<div class="tt"><span>Plataforma</span><b>' + esc(opts.platformName) + '</b></div>' +
+      (opts.extra ? '<div class="tt"><span>' + esc(opts.extraLabel || 'Detalle') + '</span><b>' + esc(opts.extra) + '</b></div>' : '') +
+    '</div>' +
+    (withPw
+      ? '<p style="color:var(--ok);font-weight:600">Portal actualizado: el cliente ya puede ver el correo y la contraseña en su portal.</p>'
+      : '<p style="color:var(--warn);font-weight:600">El portal se actualizó, pero la contraseña aún no aparece: la bóveda está bloqueada.</p><p>Desbloquéala para publicar la contraseña en el portal del cliente.</p>') +
+    '<div class="acts">' +
+      (withPw ? '' : '<button class="btn" onclick="closeS();unlockAndRepublishPw(\'' + esc(opts.key) + '\',\'' + esc(opts.uid) + '\',\'' + esc(opts.platformId || '') + '\')">Desbloquear bóveda y publicar contraseña</button>') +
+      '<button class="btn g" onclick="closeS()">Listo</button>' +
+    '</div>';
+  openS(h);
+}
+
 async function finalizeSubAddRequest(reqId, key, targetUid, appliedProration){
   var r = ADMIN_SUB_REQS.find(function(x){ return x.id === reqId; });
   if (!r) return;
   try {
+    var pwPublished = false;
     if (targetUid) {
       if (!S.portalMap) S.portalMap = {};
       if (!S.portalMap[key]) { S.portalMap[key] = targetUid; save(); }
-      await refreshClientPortalSafe(key, targetUid);
+      pwPublished = await publishPortalWithPw(key, targetUid, r.platformId);
     }
     await db.collection('subscription_requests').doc(reqId).update({
       status: 'approved',
@@ -2581,6 +3077,7 @@ async function finalizeSubAddRequest(reqId, key, targetUid, appliedProration){
         : ' Ya puedes consultar tus accesos en tu portal.');
     await sendNoticeToUid(r.uid, 'Plataforma activada — ' + (r.platformName || ''), bodyMsg, S.clientEmails[key]);
     toast('Alta aprobada, prorrateo aplicado y portal sincronizado');
+    if (targetUid) showApprovalPortalMsg({ title: 'Alta aprobada — portal actualizado', clientName: r.clientName || '', platformName: r.platformName || '', key: key, uid: targetUid, platformId: r.platformId || '', withPw: pwPublished, extra: (appliedProration && appliedProration.amount > 0) ? money(appliedProration.amount) : '', extraLabel: 'Prorrateo aplicado' });
   } catch (e) {
     console.error(e);
     toast('Perfil guardado; falta confirmar la solicitud en Firestore');
@@ -2692,11 +3189,12 @@ function renderAuditLogRow(l){
   var loc = (geo.city || 'Desconocida') + (geo.region && geo.region !== 'Desconocida' ? ', ' + geo.region : '');
   var dev = l.device || detectDeviceFromUA(l.userAgent);
   return '<div class="row">' +
-    '<div class="kpi-ico ' + (isCopy ? 'purple' : 'blue') + '" style="width:36px;height:36px;font-size:18px"><i class="icon">' + (isCopy ? 'content_copy' : 'visibility') + '</i></div>' +
+    '<div class="kpi-ico ' + (isCopy ? 'purple' : 'blue') + '" style="width:36px;height:36px;font-size:18px">' + ic(isCopy ? 'content_copy' : 'visibility') + '</div>' +
     '<div class="grow">' +
       '<b>' + esc(l.clientName || 'Cliente') + ' · ' + esc(l.platformName || 'Plataforma') + '</b>' +
       '<small>' +
-        '<span><i class="icon" style="font-size:13px">location_on</i> ' + esc(loc) + '</span>' +
+        '<span>'+ic('location_on', 'font-size:13px')+' ' + esc(loc) + ' <span style="color:var(--mu);font-size:11px">(ubicación aproximada por IP)</span></span>' +
+        (geo.org ? '<span>' + esc(geo.org) + '</span>' : '') +
         (geo.ip ? '<span style="font-family:ui-monospace,monospace">' + esc(geo.ip) + '</span>' : '') +
         '<span>' + esc(dev) + '</span>' +
         '<span>' + fmtDT(ts) + '</span>' +
@@ -2713,7 +3211,7 @@ function auditView(){
     if (AUDIT_FILTER === 'copy' && l.action !== 'copy') return false;
     if (q) {
       var geo = l.geo || {};
-      var hay = [l.clientName, l.platformName, l.groupName, geo.city, geo.region, geo.ip].join(' ').toLowerCase();
+      var hay = [l.clientName, l.platformName, l.groupName, geo.city, geo.region, geo.ip, geo.org].join(' ').toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
@@ -2734,14 +3232,14 @@ function auditView(){
       '<div><b>' + reveals + ' / ' + copies + '</b><small>Ver / Copiar</small></div>' +
       '<div><b>' + uniqueCities + '</b><small>Ciudades</small></div>' +
     '</div>' +
-    '<div class="search-box"><i class="icon">search</i><input placeholder="Buscar por cliente, plataforma, ciudad o IP..." value="' + esc(AUDIT_SEARCH) + '" oninput="AUDIT_SEARCH=this.value;renderAuditListOnly()"></div>' +
+    '<div class="search-box">'+ic('search')+'<input placeholder="Buscar por cliente, plataforma, ciudad o IP..." value="' + esc(AUDIT_SEARCH) + '" oninput="AUDIT_SEARCH=this.value;renderAuditListOnly()"></div>' +
     '<div class="filter-bar">' +
       '<button class="f-pill ' + (AUDIT_FILTER === 'all' ? 'on' : '') + '" onclick="AUDIT_FILTER=\'all\';render()">Todas (' + ADMIN_AUDIT_LOGS.length + ')</button>' +
       '<button class="f-pill ' + (AUDIT_FILTER === 'reveal' ? 'on' : '') + '" onclick="AUDIT_FILTER=\'reveal\';render()">Ver clave (' + reveals + ')</button>' +
       '<button class="f-pill ' + (AUDIT_FILTER === 'copy' ? 'on' : '') + '" onclick="AUDIT_FILTER=\'copy\';render()">Copiar clave (' + copies + ')</button>' +
     '</div>' +
     '<div id="auditListWrap">' +
-      (filtered.length ? filtered.map(renderAuditLogRow).join('') : '<div class="empty"><i class="icon" style="font-size:38px;color:var(--primary);margin-bottom:8px">shield</i><p>Sin consultas de contraseñas registradas' + (q ? ' para "' + esc(AUDIT_SEARCH) + '"' : ' todavía') + '.</p></div>') +
+      (filtered.length ? filtered.map(renderAuditLogRow).join('') : '<div class="empty">'+ic('shield', 'font-size:38px;color:var(--primary);margin-bottom:8px')+'<p>Sin consultas de contraseñas registradas' + (q ? ' para "' + esc(AUDIT_SEARCH) + '"' : ' todavía') + '.</p></div>') +
     '</div>';
 }
 
@@ -2754,7 +3252,7 @@ function renderAuditListOnly(){
     if (AUDIT_FILTER === 'copy' && l.action !== 'copy') return false;
     if (q) {
       var geo = l.geo || {};
-      var hay = [l.clientName, l.platformName, l.groupName, geo.city, geo.region, geo.ip].join(' ').toLowerCase();
+      var hay = [l.clientName, l.platformName, l.groupName, geo.city, geo.region, geo.ip, geo.org].join(' ').toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
@@ -2835,10 +3333,11 @@ async function finalizeServiceRequest(reqId, key, targetUid){
   var r = ADMIN_REQS.find(function(x){return x.id === reqId;});
   if(!r) return;
   try {
-    await refreshClientPortalSafe(key, targetUid || r.uid);
+    var pwPublished = await publishPortalWithPw(key, targetUid || r.uid, r.accountId);
     await db.collection('requests').doc(reqId).update({status:'approved',resolvedAt:Date.now()});
     await sendNoticeToUid(r.uid, 'Servicio aprobado', 'Tu servicio ' + (r.serviceName || '') + ' fue aprobado y asignado. Ya puedes consultar tu portal.', null);
     toast(targetUid ? 'Servicio aprobado y portal sincronizado' : 'Servicio aprobado. Publica el portal del cliente cuando lo active');
+    if (targetUid || r.uid) showApprovalPortalMsg({ title: 'Servicio aprobado — portal actualizado', clientName: r.clientName || '', platformName: r.serviceName || '', key: key, uid: targetUid || r.uid, platformId: r.accountId || '', withPw: pwPublished });
   } catch(e){console.error(e);toast('Servicio guardado; falta confirmar solicitud en Firebase');}
   PENDING_SERVICE_REQUEST_ID = null;
 }
@@ -2955,7 +3454,7 @@ function urow(x, acc){
     '<div class="grow" onclick="editUser(\'' + c.id + '\',\'' + u.id + '\')"><b>' + esc(u.name) + '</b><small>' + sub.join('') + '</small></div>' +
     '<div class="row-actions">' + userChip(deb, u) +
       '<button class="mini ' + (deb.count > 0 ? 'bad' : 'primary') + '" onclick="quickPay(\'' + c.id + '\',\'' + u.id + '\')">' + (deb.count > 0 ? 'Cobrar 1m' : (deb.isCurPaid ? 'Deshacer' : 'Ya pagó')) + '</button>' +
-      '<button class="mini d" onclick="quickDelUser(this,\'' + c.id + '\',\'' + u.id + '\')"><i class="icon" style="font-size:16px">delete</i></button>' +
+      '<button class="mini d" onclick="quickDelUser(this,\'' + c.id + '\',\'' + u.id + '\')">'+ic('delete', 'font-size:16px')+'</button>' +
     '</div></div>';
 }
 
@@ -2995,7 +3494,7 @@ function quickPay(cid, uid){
 
 function quickDelUser(btn, cid, uid){
   vib(50);
-  if (!btn.dataset.s) { btn.dataset.s = "1"; btn.innerHTML = '<i class="icon" style="font-size:16px">check</i>'; toast('Toca otra vez para eliminar'); setTimeout(function(){ btn.dataset.s = ''; btn.innerHTML = '<i class="icon" style="font-size:16px">delete</i>'; }, 3000); return; }
+  if (!btn.dataset.s) { btn.dataset.s = "1"; btn.innerHTML = ''+ic('check', 'font-size:16px')+''; toast('Toca otra vez para eliminar'); setTimeout(function(){ btn.dataset.s = ''; btn.innerHTML = ''+ic('delete', 'font-size:16px')+''; }, 3000); return; }
   delUser(cid, uid);
 }
 
@@ -3018,13 +3517,13 @@ function openQuickAddClient(){
         '<div style="font-size:12px;color:var(--mu);margin-top:2px">' + used + '/' + slots + ' perfiles' + (suggested ? ' • Sugerido: ' + money(suggested) + '/mes' : '') + '</div>' +
         '<div class="prog-bar"><span style="width:' + pct + '%"></span></div>' +
       '</div>' +
-      '<i class="icon" style="color:var(--mu);font-size:20px">chevron_right</i>' +
+      ''+ic('chevron_right', 'color:var(--mu);font-size:20px')+'' +
     '</button>';
   }).join('');
 
   openS(
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
-      '<div class="kpi-ico blue"><i class="icon">person_add</i></div>' +
+      '<div class="kpi-ico blue">'+ic('person_add')+'</div>' +
       '<div><h2 style="margin:0">Asignar cliente a cuenta</h2><p>Selecciona la plataforma donde ocupará un lugar</p></div>' +
     '</div>' +
     '<div style="margin-top:14px">' + cards + '</div>' +
@@ -3057,7 +3556,7 @@ function home(){
     '</div>';
   }
   var actHtml = RECENT_ACTIVATIONS.map(function(a){
-    return '<div class="banner-ok"><div><b><i class="icon" style="font-size:16px">verified</i> ' + esc(a.name) + ' activó su portal</b><br><span style="font-weight:400">' + esc(a.email) + ' • ' + fmtDT(a.at) + '</span></div><button class="mini ok" onclick="dismissActivation(\'' + a.id + '\')">OK</button></div>';
+    return '<div class="banner-ok"><div><b>'+ic('verified', 'font-size:16px')+' ' + esc(a.name) + ' activó su portal</b><br><span style="font-weight:400">' + esc(a.email) + ' • ' + fmtDT(a.at) + '</span></div><button class="mini ok" onclick="dismissActivation(\'' + a.id + '\')">OK</button></div>';
   }).join('');
 
   var firstName = adminDisplayName().split(' ')[0];
@@ -3065,10 +3564,10 @@ function home(){
     '<div class="page-head">' +
       '<div><h1>' + greetingTime() + ', ' + esc(firstName) + ' 👋</h1><p>Aquí tienes el resumen de tus suscripciones en Passly.</p></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-        '<button class="btn" onclick="editAcc(\'\')"><i class="icon">add</i> Cuenta</button>' +
-        '<button class="btn g" onclick="openQuickAddClient()"><i class="icon">person_add</i> Cliente</button>' +
-        '<button class="btn g" onclick="go(\'audit\')"><i class="icon">shield</i> Actividad</button>' +
-        '<button class="btn g" onclick="openVault()"><i class="icon">lock_open</i> Bóveda</button>' +
+        '<button class="btn" onclick="editAcc(\'\')">'+ic('add')+' Cuenta</button>' +
+        '<button class="btn g" onclick="openQuickAddClient()">'+ic('person_add')+' Cliente</button>' +
+        '<button class="btn g" onclick="go(\'audit\')">'+ic('shield')+' Actividad</button>' +
+        '<button class="btn g" onclick="openVault()">'+ic('lock_open')+' Bóveda</button>' +
       '</div>' +
     '</div>' +
     actHtml + reqAlertHtml;
@@ -3080,30 +3579,30 @@ function home(){
   h +=
     '<div class="kpi-grid-4">' +
       '<div class="kpi-card highlight">' +
-        '<div class="kpi-top"><div class="kpi-ico blue"><i class="icon">account_balance_wallet</i></div><span class="kpi-label">Cobrado del mes</span></div>' +
+        '<div class="kpi-top"><div class="kpi-ico blue">'+ic('account_balance_wallet')+'</div><span class="kpi-label">Cobrado del mes</span></div>' +
         '<div class="kpi-val">' + money(gotMonth) + '</div>' +
         '<div class="kpi-sub">Meta mes: ' + money(totMonth) + '</div>' +
       '</div>' +
       '<div class="kpi-card">' +
-        '<div class="kpi-top"><div class="kpi-ico blue"><i class="icon">group</i></div><span class="kpi-label">Clientes activos</span></div>' +
+        '<div class="kpi-top"><div class="kpi-ico blue">'+ic('group')+'</div><span class="kpi-label">Clientes activos</span></div>' +
         '<div class="kpi-val">' + realClientsCount() + '</div>' +
         '<div class="kpi-sub">En ' + S.accounts.length + (S.accounts.length === 1 ? ' cuenta' : ' cuentas') + '</div>' +
       '</div>' +
       '<div class="kpi-card">' +
-        '<div class="kpi-top"><div class="kpi-ico purple"><i class="icon">event_busy</i></div><span class="kpi-label">Adeudo vencido</span></div>' +
+        '<div class="kpi-top"><div class="kpi-ico purple">'+ic('event_busy')+'</div><span class="kpi-label">Adeudo vencido</span></div>' +
         '<div class="kpi-val" style="color:' + (totalDebt > 0 ? 'var(--bad)' : 'var(--tx)') + '">' + money(totalDebt) + '</div>' +
         '<div class="kpi-sub">' + (totalDebt > 0 ? 'Meses anteriores' : 'Sin atrasos') + '</div>' +
       '</div>' +
       '<div class="kpi-card">' +
-        '<div class="kpi-top"><div class="kpi-ico green"><i class="icon">autorenew</i></div><span class="kpi-label">Cortes próximos</span></div>' +
+        '<div class="kpi-top"><div class="kpi-ico green">'+ic('autorenew')+'</div><span class="kpi-label">Cortes próximos</span></div>' +
         '<div class="kpi-val">' + upcomingCount + '</div>' +
         '<div class="kpi-sub">En los próximos 5 días</div>' +
       '</div>' +
     '</div>' +
     ownBlock(totMonth) +
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 12px">' +
-      '<h2 style="margin:0"><i class="icon" style="color:var(--primary)">calendar_today</i> Cobros y vencimientos</h2>' +
-      '<div class="search-box" style="margin:0;min-width:220px;flex:1;max-width:300px"><i class="icon">search</i><input placeholder="Filtrar cobros..." value="' + esc(HOME_SEARCH) + '" oninput="HOME_SEARCH=this.value;render()"></div>' +
+      '<h2 style="margin:0">'+ic('calendar_today', 'color:var(--primary)')+' Cobros y vencimientos</h2>' +
+      '<div class="search-box" style="margin:0;min-width:220px;flex:1;max-width:300px">'+ic('search')+'<input placeholder="Filtrar cobros..." value="' + esc(HOME_SEARCH) + '" oninput="HOME_SEARCH=this.value;render()"></div>' +
     '</div>';
 
   if (!us.length) return h + '<div class="empty"><p>Agrega perfiles a tus cuentas para verlos aquí.</p></div>';
@@ -3118,23 +3617,23 @@ function home(){
 
 function accts(){
   var h = '<div class="page-head"><div><h1>Cuentas</h1><p>Administra tus plataformas, lugares disponibles y accesos</p></div>' +
-    '<div style="display:flex;gap:8px"><button class="btn" onclick="editAcc(\'\')"><i class="icon">add</i> Nueva cuenta</button><button class="btn g" onclick="openVault()"><i class="icon">lock_open</i> Bóveda</button></div></div>';
+    '<div style="display:flex;gap:8px"><button class="btn" onclick="editAcc(\'\')">'+ic('add')+' Nueva cuenta</button><button class="btn g" onclick="openVault()">'+ic('lock_open')+' Bóveda</button></div></div>';
   if (!S.accounts.length) return h + '<div class="empty"><p>No tienes cuentas todavía.</p></div>';
   return h + S.accounts.map(function(c){
     var t = 0; c.users.forEach(function(u){ if (!u.paused) t += +u.amount || 0; });
     var exp = !!ACC_EXP[c.id], tab = ACC_TAB[c.id] || 'users', inner = '';
     if (exp) {
-      inner = '<div class="subtabs"><button class="subtab ' + (tab === 'users' ? 'on' : '') + '" onclick="setAccTab(\'' + c.id + '\',\'users\')"><i class="icon" style="font-size:16px">group</i> Perfiles (' + c.users.length + ')</button><button class="subtab ' + (tab === 'pay' ? 'on' : '') + '" onclick="setAccTab(\'' + c.id + '\',\'pay\')"><i class="icon" style="font-size:16px">credit_card</i> Facturación</button><button class="subtab ' + (tab === 'cred' ? 'on' : '') + '" onclick="setAccTab(\'' + c.id + '\',\'cred\')"><i class="icon" style="font-size:16px">key</i> Accesos</button></div>';
+      inner = '<div class="subtabs"><button class="subtab ' + (tab === 'users' ? 'on' : '') + '" onclick="setAccTab(\'' + c.id + '\',\'users\')">'+ic('group', 'font-size:16px')+' Perfiles (' + c.users.length + ')</button><button class="subtab ' + (tab === 'pay' ? 'on' : '') + '" onclick="setAccTab(\'' + c.id + '\',\'pay\')">'+ic('credit_card', 'font-size:16px')+' Facturación</button><button class="subtab ' + (tab === 'cred' ? 'on' : '') + '" onclick="setAccTab(\'' + c.id + '\',\'cred\')">'+ic('key', 'font-size:16px')+' Accesos</button></div>';
       if (tab === 'users') {
-        inner += c.users.map(function(u){ return urow({ c: c, u: u, deb: getDebt(u) }, false); }).join('') + (c.users.length < (c.slots || 4) ? '<button class="add" onclick="editUser(\'' + c.id + '\',\'\')"><i class="icon">person_add</i> Agregar perfil / usuario</button>' : '');
+        inner += c.users.map(function(u){ return urow({ c: c, u: u, deb: getDebt(u) }, false); }).join('') + (c.users.length < (c.slots || 4) ? '<button class="add" onclick="editUser(\'' + c.id + '\',\'\')">'+ic('person_add')+' Agregar perfil / usuario</button>' : '');
       } else if (tab === 'pay') {
         inner += '<div class="strip" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><div><b>' + money(c.cost) + '</b><small>Mi costo al mes</small></div><div><b style="color:var(--ok)">' + money(t - (+c.cost || 0)) + '</b><small>Ganancia neta</small></div></div>' + orow(c, false);
       } else if (tab === 'cred') {
         inner += (c.mode === 'fam' ? '<div style="padding:12px;text-align:center;color:var(--mu);font-size:13px">Esta cuenta es <b>Grupo familiar</b>.</div>' : cinfo(c)) +
-          '<div class="grid-2" style="margin-top:8px"><button class="btn g" onclick="pwdNotice(\'' + c.id + '\')"><i class="icon">content_copy</i> Texto clave</button><button class="btn" onclick="openSendNotice(\'acc\',\'' + c.id + '\')"><i class="icon">campaign</i> Enviar aviso</button></div>';
+          '<div class="grid-2" style="margin-top:8px"><button class="btn g" onclick="pwdNotice(\'' + c.id + '\')">'+ic('content_copy')+' Texto clave</button><button class="btn" onclick="openSendNotice(\'acc\',\'' + c.id + '\')">'+ic('campaign')+' Enviar aviso</button></div>';
       }
     }
-    return '<div class="card"><div class="card-header">' + badge(c) + '<div class="grow" onclick="toggleAcc(\'' + c.id + '\')"><b>' + esc(c.name) + '</b><small><span>' + c.users.length + '/' + (c.slots || 4) + ' perfiles</span><span>' + money(t) + ' al mes</span></small></div><button class="mini" onclick="editAcc(\'' + c.id + '\')">Editar</button><button class="mini d" onclick="quickDelAcc(this,\'' + c.id + '\')">Eliminar</button><button class="mini" style="width:34px;height:34px;padding:0" onclick="toggleAcc(\'' + c.id + '\')"><i class="icon">' + (exp ? 'expand_less' : 'expand_more') + '</i></button></div>' + inner + '</div>';
+    return '<div class="card"><div class="card-header">' + badge(c) + '<div class="grow" onclick="toggleAcc(\'' + c.id + '\')"><b>' + esc(c.name) + '</b><small><span>' + c.users.length + '/' + (c.slots || 4) + ' perfiles</span><span>' + money(t) + ' al mes</span></small></div><button class="mini" onclick="editAcc(\'' + c.id + '\')">Editar</button><button class="mini d" onclick="quickDelAcc(this,\'' + c.id + '\')">Eliminar</button><button class="mini" style="width:34px;height:34px;padding:0" onclick="toggleAcc(\'' + c.id + '\')">' + ic(exp ? 'expand_less' : 'expand_more') + '</button></div>' + inner + '</div>';
   }).join('');
 }
 
@@ -3157,29 +3656,29 @@ function render(){
         '<div>' +
           '<div class="sb-brand"><img src="logo.png" alt="Passly" onerror="this.style.display=\'none\'"><b>Passly</b></div>' +
           '<div class="sb-nav">' +
-            '<button class="sb-item ' + (view === 'home' ? 'on' : '') + '" onclick="go(\'home\')"><span class="sb-item-left"><i class="icon">home</i> Inicio</span></button>' +
-            '<button class="sb-item ' + (view === 'reqs' ? 'on' : '') + '" onclick="go(\'reqs\')"><span class="sb-item-left"><i class="icon">notifications_active</i> Solicitudes</span>' + (reqCount ? '<span class="sb-pill-cnt">' + reqCount + '</span>' : '') + '</button>' +
-            '<button class="sb-item ' + (view === 'accts' ? 'on' : '') + '" onclick="go(\'accts\')"><span class="sb-item-left"><i class="icon">dataset</i> Cuentas</span></button>' +
-            '<button class="sb-item ' + (view === 'clients' ? 'on' : '') + '" onclick="go(\'clients\')"><span class="sb-item-left"><i class="icon">group</i> Clientes</span></button>' +
-            '<button class="sb-item ' + (view === 'audit' ? 'on' : '') + '" onclick="go(\'audit\')"><span class="sb-item-left"><i class="icon">shield</i> Actividad</span>' + (ADMIN_AUDIT_LOGS.length ? '<span class="sb-pill-cnt" style="background:var(--primary)">' + ADMIN_AUDIT_LOGS.length + '</span>' : '') + '</button>' +
-            '<button class="sb-item ' + (view === 'sets' ? 'on' : '') + '" onclick="go(\'sets\')"><span class="sb-item-left"><i class="icon">settings</i> Ajustes</span></button>' +
+            '<button class="sb-item ' + (view === 'home' ? 'on' : '') + '" onclick="go(\'home\')"><span class="sb-item-left">'+ic('home')+' Inicio</span></button>' +
+            '<button class="sb-item ' + (view === 'reqs' ? 'on' : '') + '" onclick="go(\'reqs\')"><span class="sb-item-left">'+ic('notifications_active')+' Solicitudes</span>' + (reqCount ? '<span class="sb-pill-cnt">' + reqCount + '</span>' : '') + '</button>' +
+            '<button class="sb-item ' + (view === 'accts' ? 'on' : '') + '" onclick="go(\'accts\')"><span class="sb-item-left">'+ic('dataset')+' Cuentas</span></button>' +
+            '<button class="sb-item ' + (view === 'clients' ? 'on' : '') + '" onclick="go(\'clients\')"><span class="sb-item-left">'+ic('group')+' Clientes</span></button>' +
+            '<button class="sb-item ' + (view === 'audit' ? 'on' : '') + '" onclick="go(\'audit\')"><span class="sb-item-left">'+ic('shield')+' Actividad</span>' + (ADMIN_AUDIT_LOGS.length ? '<span class="sb-pill-cnt" style="background:var(--primary)">' + ADMIN_AUDIT_LOGS.length + '</span>' : '') + '</button>' +
+            '<button class="sb-item ' + (view === 'sets' ? 'on' : '') + '" onclick="go(\'sets\')"><span class="sb-item-left">'+ic('settings')+' Ajustes</span></button>' +
           '</div>' +
         '</div>' +
         '<div class="sb-foot">' +
-          '<button class="sb-item" onclick="openVault()"><span class="sb-item-left"><i class="icon">lock_open</i> Bóveda de claves</span></button>' +
-          '<button class="sb-item" style="color:var(--bad)" onclick="doLogout()"><span class="sb-item-left"><i class="icon">logout</i> Cerrar sesión</span></button>' +
+          '<button class="sb-item" onclick="openVault()"><span class="sb-item-left">'+ic('lock_open')+' Bóveda de claves</span></button>' +
+          '<button class="sb-item" style="color:var(--bad)" onclick="doLogout()"><span class="sb-item-left">'+ic('logout')+' Cerrar sesión</span></button>' +
         '</div>' +
       '</aside>';
 
     var topbarHtml =
       '<header class="topbar">' +
         '<div class="tb-brand-mob"><img src="logo.png" alt="Passly" onerror="this.style.display=\'none\'"><b>Passly</b></div>' +
-        '<div class="tb-search"><i class="icon">search</i><input placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view!==\'clients\'){view=\'clients\';render();}else{renderClientsListOnly();}"></div>' +
-        '<div class="tb-right">' +
-          '<button class="icon-circle" type="button" title="Cambiar tema" onclick="cycleQuickTheme()"><i class="icon" style="font-size:18px">contrast</i></button>' +
-          '<button class="icon-circle" type="button" title="Actividad de credenciales" onclick="go(\'audit\')" style="' + (view === 'audit' ? 'border-color:var(--primary);color:var(--primary);background:var(--primary-container)' : '') + '"><i class="icon" style="font-size:19px">shield</i></button>' +
+        '<div class="tb-search">'+ic('search')+'<input placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view!==\'clients\'){view=\'clients\';render();}else{renderClientsListOnly();}"></div>' +
+        '<div class="tb-right">' + demoTopHtml() +
+          '<button class="icon-circle" type="button" title="Cambiar tema" onclick="cycleQuickTheme()">'+ic('contrast', 'font-size:18px')+'</button>' +
+          '<button class="icon-circle" type="button" title="Actividad de credenciales" onclick="go(\'audit\')" style="' + (view === 'audit' ? 'border-color:var(--primary);color:var(--primary);background:var(--primary-container)' : '') + '">'+ic('shield', 'font-size:19px')+'</button>' +
           '<button class="icon-circle" type="button" title="Solicitudes" onclick="go(\'reqs\')">' +
-            '<i class="icon" style="font-size:19px">notifications</i>' +
+            ''+ic('notifications', 'font-size:19px')+'' +
             (reqCount ? '<span class="dot"></span>' : '') +
           '</button>' +
           '<button class="user-pill" type="button" title="Mi perfil y resumen" onclick="openAdminProfileModal()">' +
@@ -3221,7 +3720,7 @@ function editAcc(id){
     '<label>Modo de acceso</label><select id="f12" onchange="modeSw()"><option value="cred"' + (fam ? '' : ' selected') + '>Con correo y contraseña</option><option value="fam"' + (fam ? ' selected' : '') + '>Grupo familiar</option></select>' +
     '<div id="cred"' + (fam ? ' style="display:none"' : '') + '>' +
       '<label>Correo o usuario maestro</label><input id="f4" autocapitalize="none" value="' + esc(c && c.login || '') + '">' +
-      '<label>Contraseña de la cuenta</label><div class="inp-eye"><input id="f5" type="password" autocomplete="off" placeholder="' + (c && c.pw ? 'Guardada. Escribe para cambiarla' : 'Se almacena cifrada') + '"><button class="eye-btn" type="button" onclick="toggleInp(\'f5\', this)"><i class="icon" style="font-size:20px">visibility</i></button>' + (c && c.pw ? '<button class="mini" type="button" onclick="showPw(\'' + id + '\')">Ver guardada</button>' : '') + '</div>' +
+      '<label>Contraseña de la cuenta</label><div class="inp-eye"><input id="f5" type="password" autocomplete="off" placeholder="' + (c && c.pw ? 'Guardada. Escribe para cambiarla' : 'Se almacena cifrada') + '"><button class="eye-btn" type="button" onclick="toggleInp(\'f5\', this)">'+ic('visibility', 'font-size:20px')+'</button>' + (c && c.pw ? '<button class="mini" type="button" onclick="showPw(\'' + id + '\')">Ver guardada</button>' : '') + '</div>' +
     '</div>' +
     '<div class="grid-2"><div><label>Costo mensual</label><input id="f6" type="number" inputmode="decimal" value="' + (c && c.cost || '') + '"></div><div><label>Día de corte (1-31)</label><input id="f7" type="number" inputmode="numeric" min="1" max="31" value="' + (c && c.payDay || '') + '"></div></div>' +
     '<div class="grid-2"><div><label>Límite de perfiles</label><input id="f9" type="number" inputmode="numeric" min="1" max="10" value="' + (c && c.slots || 4) + '"></div><div><label>Precio catálogo (por perfil)</label><input id="fCatPrice" type="number" inputmode="decimal" value="' + (c && c.catalogPrice || '') + '" placeholder="Ej. 85"></div></div>' +
@@ -3261,8 +3760,8 @@ function showUserSummary(cid, id){
     : '';
   openS('<div style="text-align:center;margin:10px 0 20px"><h2 style="margin:0;font-size:24px">' + esc(u.name) + '</h2><p style="margin-top:4px">' + (u.pfl ? 'Perfil: ' + esc(u.pfl) : 'Sin perfil') + (u.pin ? ' (PIN ' + esc(u.pin) + ')' : '') + '</p></div>' +
   '<div class="card"><div class="tt"><span>Monto mensual</span><b>' + money(u.amount) + '</b></div>' + prorRow + '<div class="tt"><span>Día de cobro</span><b>Día ' + u.day + '</b></div>' + cancelRow + '<div class="tt"><span>Estado</span><b style="color:' + (deb.count > 0 ? 'var(--bad)' : 'var(--ok)') + '">' + (deb.count > 0 ? 'Debe ' + deb.count + ' meses' : 'Al corriente') + '</b></div></div>' +
-  '<button class="btn g" style="width:100%;margin-bottom:12px" onclick="showUserForm(\'' + cid + '\',\'' + id + '\')"><i class="icon">edit</i> Editar datos</button>' +
-  '<div style="display:flex;gap:8px;flex-direction:column"><button class="btn" style="justify-content:flex-start" onclick="ticket(\'' + cid + '\',\'' + id + '\')"><i class="icon">receipt_long</i> Estado de cuenta de este servicio</button><button class="btn g" style="justify-content:flex-start" onclick="ticketCliFor(\'' + cid + '\',\'' + id + '\')"><i class="icon">account_balance_wallet</i> Estado de cuenta consolidado</button><button class="btn g" style="justify-content:flex-start" onclick="welcomeCard(\'' + cid + '\',\'' + id + '\')"><i class="icon">celebration</i> Tarjeta de bienvenida</button></div>' +
+  '<button class="btn g" style="width:100%;margin-bottom:12px" onclick="showUserForm(\'' + cid + '\',\'' + id + '\')">'+ic('edit')+' Editar datos</button>' +
+  '<div style="display:flex;gap:8px;flex-direction:column"><button class="btn" style="justify-content:flex-start" onclick="ticket(\'' + cid + '\',\'' + id + '\')">'+ic('receipt_long')+' Estado de cuenta de este servicio</button><button class="btn g" style="justify-content:flex-start" onclick="ticketCliFor(\'' + cid + '\',\'' + id + '\')">'+ic('account_balance_wallet')+' Estado de cuenta consolidado</button><button class="btn g" style="justify-content:flex-start" onclick="welcomeCard(\'' + cid + '\',\'' + id + '\')">'+ic('celebration')+' Tarjeta de bienvenida</button></div>' +
   '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>');
 }
 function pickClientPill(btn, name, phone){
@@ -3317,7 +3816,7 @@ function showUserForm(cid, id){
   if (prorSrc) {
     prorHtml =
       '<div class="form-sec" style="border-color:var(--primary)">' +
-        '<div class="form-sec-title"><i class="icon" style="font-size:16px">calculate</i> Prorrateo único (próximo recibo)</div>' +
+        '<div class="form-sec-title">'+ic('calculate', 'font-size:16px')+' Prorrateo único (próximo recibo)</div>' +
         '<label class="chk" style="margin-top:6px"><input type="checkbox" id="ufApplyPror" checked> Sumar cargo único de prorrateo al siguiente estado de cuenta</label>' +
         '<div class="grid-2">' +
           '<div><label style="margin-top:8px">Monto prorrateo</label><input id="ufProrAmt" type="number" inputmode="decimal" value="' + (+prorSrc.amount || 0) + '"></div>' +
@@ -3339,16 +3838,16 @@ function showUserForm(cid, id){
     '</div>' +
     existingHtml +
     '<div class="form-sec">' +
-      '<div class="form-sec-title"><i class="icon" style="font-size:16px">person</i> Datos del cliente</div>' +
+      '<div class="form-sec-title">'+ic('person', 'font-size:16px')+' Datos del cliente</div>' +
       '<label style="margin-top:8px">Nombre completo</label><input id="uf1" placeholder="Ej. Carlos Méndez" value="' + esc(u ? u.name : '') + '">' +
       '<label>WhatsApp (10 dígitos)</label><input id="uf9" type="tel" inputmode="numeric" placeholder="Ej. 7221234567" value="' + esc(u && u.phone || '') + '">' +
     '</div>' +
     '<div class="form-sec" style="' + (c.mode === 'fam' ? 'display:none' : '') + '">' +
-      '<div class="form-sec-title"><i class="icon" style="font-size:16px">tv</i> Perfil asignado</div>' +
+      '<div class="form-sec-title">'+ic('tv', 'font-size:16px')+' Perfil asignado</div>' +
       '<div class="grid-2"><div><label style="margin-top:8px">Nombre de perfil</label><input id="uf10" placeholder="Ej. Perfil 2" value="' + esc(u && u.pfl || '') + '"></div><div><label style="margin-top:8px">PIN (opcional)</label><input id="uf11" inputmode="numeric" placeholder="Ej. 1234" value="' + esc(u && u.pin || '') + '"></div></div>' +
     '</div>' +
     '<div class="form-sec">' +
-      '<div class="form-sec-title"><i class="icon" style="font-size:16px">payments</i> Cobro y ciclo</div>' +
+      '<div class="form-sec-title">'+ic('payments', 'font-size:16px')+' Cobro y ciclo</div>' +
       '<div class="grid-2">' +
         '<div><label style="margin-top:8px">Monto mensual</label><input id="uf2" type="number" inputmode="decimal" value="' + (u ? u.amount : (catPrice || splitPrice || '')) + '">' + (amtPills.length ? '<div class="quick-pills">' + amtPills.join('') + '</div>' : '') + '</div>' +
         '<div><label style="margin-top:8px">Día de cobro (1-31)</label><input id="uf3" type="number" inputmode="numeric" min="1" max="31" value="' + (u ? u.day : (c.payDay || today().getDate())) + '"><div class="quick-pills">' + dayPills.join('') + '</div></div>' +
@@ -3357,7 +3856,7 @@ function showUserForm(cid, id){
       (!u ? '<label class="chk"><input type="checkbox" id="ufCurPaid" checked> Arranca al corriente este mes</label>' : '') +
     '</div>' +
     prorHtml +
-    '<div class="acts"><button class="btn g" onclick="' + (u ? 'showUserSummary(\'' + cid + '\',\'' + id + '\')' : 'closeS()') + '">Cancelar</button><button class="btn" onclick="saveUser(\'' + cid + '\',\'' + id + '\')"><i class="icon">check</i> Guardar cliente</button></div>'
+    '<div class="acts"><button class="btn g" onclick="' + (u ? 'showUserSummary(\'' + cid + '\',\'' + id + '\')' : 'closeS()') + '">Cancelar</button><button class="btn" onclick="saveUser(\'' + cid + '\',\'' + id + '\')">'+ic('check')+' Guardar cliente</button></div>'
   );
 }
 function saveUser(cid, id){
@@ -3407,12 +3906,66 @@ function saveUser(cid, id){
 }
 function delUser(cid, id){ var c = findAcc(cid); c.users = c.users.filter(function(x){ return x.id !== id; }); save(); closeS(); render(); toast('Usuario eliminado'); }
 
+/* ELIMINAR CLIENTE POR COMPLETO (v15): lo quita de TODAS las cuentas,
+   borra su portal, sus avisos, sus tokens FCM y sus solicitudes pendientes,
+   y revoca su acceso al portal. Su historial de actividad de credenciales
+   se conserva como registro antifraude.
+   LIMITACIÓN: la cuenta de Firebase Auth del cliente NO se puede borrar
+   desde el navegador (necesita el Admin SDK / una Cloud Function o la
+   consola de Firebase en Authentication). Al borrar su portal y sus
+   tokens, esa cuenta queda sin accesos ni avisos, pero conviene
+   eliminarla también en la consola. */
+function askDelClient(gi){
+  var g = CL[gi]; if (!g) return;
+  var uid = (S.portalMap && S.portalMap[g.key]) || '';
+  openS('<h2>Eliminar cliente por completo</h2>' +
+    '<p>Se eliminará a <b>' + esc(g.name) + '</b> de <b>todas</b> sus cuentas (' + g.it.length + (g.it.length === 1 ? ' servicio' : ' servicios') + '), su portal, sus avisos, sus tokens de notificaciones y sus solicitudes pendientes.</p>' +
+    '<p style="color:var(--warn);font-weight:600">Esto no se puede deshacer. Su historial de actividad de credenciales se conserva como registro antifraude.</p>' +
+    (uid ? '' : '<p style="color:var(--mu)">Este cliente aún no tiene portal vinculado.</p>') +
+    '<p style="color:var(--mu);font-size:13px">Nota: su cuenta de acceso (Firebase Auth) no se puede borrar desde aquí; elimínala también en la consola de Firebase &gt; Authentication.</p>' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn d" onclick="delClientCompletely(' + gi + ')">Sí, eliminar por completo</button></div>');
+}
+async function delClientCompletely(gi){
+  var g = CL[gi]; if (!g) return;
+  var key = g.key, uid = (S.portalMap && S.portalMap[key]) || '';
+  closeS();
+  try {
+    S.accounts.forEach(function(c){ c.users = (c.users || []).filter(function(u){ return u.name.trim().toLowerCase() !== key; }); });
+    if (S.portalMap) delete S.portalMap[key];
+    if (S.clientTags) delete S.clientTags[key];
+    if (S.clientEmails) delete S.clientEmails[key];
+    if (S.clientBilling) delete S.clientBilling[key];
+    save(); buildClientList();
+    if (uid && db) {
+      try { await db.collection('portal').doc(uid).delete(); } catch (e) {}
+      try {
+        var devSnap = await db.collection('fcmTokens').doc(uid).collection('devices').get();
+        for (var i = 0; i < devSnap.docs.length; i++) { try { await devSnap.docs[i].ref.delete(); } catch (e) {} }
+        await db.collection('fcmTokens').doc(uid).delete();
+      } catch (e) {}
+      var cols = ['notices', 'requests', 'subscription_requests'];
+      for (var ci = 0; ci < cols.length; ci++) {
+        try {
+          var snap = await db.collection(cols[ci]).where('uid', '==', uid).get();
+          for (var j = 0; j < snap.docs.length; j++) { try { await snap.docs[j].ref.delete(); } catch (e) {} }
+        } catch (e) {}
+      }
+      try {
+        var invSnap = await db.collection('invites').where('clientKey', '==', key).get();
+        for (var k = 0; k < invSnap.docs.length; k++) { try { await invSnap.docs[k].ref.delete(); } catch (e) {} }
+      } catch (e) {}
+    }
+    toast('Cliente eliminado por completo' + (uid ? '' : ' (sin portal)'));
+    render();
+  } catch (e) { console.error(e); toast('Error al eliminar al cliente'); }
+}
+
 /* BÓVEDA */
 var vaultTimer = null;
 function openVault(){
   withKey(function(){
     var accs = S.accounts.filter(function(c){ return c.mode !== 'fam' && (c.login || c.pw); }), secLeft = 30;
-    var h = '<h2><i class="icon" style="color:var(--primary)">lock_open</i> Bóveda de contraseñas</h2><p style="display:flex;justify-content:space-between;align-items:center"><span>Credenciales protegidas</span><b id="vCountdown" class="chip warn">Se cerrará en 30s</b></p><div style="height:12px"></div>';
+    var h = '<h2>'+ic('lock_open', 'color:var(--primary)')+' Bóveda de contraseñas</h2><p style="display:flex;justify-content:space-between;align-items:center"><span>Credenciales protegidas</span><b id="vCountdown" class="chip warn">Se cerrará en 30s</b></p><div style="height:12px"></div>';
     h += !accs.length ? '<div class="empty"><p>No tienes contraseñas guardadas.</p></div>' : accs.map(function(c){
       return '<div class="vault"><div class="vr"><span style="display:flex;align-items:center;gap:10px">' + badge(c, 1) + '<b>' + esc(c.name) + '</b></span>' + (c.login ? '<button class="mini" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(c.login) + '\'))">Copiar usuario</button>' : '') + '</div>' + (c.login ? '<div class="vr"><span>Usuario: <code>' + esc(c.login) + '</code></span></div>' : '') + (c.pw ? '<div class="vr"><span>Clave: <code id="pwv-' + c.id + '">••••••••</code></span><span><button class="mini" onclick="toggleVaultPw(\'' + c.id + '\')">Ver</button> <button class="mini" onclick="pwCopy(\'' + c.id + '\')">Copiar</button></span></div>' : '') + '</div>';
     }).join('');
@@ -3433,7 +3986,7 @@ function say(t){ var m = $('#msg'); if (m) m.textContent = t; }
 function withKey(fn){
   if (KEY_CRYPTO) { fn(); return; }
   pend = fn; var n = !S.vault;
-  openS('<h2>' + (n ? 'Crea tu clave maestra' : 'Desbloquear contraseñas') + '</h2><p>' + (n ? 'Protege tus contraseñas con cifrado.' : 'Escribe tu clave maestra.') + '</p><label>Clave maestra</label><div class="inp-eye"><input id="mf1" type="password" autocomplete="off"><button class="eye-btn" type="button" onclick="toggleInp(\'mf1\', this)"><i class="icon" style="font-size:20px">visibility</i></button></div>' + (n ? '<label>Repite la clave</label><div class="inp-eye"><input id="mf2" type="password" autocomplete="off"><button class="eye-btn" type="button" onclick="toggleInp(\'mf2\', this)"><i class="icon" style="font-size:20px">visibility</i></button></div>' : '') + '<div class="acts"><button class="btn g" onclick="pend=null;closeS()">Cancelar</button><button class="btn" onclick="doUnlock()">Continuar</button></div><p id="msg" style="margin-top:10px;color:var(--bad)"></p>');
+  openS('<h2>' + (n ? 'Crea tu clave maestra' : 'Desbloquear contraseñas') + '</h2><p>' + (n ? 'Protege tus contraseñas con cifrado.' : 'Escribe tu clave maestra.') + '</p><label>Clave maestra</label><div class="inp-eye"><input id="mf1" type="password" autocomplete="off"><button class="eye-btn" type="button" onclick="toggleInp(\'mf1\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' + (n ? '<label>Repite la clave</label><div class="inp-eye"><input id="mf2" type="password" autocomplete="off"><button class="eye-btn" type="button" onclick="toggleInp(\'mf2\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' : '') + '<div class="acts"><button class="btn g" onclick="pend=null;closeS()">Cancelar</button><button class="btn" onclick="doUnlock()">Continuar</button></div><p id="msg" style="margin-top:10px;color:var(--bad)"></p>');
 }
 async function doUnlock(){
   var p = $('#mf1').value; if (!p) { say('Escribe tu clave.'); return; }
@@ -3443,7 +3996,7 @@ async function doUnlock(){
   } catch (e) { KEY_CRYPTO = null; say('Clave incorrecta.'); return; }
   var f = pend; pend = null; closeS(); if (f) f();
 }
-function showPw(id){ var fill = function(){ dec(findAcc(id).pw).then(function(t){ var e = $('#f5'); e.value = t; e.type = 'text'; }); }; if (KEY_CRYPTO) fill(); else withKey(function(){ editAcc(id); fill(); }); }
+function showPw(id){ var fill = function(){ dec(findAcc(id).pw).then(function(t){ var e = $('#f5'); e.value = t; e.type = 'text'; }); }; if (DEMO_MODE) { var e = $('#f5'); if (e) { e.value = findAcc(id).pw || ''; e.type = 'text'; } return; } if (KEY_CRYPTO) fill(); else withKey(function(){ editAcc(id); fill(); }); }
 function orow(c, nm){ if (!c.payDay) return ''; var t = today(), paid = c.paidFor === mk(t), d = dueDate(t.getFullYear(), t.getMonth() + (paid ? 1 : 0), c.payDay), diff = Math.round((d - t) / 864e5); var ochip = paid ? '<span class="chip ok">Al corriente</span>' : (diff < 0 ? '<span class="chip bad">Vencida</span>' : '<span class="chip ok">Activa</span>'); return '<div class="row" style="border-left:3px solid var(--primary)">' + (nm ? badge(c, 1) : '') + '<div class="grow" onclick="editAcc(\'' + c.id + '\')"><b>' + (nm ? esc(c.name) : 'Mi pago del servicio') + '</b><small><span>' + money(c.cost) + '</span><span>' + (paid ? 'Próximo ' : 'Vence ') + fmt(d) + '</span></small></div>' + ochip + '<button class="mini" onclick="payOwn(\'' + c.id + '\')">' + (paid ? 'Deshacer' : 'Ya pagué') + '</button></div>'; }
 function cinfo(c){ if ((c.login || c.pw) && c.mode !== 'fam') return '<div class="vault">' + (c.login ? '<div class="vr"><span>👤 <code>' + esc(c.login) + '</code></span><button class="mini" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(c.login) + '\'))">Copiar</button></div>' : '') + (c.pw ? '<div class="vr"><span>🔑 <code id="pw-' + c.id + '">••••••••</code></span><span><button class="mini" onclick="pwView(\'' + c.id + '\')">Ver</button> <button class="mini" onclick="pwCopy(\'' + c.id + '\')">Copiar</button></span></div>' : '') + '</div>'; return ''; }
 function payOwn(id){ vib(40); var c = findAcc(id); c.paidFor = c.paidFor === mk(today()) ? null : mk(today()); save(); render(); }
@@ -3458,8 +4011,8 @@ function openPortalPublish(gi){
     '<label>Facturación</label><select id="pBilling"><option value="propia"' + (curBilling !== 'externa' ? ' selected' : '') + '>Propia (transferencia)</option><option value="externa"' + (curBilling === 'externa' ? ' selected' : '') + '>Somos Lank</option></select>' +
     '<label class="chk"><input type="checkbox" id="pIncPw" checked> Incluir correos y contraseñas de sus servicios</label>' +
     '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">' +
-      (savedUid ? '<p style="color:var(--ok);margin-bottom:10px">✓ Portal ya vinculado (UID: ' + esc(savedUid.slice(0,8)) + '...)</p><div class="grid-2"><button class="btn" onclick="publishPortal(' + gi + ')"><i class="icon">cloud_upload</i> Actualizar portal</button><button class="btn g" onclick="openSendNotice(\'cli\',' + gi + ')"><i class="icon">campaign</i> Enviar aviso</button></div>'
-      : '<p style="margin-bottom:10px">Genera un código único para que <b>' + esc(g.name) + '</b> cree su propia cuenta sin que entres a Firebase:</p><button class="btn" style="width:100%" onclick="generateInviteCode(' + gi + ')"><i class="icon">vpn_key</i> Generar código de activación</button>') +
+      (savedUid ? '<p style="color:var(--ok);margin-bottom:10px">✓ Portal ya vinculado (UID: ' + esc(savedUid.slice(0,8)) + '...)</p><div class="grid-2"><button class="btn" onclick="publishPortal(' + gi + ')">'+ic('cloud_upload')+' Actualizar portal</button><button class="btn g" onclick="openSendNotice(\'cli\',' + gi + ')">'+ic('campaign')+' Enviar aviso</button></div>'
+      : '<p style="margin-bottom:10px">Genera un código único para que <b>' + esc(g.name) + '</b> cree su propia cuenta sin que entres a Firebase:</p><button class="btn" style="width:100%" onclick="generateInviteCode(' + gi + ')">'+ic('vpn_key')+' Generar código de activación</button>') +
     '</div>' +
     '<details style="margin-top:16px"><summary style="color:var(--mu);font-size:12px;cursor:pointer">Opciones avanzadas (UID manual)</summary><label>UID manual</label><input id="pUid" value="' + esc(savedUid) + '"><button class="btn g" style="width:100%;margin-top:10px" onclick="publishPortal(' + gi + ')">Guardar UID / Etiqueta</button></details>' +
     '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>');
@@ -3472,15 +4025,15 @@ async function generateInviteCode(gi){
   var d = cliData(g);
   if (incPw) {
     var needsKey = d.rows.some(function(r){ return r.mode !== 'fam' && r.hasPw; });
-    if (needsKey && !KEY_CRYPTO) { withKey(function(){ openPortalPublish(gi); }); return; }
-    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = await dec(c.pw); } }
+    if (needsKey && !KEY_CRYPTO && !DEMO_MODE) { withKey(function(){ openPortalPublish(gi); }); return; }
+    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
   }
   var code = 'PASS-' + Math.random().toString(36).slice(2, 10).toUpperCase();
   try {
     await db.collection('invites').doc(code).set({ code: code, clientKey: key, clientName: g.name, portalData: d, used: false, createdAt: Date.now() });
     var url = location.href.split('?')[0];
     var msg = '¡Hola ' + g.name + '! Ya tienes listo tu portal de Passly para ver tus accesos y pagos.\n\n1. Entra aquí: ' + url + '\n2. Toca "Activar con código"\n3. Usa este código: ' + code + '\n\nCrea tu correo y contraseña y listo.';
-    openS('<h2>Código generado</h2><p>Envía este código a <b>' + esc(g.name) + '</b> para que active su cuenta:</p><div class="code-box">' + code + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(msg) + '\'))"><i class="icon">content_copy</i> Copiar mensaje</button></div>' + (g.phone ? '<a class="btn w" style="margin-top:10px;display:flex" target="_blank" rel="noopener" href="' + waLink(g.phone, msg) + '"><i class="icon">chat</i> Enviar por WhatsApp</a>' : '') + '<div class="acts"><button class="btn g" onclick="closeS()">Listo</button></div>');
+    openS('<h2>Código generado</h2><p>Envía este código a <b>' + esc(g.name) + '</b> para que active su cuenta:</p><div class="code-box">' + code + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(msg) + '\'))">'+ic('content_copy')+' Copiar mensaje</button></div>' + (g.phone ? '<a class="btn w" style="margin-top:10px;display:flex" target="_blank" rel="noopener" href="' + waLink(g.phone, msg) + '">'+ic('chat')+' Enviar por WhatsApp</a>' : '') + '<div class="acts"><button class="btn g" onclick="closeS()">Listo</button></div>');
   } catch (e) { toast('Error al generar código: revisa tus reglas de Firestore'); }
 }
 
@@ -3493,8 +4046,8 @@ async function publishPortal(gi){
   var d = cliData(g);
   if (incPw) {
     var needsKey = d.rows.some(function(r){ return r.mode !== 'fam' && r.hasPw; });
-    if (needsKey && !KEY_CRYPTO) { withKey(function(){ openPortalPublish(gi); }); return; }
-    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = await dec(c.pw); } }
+    if (needsKey && !KEY_CRYPTO && !DEMO_MODE) { withKey(function(){ openPortalPublish(gi); }); return; }
+    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
   }
   S.portalMap[key] = clientUid; save();
   try {
@@ -3531,8 +4084,8 @@ function clients(){
   var q = (CLI_SEARCH || '').trim().toLowerCase();
   var realCount = CL.filter(function(g){ return g.tag !== 'prueba'; }).length;
   var h = '<div class="page-head"><div><h1>Clientes (' + realCount + ')</h1><p>Toca cualquier cliente para ver sus servicios, portal y actividad</p></div>' +
-    '<button class="btn" onclick="openQuickAddClient()"><i class="icon">person_add</i> Nuevo cliente</button></div>' +
-    '<div class="search-box"><i class="icon">search</i><input placeholder="Buscar por nombre o WhatsApp..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;renderClientsListOnly()"></div>' +
+    '<button class="btn" onclick="openQuickAddClient()">'+ic('person_add')+' Nuevo cliente</button></div>' +
+    '<div class="search-box">'+ic('search')+'<input placeholder="Buscar por nombre o WhatsApp..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;renderClientsListOnly()"></div>' +
     '<div class="filter-bar">' + filters.map(function(f){ return '<button class="f-pill ' + (CLI_FILTER === f[0] ? 'on' : '') + '" onclick="CLI_FILTER=\'' + f[0] + '\';render()">' + f[1] + '</button>'; }).join('') + '</div>' +
     '<div id="cliListWrap">' + renderClientsCards(q) + '</div>';
   return h;
@@ -3576,7 +4129,7 @@ function renderClientsCards(q){
       var cliLogs = getClientAuditLogs(g);
       var auditMiniHtml = '<div class="audit-mini-box">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">' +
-          '<b style="font-size:12px;color:var(--tx);display:flex;align-items:center;gap:5px"><i class="icon" style="font-size:15px;color:var(--primary)">shield</i> Actividad de credenciales (' + cliLogs.length + ')</b>' +
+          '<b style="font-size:12px;color:var(--tx);display:flex;align-items:center;gap:5px">'+ic('shield', 'font-size:15px;color:var(--primary)')+' Actividad de credenciales (' + cliLogs.length + ')</b>' +
           '<button class="mini" onclick="openClientAuditModal(' + gi + ')">Ver historial</button>' +
         '</div>' +
         (cliLogs.length ? cliLogs.slice(0, 3).map(function(l){
@@ -3596,14 +4149,15 @@ function renderClientsCards(q){
           userChip(x.deb, x.u) + '<button class="mini" onclick="ticket(\'' + x.c.id + '\',\'' + x.u.id + '\')">Ticket</button></div>';
       }).join('') +
       auditMiniHtml +
-      '<div class="grid-2" style="margin-top:10px"><button class="btn" onclick="ticketCli(' + gi + ')"><i class="icon">receipt</i> Estado de cuenta</button><button class="btn g" onclick="openPortalPublish(' + gi + ')"><i class="icon">public</i> Portal / Código</button></div></div>';
+      '<div class="grid-2" style="margin-top:10px"><button class="btn" onclick="ticketCli(' + gi + ')">'+ic('receipt')+' Estado de cuenta</button><button class="btn g" onclick="openPortalPublish(' + gi + ')">'+ic('public')+' Portal / Código</button></div>' +
+      '<button class="btn d" style="width:100%;margin-top:10px" onclick="askDelClient(' + gi + ')">'+ic('delete')+' Eliminar cliente por completo</button></div>';
     }
 
     return '<div class="card">' +
       '<div class="card-header">' +
         '<div class="grow" onclick="toggleCli(\'' + esc(g.key) + '\')"><b>' + esc(g.name) + '</b><small><span>' + money(g.tot) + '/mes</span>' + (g.phone ? '<span>' + esc(g.phone) + '</span>' : '') + tChip + '</small></div>' +
         stChip +
-        '<button class="mini" style="width:34px;height:34px;padding:0" onclick="toggleCli(\'' + esc(g.key) + '\')"><i class="icon">' + (exp ? 'expand_less' : 'expand_more') + '</i></button>' +
+        '<button class="mini" style="width:34px;height:34px;padding:0" onclick="toggleCli(\'' + esc(g.key) + '\')">' + ic(exp ? 'expand_less' : 'expand_more') + '</button>' +
       '</div>' + (exp ? body : miniLogos) + '</div>';
   }).join('');
 }
@@ -3927,8 +4481,8 @@ function ticket(cid, id){
   TK = TB; PH = u.phone || '';
   var opt = (c.mode !== 'fam' && (c.login || c.pw)) ? (c.pw && !KEY_CRYPTO ? '<button class="mini" style="margin-top:14px" onclick="withKey(function(){ticket(\'' + cid + '\',\'' + id + '\')})">Desbloquear para adjuntar clave</button>' : '<label class="chk"><input type="checkbox" id="inc" onchange="tkPw(\'' + cid + '\')"> Incluir usuario y contraseña</label>') : '';
   openS('<h2>Estado de cuenta</h2><div class="tkc" style="white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px" id="tk"></div>' + opt +
-    '<div class="acts"><button class="btn" onclick="shareOrDownloadStatementImage()"><i class="icon">image</i> Enviar / Guardar Imagen</button></div>' +
-    '<div class="acts" style="margin-top:10px"><button class="btn g" onclick="copyTxt(TK)"><i class="icon">content_copy</i> Copiar texto</button>' + (u.phone ? '<a class="btn w" id="wa" target="_blank" rel="noopener" href="' + waLink(u.phone, TK) + '"><i class="icon">chat</i> WhatsApp</a>' : '') + '</div>');
+    '<div class="acts"><button class="btn" onclick="shareOrDownloadStatementImage()">'+ic('image')+' Enviar / Guardar Imagen</button></div>' +
+    '<div class="acts" style="margin-top:10px"><button class="btn g" onclick="copyTxt(TK)">'+ic('content_copy')+' Copiar texto</button>' + (u.phone ? '<a class="btn w" id="wa" target="_blank" rel="noopener" href="' + waLink(u.phone, TK) + '">'+ic('chat')+' WhatsApp</a>' : '') + '</div>');
   showTk();
 }
 function tkPw(cid){
@@ -3951,7 +4505,7 @@ function showTk(){ var el = $('#tk'); if (el) el.textContent = TK; var a = $('#w
 function payInfo(){ var s = S.settings || {}, a = []; if (s.owner) a.push('Titular: ' + s.owner); if (s.bank) a.push('Banco: ' + s.bank); if (s.clabe) a.push('CLABE/Cuenta: ' + s.clabe); if (s.mpLink) a.push('Mercado Pago: ' + s.mpLink); return a.length ? '\n\nDatos de pago:\n' + a.join('\n') : ''; }
 function toast(t){ var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(function(){ e.remove(); }, 2300); }
 function copyTxt(t){ vib(30); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('Copiado'); }); else { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('Copiado'); } catch(e){} a.remove(); } }
-function pwGet(id, fn){ var c = findAcc(id); withKey(function(){ dec(c.pw).then(fn); }); }
+function pwGet(id, fn){ var c = findAcc(id); if (DEMO_MODE) { fn(c.pw || ''); return; } withKey(function(){ dec(c.pw).then(fn); }); }
 function pwView(id){ var e = $('#pw-' + id); if (e.dataset.v) { e.textContent = '••••••••'; delete e.dataset.v; return; } pwGet(id, function(t){ e.textContent = t; e.dataset.v = "1"; setTimeout(function(){ e.textContent = '••••••••'; delete e.dataset.v; }, 15000); }); }
 function pwCopy(id){ pwGet(id, copyTxt); }
 
@@ -3959,9 +4513,9 @@ function welcomeCard(cid, id){
   var c = findAcc(cid), u = c.users.filter(function(x){ return x.id === id; })[0];
   var showModal = function(pwText){
     var text = '🎉 ¡Bienvenido a tu suscripción!\nHola ' + u.name + ', ya está listo tu acceso:\n\n• Servicio: ' + c.name + '\n' + (u.pfl ? '• Perfil: ' + u.pfl + (u.pin ? ' (PIN ' + u.pin + ')\n' : '\n') : '') + (c.mode !== 'fam' ? '• Usuario: ' + (c.login || '-') + '\n• Contraseña: ' + (pwText || '••••••••') + '\n' : '') + '• Mensualidad: ' + money(u.amount) + '\n• Día de cobro: ' + u.day + ' de cada mes' + payInfo();
-    openS('<h2>Tarjeta de bienvenida</h2><div class="tkc" style="white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px">' + esc(text) + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(text) + '\'))">Copiar</button></div>' + (u.phone ? '<a class="btn w" target="_blank" rel="noopener" style="margin-top:10px;display:flex" href="' + waLink(u.phone, text) + '"><i class="icon">chat</i> WhatsApp</a>' : ''));
+    openS('<h2>Tarjeta de bienvenida</h2><div class="tkc" style="white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px">' + esc(text) + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(text) + '\'))">Copiar</button></div>' + (u.phone ? '<a class="btn w" target="_blank" rel="noopener" style="margin-top:10px;display:flex" href="' + waLink(u.phone, text) + '">'+ic('chat')+' WhatsApp</a>' : ''));
   };
-  if (c.mode !== 'fam' && c.pw) { if (KEY_CRYPTO) dec(c.pw).then(showModal); else withKey(function(){ dec(c.pw).then(showModal); }); } else showModal('');
+  if (c.mode !== 'fam' && c.pw) { if (DEMO_MODE) showModal(c.pw || ''); else if (KEY_CRYPTO) dec(c.pw).then(showModal); else withKey(function(){ dec(c.pw).then(showModal); }); } else showModal('');
 }
 function pwdNotice(cid){
   var c = findAcc(cid);
@@ -3990,8 +4544,8 @@ function ticketCli(i){
   var optCred = hasAnyCred ? (needsUnlock ? '<button class="mini" style="margin-top:12px" onclick="withKey(function(){ticketCli(' + i + ')})">Desbloquear claves</button>' : '<label class="chk"><input type="checkbox" id="incCli" onchange="toggleCliPw()"> Incluir correos y contraseñas</label>') : '';
   var prorLineHtml = (+d.prorationTotal > 0) ? '<div class="tt"><span>Prorrateo (cargo único)</span><b style="color:var(--primary)">' + money(d.prorationTotal) + '</b></div>' : '';
   openS('<h2>Estado de cuenta — ' + esc(d.name) + '</h2><div class="tkc">' + d.rows.map(function(r){ return '<div class="tr">' + badge({ logo: r.logo, name: r.svc }, 1) + '<div class="grow"><b>' + esc(r.svc) + '</b><small>' + esc(r.statusText) + '</small></div><div class="ta"><b>' + (r.isUpToDate ? '$0' : money(r.totalPay)) + '</b><span class="chip ' + r.badgeCls + '">' + esc(r.shortStatus) + '</span></div></div>'; }).join('') + '<div class="tt"><span>Saldo vencido</span><b>' + money(d.pastDebt) + '</b></div><div class="tt"><span>Ciclo actual</span><b>' + money(d.curDue) + '</b></div>' + prorLineHtml + '<div class="tt total"><span>Total a pagar</span><b style="color:' + (d.totalPay > 0 ? 'var(--primary)' : 'var(--ok)') + '">' + (d.totalPay > 0 ? money(d.totalPay) : '$0') + '</b></div></div>' + optCred +
-    '<div class="acts"><button class="btn" onclick="shareOrDownloadStatementImage()"><i class="icon">image</i> Enviar / Guardar Imagen</button></div>' +
-    '<div class="acts" style="margin-top:10px"><button class="btn g" onclick="copyTxt(cliText())"><i class="icon">content_copy</i> Copiar texto</button>' + (g.phone ? '<a class="btn w" id="waCli" target="_blank" rel="noopener" href="' + waLink(g.phone, cliText()) + '"><i class="icon">chat</i> WhatsApp</a>' : '') + '</div>');
+    '<div class="acts"><button class="btn" onclick="shareOrDownloadStatementImage()">'+ic('image')+' Enviar / Guardar Imagen</button></div>' +
+    '<div class="acts" style="margin-top:10px"><button class="btn g" onclick="copyTxt(cliText())">'+ic('content_copy')+' Copiar texto</button>' + (g.phone ? '<a class="btn w" id="waCli" target="_blank" rel="noopener" href="' + waLink(g.phone, cliText()) + '">'+ic('chat')+' WhatsApp</a>' : '') + '</div>');
 }
 function ticketCliFor(cid, uid){ var c = findAcc(cid), u = c.users.filter(function(x){ return x.id === uid; })[0], k = u.name.trim().toLowerCase(); buildClientList(); var idx = CL.findIndex(function(g){ return g.name.toLowerCase() === k; }); if (idx >= 0) ticketCli(idx); }
 
@@ -4029,7 +4583,7 @@ function sets(){
       '<div class="card">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">' +
           '<h2 style="margin:0">Datos de cobro</h2>' +
-          '<span class="chip ok"><i class="icon" style="font-size:14px">lock</i> Guardados</span>' +
+          '<span class="chip ok">'+ic('lock', 'font-size:14px')+' Guardados</span>' +
         '</div>' +
         '<div class="tkc" style="margin:8px 0 14px">' +
           (s.owner ? '<div class="tt"><span>Titular</span><b>' + esc(s.owner) + '</b></div>' : '') +
@@ -4038,7 +4592,7 @@ function sets(){
           (s.mpLink ? '<div class="tt"><span>Mercado Pago</span><b style="font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis">' + esc(s.mpLink) + '</b></div>' : '') +
           (s.adminWa ? '<div class="tt"><span>WhatsApp soporte</span><b>' + esc(s.adminWa) + '</b></div>' : '') +
         '</div>' +
-        '<button type="button" class="btn g" style="width:100%" onclick="EDIT_BILLING=true;render()"><i class="icon">edit</i> Editar datos de cobro</button>' +
+        '<button type="button" class="btn g" style="width:100%" onclick="EDIT_BILLING=true;render()">'+ic('edit')+' Editar datos de cobro</button>' +
       '</div>';
   } else {
     billingCardHtml =
@@ -4051,7 +4605,7 @@ function sets(){
         '<label>Tu WhatsApp de soporte (10 dígitos)</label><input id="sWa" type="tel" inputmode="numeric" value="' + esc(s.adminWa || '') + '">' +
         '<div class="acts">' +
           (hasSavedBilling() ? '<button type="button" class="btn g" onclick="EDIT_BILLING=false;render()">Cancelar</button>' : '') +
-          '<button type="button" class="btn" onclick="saveBillingOnly()"><i class="icon">lock</i> Guardar datos de cobro</button>' +
+          '<button type="button" class="btn" onclick="saveBillingOnly()">'+ic('lock')+' Guardar datos de cobro</button>' +
         '</div>' +
       '</div>';
   }
@@ -4068,16 +4622,16 @@ function sets(){
       '<label>Service ID</label><input id="sEjsS" value="' + esc(s.ejsService || '') + '" placeholder="service_...">' +
       '<label>Template ID</label><input id="sEjsT" value="' + esc(s.ejsTemplate || '') + '" placeholder="template_...">' +
       '<label>Public Key</label><input id="sEjsK" value="' + esc(s.ejsKey || '') + '" placeholder="Tu Public Key">' +
-      '<button class="btn g" style="width:100%;margin-top:14px" onclick="saveEmailJsOnly()"><i class="icon">mail</i> Guardar configuración de correo</button>' +
+      '<button class="btn g" style="width:100%;margin-top:14px" onclick="saveEmailJsOnly()">'+ic('mail')+' Guardar configuración de correo</button>' +
     '</div>' +
     '<div class="card">' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="askNotifPerm()"><i class="icon">notifications</i> ' + (notifSt === 'granted' ? 'Volver a activar notificaciones en este teléfono' : 'Activar notificaciones en este teléfono') + '</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openAbout()"><i class="icon">info</i> Acerca de Passly</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="go(\'audit\')"><i class="icon">shield</i> Actividad de credenciales</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openLoginHistory()"><i class="icon">devices</i> Dispositivos con login</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openVault()"><i class="icon">lock_open</i> Bóveda de contraseñas</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="backup()"><i class="icon">cloud_sync</i> Respaldo JSON</button>' +
-      '<button class="btn d" style="width:100%" onclick="doLogout()"><i class="icon">logout</i> Cerrar sesión</button>' +
+      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="askNotifPerm()">'+ic('notifications')+' ' + (notifSt === 'granted' ? 'Volver a activar notificaciones en este teléfono' : 'Activar notificaciones en este teléfono') + '</button>' +
+      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openAbout()">'+ic('info')+' Acerca de Passly</button>' +
+      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="go(\'audit\')">'+ic('shield')+' Actividad de credenciales</button>' +
+      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openLoginHistory()">'+ic('devices')+' Dispositivos con login</button>' +
+      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openVault()">'+ic('lock_open')+' Bóveda de contraseñas</button>' +
+      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="backup()">'+ic('cloud_sync')+' Respaldo JSON</button>' +
+      '<button class="btn d" style="width:100%" onclick="doLogout()">'+ic('logout')+' Cerrar sesión</button>' +
     '</div>';
 }
 function saveBillingOnly(){
