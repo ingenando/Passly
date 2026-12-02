@@ -15,6 +15,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <style>
 :root{
   --bg: #f4f6fb;
@@ -57,7 +59,7 @@ body{
   transition:background .2s ease,color .2s ease;
 }
 body.landing-mode{padding-bottom:32px}
-body.landing-mode main{max-width:760px;margin:0 auto;padding:14px 16px 36px}
+body.landing-mode main{max-width:1060px;margin:0 auto;padding:14px 16px 36px}
 
 /* LAYOUT SHELL ADMIN & CLIENTE */
 .app-shell{display:flex;min-height:100vh;min-height:100dvh}
@@ -441,24 +443,96 @@ textarea{height:100px;font:13px ui-monospace,monospace}
 .sw-pick{width:36px;height:36px;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;overflow:hidden}
 
 /* LANDING Y OVERLAY DESENFOCADO DE LOGIN */
-.lp-shell{transition:filter .25s ease}
+.lp-shell{transition:filter .25s ease;--lp-navy:#0a1a33;--lp-navy-2:#0e2242;--lp-sky:#38bdf8;--lp-sky-soft:rgba(56,189,248,.14)}
 .lp-shell.blurred{filter:blur(10px);pointer-events:none;user-select:none}
+.lp-shell :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .lp-nav{display:flex;align-items:center;justify-content:space-between;padding:6px 0 18px;gap:10px}
 .lp-brand{display:flex;align-items:center;gap:10px}
 .lp-brand img{height:38px;border-radius:10px}
-.lp-hero{background:var(--hero-grad);border:1px solid var(--line);border-radius:28px;padding:34px 22px;text-align:center;margin-bottom:22px;box-shadow:var(--shadow-sm)}
-.lp-badge{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);color:var(--primary);font-size:12px;font-weight:700;padding:6px 14px;border-radius:9999px;margin-bottom:14px}
-.lp-title{font-size:30px;line-height:1.18;font-weight:800;letter-spacing:-.6px;color:var(--tx);margin:0 0 12px}
-.lp-desc{font-size:14px;line-height:1.55;color:var(--mu);max-width:520px;margin:0 auto 22px}
-.lp-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.lp-cta .btn{padding:13px 22px;font-size:14px}
-
-.feat-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}
-@media (min-width: 560px){ .feat-grid{grid-template-columns:1fr 1fr;} }
-.feat-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow-sm)}
-.feat-ico{width:40px;height:40px;border-radius:12px;background:var(--primary-container);color:var(--primary);display:grid;place-items:center;margin-bottom:10px}
-.feat-card b{display:block;font-size:15px;color:var(--tx);margin-bottom:4px}
-.feat-card p{font-size:13px;line-height:1.45;color:var(--mu)}
+.lp-nav .mini{min-height:44px;padding:10px 16px;font-size:13px;transition:transform .15s ease,background-color .15s ease,border-color .15s ease,box-shadow .15s ease}
+.lp-nav .mini:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,23,42,.10)}
+.lp-nav .mini:active{transform:scale(.96);box-shadow:none}
+.lp-nav .icon-circle{transition:transform .15s ease,background-color .15s ease,box-shadow .15s ease}
+.lp-nav .icon-circle:hover{background:var(--surface-high);box-shadow:0 6px 16px rgba(15,23,42,.10)}
+.lp-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--lp-navy) 0%,var(--lp-navy-2) 78%,#123058 100%);border:0;border-radius:32px;padding:40px 28px;margin-bottom:28px;box-shadow:0 24px 60px rgba(2,10,28,.35);display:grid;grid-template-columns:1fr;gap:28px}
+@media (min-width: 860px){.lp-hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);padding:48px 40px;gap:36px;align-items:center}}
+.lp-hero::before{content:"";position:absolute;inset:0;background:radial-gradient(520px 260px at 85% -10%,rgba(56,189,248,.28),transparent 65%);pointer-events:none}
+.lp-hero-copy{position:relative;text-align:left}
+.lp-title{font-size:34px;line-height:1.08;font-weight:800;letter-spacing:-.03em;color:#f8fafc;margin:0 0 14px;text-wrap:balance}
+@media (min-width: 860px){.lp-title{font-size:44px}}
+.lp-desc{font-size:15px;line-height:1.6;color:#c3d4ea;max-width:480px;margin:0 0 24px;text-wrap:pretty}
+.lp-cta{display:flex;gap:10px;flex-wrap:wrap}
+.lp-hero .lp-cta .btn{padding:13px 22px;font-size:14px;min-height:44px;border-radius:14px;box-shadow:0 10px 24px rgba(2,10,28,.35);transition:transform .15s ease,background-color .15s ease,box-shadow .15s ease,border-color .15s ease}
+.lp-hero .lp-cta .btn:hover{transform:translateY(-2px);box-shadow:0 16px 32px rgba(2,10,28,.4)}
+.lp-hero .lp-cta .btn:active{transform:scale(.96);box-shadow:0 6px 14px rgba(2,10,28,.3)}
+.lp-hero .lp-cta .btn.g{background:rgba(255,255,255,.08);color:#f8fafc;border:1px solid rgba(255,255,255,.28);box-shadow:none}
+.lp-hero .lp-cta .btn.g:hover{background:rgba(255,255,255,.14)}
+.lp-proof{display:flex;flex-wrap:wrap;gap:8px 16px;margin:22px 0 0;padding:0;list-style:none}
+.lp-proof li{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#9fb6d4}
+.lp-proof li svg{flex:none;color:var(--lp-sky)}
+.lp-mock{position:relative}
+.lp-panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 44px rgba(2,10,28,.45);padding:16px}
+.lp-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.lp-panel-head b{font-size:14px;color:var(--tx);letter-spacing:-.2px}
+.lp-panel-head span{font-size:11px;font-weight:700;color:var(--mu)}
+.lp-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line-subtle)}
+.lp-row .lp-plat{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff}
+.lp-row .lp-meta{min-width:0;flex:1}
+.lp-row .lp-meta b{display:block;font-size:13px;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lp-row .lp-meta span{font-size:11.5px;color:var(--mu)}
+.lp-amt{font-size:13px;font-weight:700;color:var(--tx);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.lp-chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:9999px;margin-top:2px}
+.lp-chip.ok{background:var(--ok-bg);color:var(--ok)}
+.lp-chip.warn{background:var(--warn-bg);color:var(--warn)}
+.lp-chip.bad{background:var(--bad-bg);color:var(--bad)}
+.lp-mock-note{margin:10px 2px 0;font-size:11px;color:#9fb6d4}
+.lp-mock-note--light{color:var(--mu)}
+.lp-push{position:absolute;right:-4px;bottom:-14px;display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px rgba(2,10,28,.4);padding:10px 12px;max-width:260px}
+.lp-push .lp-push-ico{width:34px;height:34px;flex:none;border-radius:10px;background:var(--lp-sky-soft);color:var(--lp-sky);display:grid;place-items:center}
+.lp-push b{display:block;font-size:12.5px;color:var(--tx)}
+.lp-push span{font-size:11.5px;color:var(--mu);line-height:1.35}
+.lp-sec{margin:36px 0 0}
+.lp-sec-title{font-size:22px;line-height:1.2;font-weight:800;letter-spacing:-.4px;color:var(--tx);margin:0 0 6px;text-align:left;text-wrap:balance}
+.lp-sec-sub{font-size:14px;line-height:1.5;color:var(--mu);margin:0 0 18px;text-align:left;text-wrap:pretty}
+.feat-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width: 560px){.feat-grid{grid-template-columns:1fr 1fr}.feat-card.wide{grid-column:1/-1}}
+@media (min-width: 860px){.feat-grid{grid-template-columns:repeat(3,1fr)}.feat-card.wide{grid-column:span 2}}
+.feat-card{background:var(--surface);border:0;border-radius:30px;padding:18px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 10px 28px rgba(15,23,42,.08);transition:transform .2s ease,box-shadow .2s ease}
+.feat-card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,42,.06),0 16px 36px rgba(15,23,42,.12)}
+.feat-card.wide{display:flex;gap:16px;align-items:flex-start;padding:20px;border-radius:32px}
+.feat-card.wide .feat-ico{flex:none;margin-bottom:0}
+.feat-ico{width:40px;height:40px;border-radius:12px;background:var(--primary-container);color:var(--primary);display:grid;place-items:center;margin-bottom:12px}
+.feat-ico.tint-sky{background:var(--lp-sky-soft);color:var(--lp-sky)}
+.feat-ico.tint-ok{background:var(--ok-bg);color:var(--ok)}
+.feat-ico.tint-mp{background:rgba(0,158,227,.12);color:var(--mp)}
+.feat-card b{display:block;font-size:15px;color:var(--tx);margin-bottom:4px;text-wrap:balance}
+.feat-card p{font-size:13px;line-height:1.5;color:var(--mu);margin:0;text-wrap:pretty}
+.feat-card.wide b{font-size:16px}
+.lp-steps{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width: 720px){.lp-steps{grid-template-columns:repeat(3,1fr)}}
+.lp-step{background:var(--surface);border:0;border-radius:24px;padding:20px 18px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 10px 28px rgba(15,23,42,.08);transition:transform .2s ease,box-shadow .2s ease}
+.lp-step:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,23,42,.06),0 16px 36px rgba(15,23,42,.12)}
+.lp-step-num{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--lp-sky);margin-bottom:10px}
+.lp-step b{display:block;font-size:15px;color:var(--tx);margin-bottom:4px;text-wrap:balance}
+.lp-step p{font-size:13px;line-height:1.5;color:var(--mu);margin:0;text-wrap:pretty}
+.lp-portal{display:grid;grid-template-columns:1fr;gap:24px;align-items:center;background:var(--surface);border:0;border-radius:32px;padding:28px 24px;box-shadow:0 1px 2px rgba(15,23,42,.05),0 10px 28px rgba(15,23,42,.08)}
+@media (min-width: 860px){.lp-portal{grid-template-columns:minmax(0,240px) minmax(0,1fr);padding:36px}}
+.lp-portal .lp-cta .btn{padding:13px 22px;font-size:14px;min-height:44px;border-radius:14px;box-shadow:0 8px 20px rgba(15,23,42,.14);transition:transform .15s ease,background-color .15s ease,box-shadow .15s ease,border-color .15s ease}
+.lp-portal .lp-cta .btn:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(15,23,42,.18)}
+.lp-portal .lp-cta .btn:active{transform:scale(.96);box-shadow:0 5px 12px rgba(15,23,42,.12)}
+.lp-phone{width:210px;margin:0 auto;background:var(--surface-c);border:1px solid var(--line);border-radius:36px;padding:12px;box-shadow:0 18px 40px rgba(15,23,42,.16)}
+.lp-phone-screen{background:var(--surface);border-radius:26px;overflow:hidden;padding:14px}
+.lp-phone-notch{width:64px;height:5px;border-radius:9999px;background:var(--line);margin:0 auto 12px}
+.lp-phone-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}
+.lp-phone-head b{font-size:14px;color:var(--tx)}
+.lp-phone-head span{font-size:11px;font-weight:700;color:var(--primary)}
+.lp-phone-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 2px;border-top:1px solid var(--line-subtle);font-size:12.5px}
+.lp-phone-row span{color:var(--mu)}
+.lp-phone-row b{color:var(--tx);font-variant-numeric:tabular-nums}
+.lp-foot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-top:38px;padding-top:18px;border-top:1px solid var(--line)}
+.lp-foot span{font-size:12px;color:var(--mu)}
+.lp-foot a{font-size:12.5px;font-weight:600;color:var(--primary);text-decoration:none}
+.lp-foot a:hover{text-decoration:underline}
 
 .auth-overlay{
   position:fixed;inset:0;z-index:60;
@@ -1195,6 +1269,32 @@ function closeAuthModal(){
   renderLogin(false);
 }
 
+/* Animaciones de la landing con GSAP (rediseño v15): solo presentación.
+   Si el CDN falla o el usuario prefiere movimiento reducido, todo queda visible. */
+var LP_ANIMATED = false;
+function lpAnimate(){
+  if (!document.querySelector('.lp-shell')) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!window.gsap) return;
+  if (window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+  if (window.ScrollTrigger) {
+    ScrollTrigger.getAll().forEach(function(t){
+      if (t.trigger && t.trigger.classList && t.trigger.classList.contains('lp-reveal')) t.kill();
+    });
+  }
+  if (!LP_ANIMATED) {
+    LP_ANIMATED = true;
+    gsap.from('.lp-hero-copy > *', {y: 18, autoAlpha: 0, duration: .7, ease: 'power3.out', stagger: .09});
+    gsap.from('.lp-mock', {y: 24, autoAlpha: 0, duration: .8, ease: 'power3.out', delay: .25});
+    gsap.from('.lp-push', {y: 12, autoAlpha: 0, duration: .6, ease: 'power3.out', delay: .55});
+  }
+  if (window.ScrollTrigger) {
+    gsap.utils.toArray('.lp-reveal').forEach(function(el){
+      gsap.from(el, {y: 26, autoAlpha: 0, duration: .7, ease: 'power3.out', scrollTrigger: {trigger: el, start: 'top 88%', once: true}});
+    });
+  }
+}
+
 function renderLogin(focusInp){
   var nav = $('#mainNav');
   if (nav) nav.style.display = 'none';
@@ -1242,10 +1342,10 @@ function renderLogin(focusInp){
   }
 
   var featuresHtml = '<div class="feat-grid">' +
-    '<div class="feat-card"><div class="feat-ico"><i class="icon">subscriptions</i></div><b>Suscripciones centralizadas</b><p>Controla perfiles, lugares libres, mensualidades y fechas de corte de todas tus plataformas en un solo panel.</p></div>' +
-    '<div class="feat-card"><div class="feat-ico"><i class="icon">person_pin</i></div><b>Portal para cada cliente</b><p>Tus suscriptores entran con su cuenta para ver sus accesos, PINs, saldos pendientes y pedir nuevos servicios.</p></div>' +
-    '<div class="feat-card"><div class="feat-ico"><i class="icon">payments</i></div><b>Cobros y reportes de pago</b><p>Recibe referencias de Mercado Pago o transferencia SPEI, verifica pagos en un toque y envía recibos por WhatsApp.</p></div>' +
-    '<div class="feat-card"><div class="feat-ico"><i class="icon">enhanced_encryption</i></div><b>Bóveda cifrada AES-256</b><p>Tus contraseñas maestras se cifran con tu clave personal antes de respaldarse en la nube.</p></div>' +
+    '<div class="feat-card wide"><div class="feat-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></div><div><b>Suscripciones centralizadas</b><p>Controla perfiles, lugares libres, mensualidades y fechas de corte de todas tus plataformas en un solo panel.</p></div></div>' +
+    '<div class="feat-card"><div class="feat-ico tint-sky"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.2 3.8-5 7-5s5.8 1.8 7 5"/></svg></div><b>Portal para cada cliente</b><p>Tus suscriptores entran con su cuenta para ver sus accesos, PINs, saldos pendientes y pedir nuevos servicios.</p></div>' +
+    '<div class="feat-card"><div class="feat-ico tint-mp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></div><b>Cobros y reportes de pago</b><p>Recibe referencias de Mercado Pago o transferencia SPEI, verifica pagos en un toque y envía recibos por WhatsApp.</p></div>' +
+    '<div class="feat-card wide"><div class="feat-ico tint-ok"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/><circle cx="12" cy="11" r="1.1"/><path d="M12 12.1V14"/></svg></div><div><b>Bóveda cifrada AES-256</b><p>Tus contraseñas maestras se cifran con tu clave personal antes de respaldarse en la nube.</p></div></div>' +
   '</div>';
 
   var modalHtml = !LOGIN_MODAL ? '' :
@@ -1270,20 +1370,79 @@ function renderLogin(focusInp){
       '</div>' +
 
       '<section class="lp-hero">' +
-        '<div class="lp-badge"><i class="icon" style="font-size:15px">verified_user</i> Plataforma de gestión y portal de clientes</div>' +
-        '<h1 class="lp-title">Tus suscripciones, cobros y accesos bajo control.</h1>' +
-        '<p class="lp-desc">Passly organiza tus cuentas compartidas, calcula cortes y adeudos automáticamente y les da a tus clientes un portal privado para consultar sus servicios y reportar pagos.</p>' +
-        '<div class="lp-cta">' +
-          '<button class="btn" type="button" onclick="openAuthModal(1)"><i class="icon">login</i> Iniciar sesión</button>' +
-          '<button class="btn g" type="button" onclick="openAuthModal(3)"><i class="icon">vpn_key</i> Activar con código</button>' +
+        '<div class="lp-hero-copy">' +
+          '<h1 class="lp-title">Tus suscripciones, cobros y accesos bajo control.</h1>' +
+          '<p class="lp-desc">Passly organiza tus cuentas compartidas, calcula cortes y adeudos automáticamente y les da a tus clientes un portal privado para consultar sus servicios y reportar pagos.</p>' +
+          '<div class="lp-cta">' +
+            '<button class="btn" type="button" onclick="openAuthModal(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a1 1 0 011 1v16a1 1 0 01-1 1h-4"/><path d="M3 12h12"/><path d="M11 8l4 4-4 4"/></svg> Iniciar sesión</button>' +
+            '<button class="btn g" type="button" onclick="openAuthModal(3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L19 4"/><path d="M15.5 7.5l2.5 2.5"/><path d="M18 5l2 2"/></svg> Activar con código</button>' +
+          '</div>' +
+          '<ul class="lp-proof">' +
+            '<li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> Sin hojas de cálculo</li>' +
+            '<li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> Mercado Pago y SPEI</li>' +
+            '<li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> Recibos por WhatsApp</li>' +
+          '</ul>' +
+        '</div>' +
+        '<div class="lp-mock">' +
+          '<div class="lp-panel">' +
+            '<div class="lp-panel-head"><b>Cobros por vencer</b><span>3 grupos</span></div>' +
+            '<div class="lp-row"><span class="lp-plat" style="background:#e50914">N</span><div class="lp-meta"><b>Netflix · Grupo 1</b><span>Corte 15 dic</span></div><div><div class="lp-amt">$129</div><span class="lp-chip ok">Pagado</span></div></div>' +
+            '<div class="lp-row"><span class="lp-plat" style="background:#1a4fd6">D+</span><div class="lp-meta"><b>Disney+ · Grupo 2</b><span>Corte 18 dic</span></div><div><div class="lp-amt">$99</div><span class="lp-chip warn">Pendiente</span></div></div>' +
+            '<div class="lp-row"><span class="lp-plat" style="background:#1db954">S</span><div class="lp-meta"><b>Spotify · Grupo 3</b><span>Corte 20 dic</span></div><div><div class="lp-amt">$89</div><span class="lp-chip bad">Por vencer</span></div></div>' +
+          '</div>' +
+          '<p class="lp-mock-note">Vista previa ilustrativa — datos de ejemplo, no reales.</p>' +
+          '<div class="lp-push"><span class="lp-push-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 004 0"/></svg></span><div><b>Passly</b><span>Pago recibido · Grupo Netflix $129</span></div></div>' +
         '</div>' +
       '</section>' +
 
-      '<h2 style="text-align:center;margin:26px 0 6px">Todo incluido en Passly</h2>' +
-      '<p style="text-align:center;margin-bottom:16px">Diseñado para administrar grupos digitales sin hojas de cálculo</p>' +
-      featuresHtml +
+      '<section class="lp-sec lp-reveal">' +
+        '<h2 class="lp-sec-title">Todo incluido en Passly</h2>' +
+        '<p class="lp-sec-sub">Diseñado para administrar grupos digitales sin hojas de cálculo</p>' +
+        featuresHtml +
+      '</section>' +
+
+      '<section class="lp-sec lp-reveal">' +
+        '<h2 class="lp-sec-title">Cómo funciona</h2>' +
+        '<p class="lp-sec-sub">De la invitación al primer cobro, sin hojas de cálculo</p>' +
+        '<div class="lp-steps">' +
+          '<div class="lp-step"><div class="lp-step-num">01</div><b>Activa tu cuenta con tu código</b><p>Tu administrador te envía un código de invitación; con él creas tu correo y contraseña.</p></div>' +
+          '<div class="lp-step"><div class="lp-step-num">02</div><b>Organiza tus cuentas y grupos</b><p>Perfiles, lugares libres, mensualidades y fechas de corte de cada plataforma en un solo panel.</p></div>' +
+          '<div class="lp-step"><div class="lp-step-num">03</div><b>Cobra y confirma desde el portal</b><p>Tus clientes reportan sus pagos y tú los verificas en un toque y envías el recibo por WhatsApp.</p></div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="lp-sec lp-reveal">' +
+        '<div class="lp-portal">' +
+          '<div class="lp-phone" aria-hidden="true">' +
+            '<div class="lp-phone-screen">' +
+              '<div class="lp-phone-notch"></div>' +
+              '<div class="lp-phone-head"><b>Mi portal</b><span>Passly</span></div>' +
+              '<div class="lp-phone-row"><span>Accesos activos</span><b>3</b></div>' +
+              '<div class="lp-phone-row"><span>PIN de Netflix</span><b>••••</b></div>' +
+              '<div class="lp-phone-row"><span>Saldo pendiente</span><b>$0.00</b></div>' +
+              '<div class="lp-phone-row"><span>Próximo corte</span><b>15 dic</b></div>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<h2 class="lp-sec-title">Tu cliente, con su portal en el bolsillo</h2>' +
+            '<p class="lp-sec-sub">Tus suscriptores entran con su cuenta para ver sus accesos, PINs, saldos pendientes y pedir nuevos servicios.</p>' +
+            '<p class="lp-mock-note lp-mock-note--light" style="margin:0 0 18px">Datos de ejemplo en la pantalla del teléfono.</p>' +
+            '<div class="lp-cta"><button class="btn" type="button" onclick="openAuthModal(3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L19 4"/><path d="M15.5 7.5l2.5 2.5"/><path d="M18 5l2 2"/></svg> Activar con código</button></div>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<footer class="lp-foot">' +
+        '<span>© 2026 Passly — Gestor de Suscripciones y Cobros</span>' +
+        '<div style="display:flex;gap:16px">' +
+          '<a href="legal/aviso-de-privacidad.html" target="_blank" rel="noopener">Aviso de Privacidad</a>' +
+          '<a href="legal/terminos-y-condiciones.html" target="_blank" rel="noopener">Términos y Condiciones</a>' +
+        '</div>' +
+      '</footer>' +
     '</div>' +
     modalHtml;
+
+  lpAnimate();
 
   if (LOGIN_MODAL && focusInp && !LOGIN_LOADING) {
     setTimeout(function(){
