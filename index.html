@@ -697,12 +697,12 @@ var ACC_EXP = {}, ACC_TAB = {}, CLI_EXP = {}, CLI_FILTER = 'all', CLI_SEARCH = '
 var FB_READY = false, auth = null, db = null, CUR_USER = null, USER_ROLE = null, ACTIVE_SESSION_UID = null;
 var DEMO_MODE = false; /* Modo demo offline (v15): datos locales de prueba, sin Firebase. Se activa solo con el correo demo en el login. */
 var LOGIN_MODAL = false, LOGIN_STEP = 1, LOGIN_EMAIL = '', LOGIN_ERR = '', LOGIN_LOADING = false, LOGIN_LOAD_TXT = '', LOGIN_VERIFIED = false;
-var PORTAL_DATA = null, PORTAL_TAB = 'home', CATALOG_DATA = [], CLIENT_REQS = [], CLIENT_NOTICES = [];
+var PORTAL_DATA = null, PORTAL_TAB = 'home', CATALOG_DATA = [], CLIENT_REQS = [], CLIENT_NOTICES = [], CLIENT_PORTAL_ACTIVE = false, CLIENT_NOTIF_STARTED = false;
 var CLIENT_SUB_REQS = [], ADMIN_SUB_REQS = [], ADMIN_AUDIT_LOGS = [], CLIENT_PW_TIMERS = {};
 var AUDIT_FILTER = 'all', AUDIT_SEARCH = '', AUDIT_PERSON = '', REQ_TAB = 'pending';
 var PENDING_SUB_REQUEST_ID = null, PENDING_SUB_PRORRATEO = null;
 var ADMIN_REQS = [], RECENT_ACTIVATIONS = [], unsubReqs = null, unsubNotices = null, unsubInvites = null;
-var unsubSubReqs = null, unsubClientSubReqs = null, unsubAudit = null;
+var unsubSubReqs = null, unsubClientSubReqs = null, unsubAudit = null, unsubClientPortal = null;
 var noticesInitialized = false, invitesInitialized = false, LOGIN_LOGGED = false;
 var GEO_API_URL = 'https://passly.cloud-nx.com/api/geo';
 var PUSH_API_URL = 'https://passly.cloud-nx.com/api/send-push';
@@ -820,7 +820,7 @@ if (FIREBASE_CONFIG.apiKey && window.firebase) {
    NOTIFICACIONES PUSH (FCM) - solo funciones, sin cambios visuales
    La clave VAPID es publica (no es una contrasena).
    ========================================================= */
-var PASSLY_VERSION = '15.2';
+var PASSLY_VERSION = '15.2.2';
 var FCM_VAPID_KEY = 'BPHmUs6CXRALhs-9hy0JikVOPfaA5MiLakuuUE8IKZDq6iz1Pq-gvUYF9OWLtw9GXjfhqtDWXXF8eNlhj8Oj7QY';
 var FCM_MESSAGING = null, FCM_TOKEN = null;
 function setupFCM(user, role){
@@ -1991,6 +1991,8 @@ async function doLogin(){
       LOGIN_ERR = 'Contraseña incorrecta. Intenta de nuevo o restablécela.';
     } else if (e && e.code === 'auth/too-many-requests') {
       LOGIN_ERR = 'Cuenta bloqueada temporalmente por varios intentos. Intenta más tarde.';
+    } else if (e && e.code === 'auth/user-disabled') {
+      LOGIN_ERR = 'Esta cuenta está inhabilitada. Contacta a tu administrador.';
     } else {
       LOGIN_ERR = 'Error al entrar: ' + ((e && e.message) || 'revisa tu conexión');
     }
@@ -2063,6 +2065,9 @@ function doLogout(){
   if (unsubSubReqs) { unsubSubReqs(); unsubSubReqs = null; }
   if (unsubClientSubReqs) { unsubClientSubReqs(); unsubClientSubReqs = null; }
   if (unsubAudit) { unsubAudit(); unsubAudit = null; }
+  if (unsubClientPortal) { unsubClientPortal(); unsubClientPortal = null; }
+  CLIENT_PORTAL_ACTIVE = false;
+  CLIENT_NOTIF_STARTED = false;
   clearAllClientPwTimers();
   ACTIVE_SESSION_UID = null;
   LOGIN_LOGGED = false;
@@ -2080,6 +2085,34 @@ function doLogout(){
 /* =========================================================
    PORTAL DEL CLIENTE V7 (CON PRORRATEO, BAJAS Y AUDITORÍA)
    ========================================================= */
+/* Listener en vivo del propio doc del portal (v15.2.2): si el admin
+   quita, publica o pausa un servicio, el portal abierto lo refleja
+   sin necesidad de re-login. Si el doc se vuelve activo, se inician
+   entonces los avisos y FCM que se habían omitido; si se desactiva,
+   se detienen los listeners de avisos. */
+function startClientPortalListener(){
+  if (unsubClientPortal) unsubClientPortal();
+  if (!CUR_USER || !db || DEMO_MODE) return;
+  unsubClientPortal = db.collection('portal').doc(CUR_USER.uid).onSnapshot(function(doc){
+    if (USER_ROLE !== 'client' || !CUR_USER) return;
+    var wasActive = CLIENT_PORTAL_ACTIVE;
+    PORTAL_DATA = doc.exists ? doc.data() : null;
+    CLIENT_PORTAL_ACTIVE = !!(PORTAL_DATA && (PORTAL_DATA.rows || []).some(function(r){ return !r.paused; }));
+    if (CLIENT_PORTAL_ACTIVE && !CLIENT_NOTIF_STARTED) {
+      CLIENT_NOTIF_STARTED = true;
+      startClientNoticeListener();
+      startClientSubReqListener();
+      try { setupFCM(CUR_USER, 'client'); } catch (e) {}
+      try { maybeAskNotifPrompt(); } catch (e) {}
+    } else if (!CLIENT_PORTAL_ACTIVE && wasActive) {
+      if (unsubNotices) { unsubNotices(); unsubNotices = null; }
+      if (unsubClientSubReqs) { unsubClientSubReqs(); unsubClientSubReqs = null; }
+      CLIENT_NOTIF_STARTED = false;
+    }
+    renderClientPortal();
+  }, function(e){ console.error('Client portal listener:', e); });
+}
+
 function startClientNoticeListener(){
   if (unsubNotices) unsubNotices();
   noticesInitialized = false;
@@ -2235,6 +2268,22 @@ function renderClientPortal(){
     return;
   }
 
+  /* Puerta del portal (v15.2.2): el doc existe pero no tiene filas
+     activas (sin servicios o todos pausados): no se muestra ningún
+     servicio ni credencial, solo este estado neutro. */
+  if (!(d.rows || []).some(function(r){ return !r.paused; })) {
+    $('#app').innerHTML = topBarHtml +
+      '<div class="content-area">' +
+        '<div class="card" style="text-align:center;padding:36px 20px">' +
+          ''+ic('hourglass_empty', 'font-size:44px;color:var(--primary);margin-bottom:10px')+'' +
+          '<h2 style="margin:0 0 8px">Sin servicios activos</h2>' +
+          '<p>Tu administrador aún no ha activado servicios en tu portal. Si crees que es un error, contáctalo.</p>' +
+          '<button class="btn g" style="margin-top:20px" onclick="doLogout()">'+ic('logout')+' Cerrar sesión</button>' +
+        '</div>' +
+      '</div>';
+    return;
+  }
+
   var activeRows = (d.rows || []).filter(function(r){ return !r.paused; });
   var nextDueRow = activeRows.find(function(r){ return r.nextCycleText && r.nextCycleText !== 'Pausado'; }) || activeRows[0];
   var pendingPayReq = CLIENT_REQS.find(function(r){ return r.type === 'payment' && r.status === 'pending'; });
@@ -2321,7 +2370,9 @@ function renderClientPortal(){
           var dotCls = r.paused ? 'warn' : (isCancelSched ? 'warn' : (r.badgeCls === 'bad' ? 'bad' : (r.badgeCls === 'warn' ? 'warn' : 'ok')));
           var dotTxt = r.paused ? 'Pausado' : (isCancelSched ? 'Baja programada al corte' : (r.isUpToDate ? 'Activo' : r.shortStatus));
           var credHtml = '';
-          if (r.mode !== 'fam' && (r.login || r.pw)) {
+          /* Pausado = sin acceso (v15.2.2): la contraseña de un servicio
+             pausado o dado de baja no se muestra ni se puede copiar. */
+          if (!r.paused && r.mode !== 'fam' && (r.login || r.pw)) {
             credHtml = '<div class="vault" style="margin:6px 0 0">' +
               (r.login ? '<div class="vr"><span>👤 <code>' + esc(r.login) + '</code></span><button class="mini" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(r.login) + '\'))">Copiar</button></div>' : '') +
               (r.pw ? '<div class="vr"><span>🔑 <code id="cpw-' + idx + '">••••••••</code><span class="pw-timer-hint" id="cpwt-' + idx + '"></span></span><span><button class="mini" id="cpwbtn-' + idx + '" onclick="toggleClientPw(' + idx + ')">Ver</button> <button class="mini" onclick="copyClientPw(' + idx + ')">Copiar</button></span></div>' : '') +
@@ -3404,7 +3455,7 @@ function auditView(){
       '<div><b>' + uniqueCities + '</b><small>Ciudades</small></div>' +
     '</div>' +
     '<select class="audit-person" onchange="AUDIT_PERSON=this.value;renderAuditListOnly()"><option value="">Todas las personas</option>' + persons.map(function(n){ return '<option value="' + esc(n) + '"' + (AUDIT_PERSON === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
-    '<div class="search-box">'+ic('search')+'<input placeholder="Buscar por cliente, plataforma, ciudad o IP..." value="' + esc(AUDIT_SEARCH) + '" oninput="AUDIT_SEARCH=this.value;renderAuditListOnly()"></div>' +
+    '<div class="search-box">'+ic('search')+'<input type="search" autocomplete="off" placeholder="Buscar por cliente, plataforma, ciudad o IP..." value="' + esc(AUDIT_SEARCH) + '" oninput="AUDIT_SEARCH=this.value;renderAuditListOnly()"></div>' +
     '<div class="filter-bar">' +
       '<button class="f-pill ' + (AUDIT_FILTER === 'all' ? 'on' : '') + '" onclick="AUDIT_FILTER=\'all\';render()">Todas (' + ADMIN_AUDIT_LOGS.length + ')</button>' +
       '<button class="f-pill ' + (AUDIT_FILTER === 'reveal' ? 'on' : '') + '" onclick="AUDIT_FILTER=\'reveal\';render()">Ver clave (' + reveals + ')</button>' +
@@ -3515,10 +3566,57 @@ async function finalizeServiceRequest(reqId, key, targetUid){
   PENDING_SERVICE_REQUEST_ID = null;
 }
 
+/* Respaldo para localizar el UID del portal de un cliente cuando
+   S.portalMap no lo tiene (p. ej. el portal se publicó desde otro
+   dispositivo y el mapa no se sincronizó): busca el doc del portal
+   por el nombre del cliente. Devuelve '' si no lo encuentra o si
+   las reglas no permiten la consulta. */
+async function findPortalUidByName(displayName){
+  if (!db || !displayName) return '';
+  try {
+    var snap = await db.collection('portal').where('name', '==', displayName).limit(1).get();
+    if (snap && !snap.empty) return snap.docs[0].id;
+  } catch (e) { console.error('findPortalUidByName:', e); }
+  return '';
+}
+
+/* Tras quitar un servicio de un cliente hay que actualizar su doc del
+   portal de inmediato (bug 15.2.2): si no, el portal sigue mostrando
+   la plataforma con sus credenciales. Si ya no le quedan servicios,
+   se borra el doc del portal para que no vea nada. */
+async function syncPortalAfterRemoval(key, displayName){
+  if (!db || DEMO_MODE || !key) return;
+  try {
+    buildClientList();
+    var g = CL.find(function(x){ return x.name.toLowerCase() === key; });
+    var targetUid = (S.portalMap || {})[key] || '';
+    if (!targetUid) targetUid = await findPortalUidByName(displayName || key);
+    if (!targetUid) return;
+    if (g) await refreshClientPortalSafe(key, targetUid);
+    else await db.collection('portal').doc(targetUid).delete();
+  } catch (e) { console.error('syncPortalAfterRemoval:', e); }
+}
+
+/* Al quitar un servicio, el cliente pudo haber copiado ya el usuario
+   y la contraseña: quitarlo del portal no borra lo copiado. Conviene
+   rotar la contraseña de la plataforma. */
+function warnPwRotation(serviceName){
+  openS('<h2>⚠️ Revisa la contraseña de ' + esc(serviceName || 'la plataforma') + '</h2>' +
+    '<p>El cliente pudo haber copiado ya el usuario y la contraseña de este servicio. Quitarlo del portal no borra lo que ya copió.</p>' +
+    '<p>Conviene cambiar la contraseña en ' + esc(serviceName || 'la plataforma') + ' y actualizarla en la cuenta, para que la clave vieja deje de servir.</p>' +
+    '<div class="acts"><button class="btn" onclick="closeS()">Entendido</button></div>');
+}
+
 async function refreshClientPortalSafe(clientKey, clientUid, updatedAccId, newPlainPw){
   if (!clientUid || !db) return;
   buildClientList();
   var g = CL.find(function(x){ return x.name.toLowerCase() === clientKey; });
+  /* Guarda anti-resurrección (v15.2.2): si el cliente ya no está en
+     la lista del admin, NO se crea ni se reescribe su doc del portal.
+     Sin esto, un flujo viejo (aprobar una solicitud, cambiar una
+     contraseña) revivía el portal de un cliente eliminado con sus
+     credenciales. Al quitar un servicio la fila desaparece del doc
+     reescrito porque cliData lo construye con los servicios actuales. */
   if (!g) return;
   var d = cliData(g);
   try {
@@ -3775,7 +3873,7 @@ function home(){
     ownBlock(totMonth) +
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 12px">' +
       '<h2 style="margin:0">'+ic('calendar_today', 'color:var(--primary)')+' Cobros y vencimientos</h2>' +
-      '<div class="search-box" style="margin:0;min-width:220px;flex:1;max-width:300px">'+ic('search')+'<input placeholder="Filtrar cobros..." value="' + esc(HOME_SEARCH) + '" oninput="HOME_SEARCH=this.value;render()"></div>' +
+      '<div class="search-box" style="margin:0;min-width:220px;flex:1;max-width:300px">'+ic('search')+'<input type="search" autocomplete="off" placeholder="Filtrar cobros..." value="' + esc(HOME_SEARCH) + '" oninput="HOME_SEARCH=this.value;render()"></div>' +
     '</div>';
 
   if (!us.length) return h + '<div class="empty"><p>Agrega perfiles a tus cuentas para verlos aquí.</p></div>';
@@ -3812,7 +3910,20 @@ function accts(){
 
 function toggleAcc(cid){ ACC_EXP[cid] = !ACC_EXP[cid]; if (!ACC_TAB[cid]) ACC_TAB[cid] = 'users'; render(); }
 function setAccTab(cid, tab){ ACC_EXP[cid] = true; ACC_TAB[cid] = tab; render(); }
-function quickDelAcc(btn, cid){ vib(50); if (!btn.dataset.s) { btn.dataset.s = "1"; btn.textContent = '¿Eliminar?'; setTimeout(function(){ btn.dataset.s = ''; btn.textContent = 'Eliminar'; }, 3500); return; } S.accounts = S.accounts.filter(function(c){ return c.id !== cid; }); save(); render(); toast('Cuenta eliminada'); }
+function quickDelAcc(btn, cid){
+  vib(50);
+  if (!btn.dataset.s) { btn.dataset.s = "1"; btn.textContent = '¿Eliminar?'; setTimeout(function(){ btn.dataset.s = ''; btn.textContent = 'Eliminar'; }, 3500); return; }
+  var acc = findAcc(cid);
+  var affected = (acc && acc.users) ? acc.users.map(function(u){ return { key: u.name.trim().toLowerCase(), name: u.name.trim() }; }) : [];
+  var accName = acc ? acc.name : '';
+  S.accounts = S.accounts.filter(function(c){ return c.id !== cid; });
+  save(); render(); toast('Cuenta eliminada');
+  /* Bug 15.2.2: al borrar una cuenta, todos sus usuarios pierden el
+     servicio: hay que actualizar sus portales igual que al quitar
+     un servicio uno por uno. */
+  affected.forEach(function(a){ syncPortalAfterRemoval(a.key, a.name); });
+  if (affected.length) warnPwRotation(accName);
+}
 
 function render(){
   try {
@@ -3846,7 +3957,7 @@ function render(){
     var topbarHtml =
       '<header class="topbar">' +
         '<div class="tb-brand-mob"><img src="logo.png" alt="Passly" onerror="this.style.display=\'none\'"><b>Passly</b></div>' +
-        '<div class="tb-search">'+ic('search')+'<input placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view!==\'clients\'){view=\'clients\';render();}else{renderClientsListOnly();}"></div>' +
+        '<div class="tb-search">'+ic('search')+'<input type="search" autocomplete="off" placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view!==\'clients\'){view=\'clients\';render();}else{renderClientsListOnly();}"></div>' +
         '<div class="tb-right">' + demoTopHtml() +
           '<button class="icon-circle" type="button" title="Cambiar tema" onclick="cycleQuickTheme()">'+ic('contrast', 'font-size:18px')+'</button>' +
           '<button class="icon-circle" type="button" title="Actividad de credenciales" onclick="go(\'audit\')" style="' + (view === 'audit' ? 'border-color:var(--primary);color:var(--primary);background:var(--primary-container)' : '') + '">'+ic('shield', 'font-size:19px')+'</button>' +
@@ -3985,7 +4096,7 @@ function showUserForm(cid, id){
           '</button>';
         }).join('');
       existingHtml = '<div style="margin-top:12px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px">Asignación rápida a cliente existente:</div>' +
-        '<input class="chip-search" placeholder="Buscar cliente..." oninput="filterClientPills(this.value)">' +
+        '<input type="search" autocomplete="off" class="chip-search" placeholder="Buscar cliente..." oninput="filterClientPills(this.value)">' +
         '<div class="chip-nav-wrap"><button type="button" class="chip-nav" id="chipNavPrev" onclick="scrollChipStrip(-1)">‹</button><div class="cli-chip-strip" id="cliChipStrip">' + chips + '</div><button type="button" class="chip-nav" id="chipNavNext" onclick="scrollChipStrip(1)">›</button></div></div>';
     }
   }
@@ -4095,10 +4206,25 @@ function saveUser(cid, id){
     }
   }
   if (targetUid) refreshClientPortalSafe(key, targetUid).then(function(){ toast('Portal del cliente sincronizado'); }).catch(function(){ toast('Cliente guardado; revisa la sincronización del portal'); });
+  else { findPortalUidByName(n).then(function(found){ if (found) { if (!S.portalMap) S.portalMap = {}; S.portalMap[key] = found; save(); refreshClientPortalSafe(key, found); } }).catch(function(){}); }
   var pending = ADMIN_REQS.find(function(r){ return r.type === 'service' && r.status === 'pending' && r.accountId === cid && (r.clientName || '').trim().toLowerCase() === key; });
   if (pending && PENDING_SERVICE_REQUEST_ID === pending.id) finalizeServiceRequest(pending.id, key, targetUid || pending.uid);
 }
-function delUser(cid, id){ var c = findAcc(cid); c.users = c.users.filter(function(x){ return x.id !== id; }); save(); closeS(); render(); toast('Usuario eliminado'); }
+function delUser(cid, id){
+  var c = findAcc(cid);
+  var u = c.users.filter(function(x){ return x.id === id; })[0];
+  var key = u ? u.name.trim().toLowerCase() : '';
+  var displayName = u ? u.name.trim() : key;
+  var svcName = c.name || '';
+  c.users = c.users.filter(function(x){ return x.id !== id; });
+  save(); closeS(); render(); toast('Usuario eliminado');
+  /* Bug 15.2.2: antes solo se guardaba el estado del admin y el doc
+     del portal del cliente quedaba con la plataforma y sus
+     credenciales. Ahora se sincroniza (o se borra si ya no tiene
+     servicios) y se advierte que conviene rotar la contraseña. */
+  if (key) syncPortalAfterRemoval(key, displayName);
+  warnPwRotation(svcName);
+}
 
 /* ELIMINAR CLIENTE POR COMPLETO (v15): lo quita de TODAS las cuentas,
    borra su portal, sus avisos, sus tokens FCM y sus solicitudes pendientes,
@@ -4130,6 +4256,10 @@ async function delClientCompletely(gi){
     if (S.clientEmails) delete S.clientEmails[key];
     if (S.clientBilling) delete S.clientBilling[key];
     save(); buildClientList();
+    /* Si S.portalMap no tenía el UID (portal publicado desde otro
+       dispositivo), se busca por nombre: sin UID las bajas de
+       Firestore de abajo no corrían y el portal sobrevivía. */
+    if (!uid && db) { try { uid = await findPortalUidByName(g.name); } catch (e) { uid = ''; } }
     if (uid && db) {
       try { await db.collection('portal').doc(uid).delete(); } catch (e) {}
       try {
@@ -4180,7 +4310,7 @@ function say(t){ var m = $('#msg'); if (m) m.textContent = t; }
 function withKey(fn){
   if (KEY_CRYPTO) { fn(); return; }
   pend = fn; var n = !S.vault;
-  openS('<h2>' + (n ? 'Crea tu clave maestra' : 'Desbloquear contraseñas') + '</h2><p>' + (n ? 'Protege tus contraseñas con cifrado.' : 'Escribe tu clave maestra.') + '</p><label>Clave maestra</label><div class="inp-eye"><input id="mf1" type="password" autocomplete="off"><button class="eye-btn" type="button" onclick="toggleInp(\'mf1\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' + (n ? '<label>Repite la clave</label><div class="inp-eye"><input id="mf2" type="password" autocomplete="off"><button class="eye-btn" type="button" onclick="toggleInp(\'mf2\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' : '') + '<div class="acts"><button class="btn g" onclick="pend=null;closeS()">Cancelar</button><button class="btn" onclick="doUnlock()">Continuar</button></div><p id="msg" style="margin-top:10px;color:var(--bad)"></p>');
+  openS('<h2>' + (n ? 'Crea tu clave maestra' : 'Desbloquear contraseñas') + '</h2><p>' + (n ? 'Protege tus contraseñas con cifrado.' : 'Escribe tu clave maestra.') + '</p><form autocomplete="off" onsubmit="return false"><label>Clave maestra</label><div class="inp-eye"><input id="mf1" type="password" autocomplete="new-password" name="vault-key"><button class="eye-btn" type="button" onclick="toggleInp(\'mf1\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' + (n ? '<label>Repite la clave</label><div class="inp-eye"><input id="mf2" type="password" autocomplete="new-password" name="vault-key-confirm"><button class="eye-btn" type="button" onclick="toggleInp(\'mf2\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' : '') + '<div class="acts"><button class="btn g" type="button" onclick="pend=null;closeS()">Cancelar</button><button class="btn" type="button" onclick="doUnlock()">Continuar</button></div></form><p id="msg" style="margin-top:10px;color:var(--bad)"></p>');
 }
 async function doUnlock(){
   var p = $('#mf1').value; if (!p) { say('Escribe tu clave.'); return; }
@@ -4279,7 +4409,7 @@ function clients(){
   var realCount = CL.filter(function(g){ return g.tag !== 'prueba'; }).length;
   var h = '<div class="page-head"><div><h1>Clientes (' + realCount + ')</h1><p>Toca cualquier cliente para ver sus servicios, portal y actividad</p></div>' +
     '<button class="btn" onclick="openQuickAddClient()">'+ic('person_add')+' Nuevo cliente</button></div>' +
-    '<div class="search-box">'+ic('search')+'<input placeholder="Buscar por nombre o WhatsApp..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;renderClientsListOnly()"></div>' +
+    '<div class="search-box">'+ic('search')+'<input type="search" autocomplete="off" placeholder="Buscar por nombre o WhatsApp..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;renderClientsListOnly()"></div>' +
     '<div class="filter-bar">' + filters.map(function(f){ return '<button class="f-pill ' + (CLI_FILTER === f[0] ? 'on' : '') + '" onclick="CLI_FILTER=\'' + f[0] + '\';render()">' + f[1] + '</button>'; }).join('') + '</div>' +
     '<div id="cliListWrap">' + renderClientsCards(q) + '</div>';
   return h;
@@ -4913,14 +5043,26 @@ async function handleUserSession(user){
       var pdoc = results[0], cdoc = results[1];
       PORTAL_DATA = (pdoc && pdoc.exists) ? pdoc.data() : null;
       CATALOG_DATA = (cdoc && cdoc.exists && cdoc.data().items) ? cdoc.data().items : [];
+      /* Puerta del portal (v15.2.2): el portal solo está activo si el
+         doc existe y tiene al menos una fila activa (no pausada). Sin
+         portal activo no se muestran credenciales ni servicios, y no
+         se inician avisos ni FCM: así un cliente eliminado no vuelve
+         a registrar tokens ni a recibir push. El listener del propio
+         doc sí se inicia siempre, para que el portal se active en
+         vivo cuando el admin lo publique. */
+      CLIENT_PORTAL_ACTIVE = !!(PORTAL_DATA && (PORTAL_DATA.rows || []).some(function(r){ return !r.paused; }));
       recordLogin(user, 'client', PORTAL_DATA ? PORTAL_DATA.name : user.email);
-      startClientNoticeListener();
-      startClientSubReqListener();
-    } catch (e) { PORTAL_DATA = null; }
+      if (CLIENT_PORTAL_ACTIVE) {
+        CLIENT_NOTIF_STARTED = true;
+        startClientNoticeListener();
+        startClientSubReqListener();
+      }
+    } catch (e) { PORTAL_DATA = null; CLIENT_PORTAL_ACTIVE = false; }
+    startClientPortalListener();
     renderClientPortal();
   }
-  try { setupFCM(user, USER_ROLE); } catch (e) {}
-  if (USER_ROLE === 'client') { try { maybeAskNotifPrompt(); } catch (e) {} }
+  try { if (USER_ROLE !== 'client' || CLIENT_PORTAL_ACTIVE) setupFCM(user, USER_ROLE); } catch (e) {}
+  if (USER_ROLE === 'client' && CLIENT_PORTAL_ACTIVE) { try { maybeAskNotifPrompt(); } catch (e) {} }
 }
 
 renderLogin(false);
@@ -4931,6 +5073,8 @@ if (FB_READY && auth) {
       ACTIVE_SESSION_UID = null;
       CUR_USER = null;
       USER_ROLE = null;
+      CLIENT_PORTAL_ACTIVE = false;
+      CLIENT_NOTIF_STARTED = false;
       LOGIN_LOGGED = false;
       LOGIN_LOADING = false;
       renderLogin(false);
@@ -4938,6 +5082,23 @@ if (FB_READY && auth) {
     }
     handleUserSession(user);
   });
+
+/* Cuenta inhabilitada durante una sesión abierta (v15.2.2): al volver
+   a la pestaña se comprueba si la cuenta sigue habilitada. Si Firebase
+   responde auth/user-disabled se cierra la sesión con ese mensaje en
+   vez de un error genérico. Otros errores (p. ej. sin conexión) se
+   ignoran para no cerrar sesiones por un fallo de red. */
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState !== 'visible') return;
+  if (DEMO_MODE || !auth || !auth.currentUser) return;
+  auth.currentUser.reload().catch(function(e){
+    if (e && e.code === 'auth/user-disabled') {
+      doLogout();
+      LOGIN_ERR = 'Esta cuenta está inhabilitada. Contacta a tu administrador.';
+      renderLogin(true);
+    }
+  });
+});
 }
 
 if ('serviceWorker' in navigator) {
