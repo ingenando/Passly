@@ -278,6 +278,33 @@ p{margin:0;color:var(--mu);font-size:14px}
 .f-pill{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--mu);border-radius:9999px;padding:7px 14px;font:600 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
 .f-pill.on{background:var(--primary-container);border-color:var(--primary);color:var(--primary)}
 
+/* 15.2: Actividad de credenciales en escritorio: mapa, alertas, filtro por persona */
+.audit-map-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+.audit-map-card svg{width:100%;height:auto;display:block}
+.audit-map-legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--mu)}
+.audit-map-legend b{color:var(--tx)}
+.audit-alert{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:var(--warn-bg);border:1px solid var(--warn);color:var(--warn);border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:13px;font-weight:600}
+.audit-alert .mini{margin-left:auto}
+.audit-person{width:100%;margin-bottom:12px}
+/* 15.2: Asignación rápida: flechas de desplazamiento + buscador de clientes */
+.chip-nav-wrap{display:flex;align-items:center;gap:6px}
+.chip-nav{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--surface-c);color:var(--tx);font-size:16px;line-height:1;cursor:pointer;display:none;align-items:center;justify-content:center}
+.chip-nav.show{display:inline-flex}
+.chip-nav-wrap .cli-chip-strip{flex:1;min-width:0}
+.chip-search{width:100%;margin-bottom:8px}
+/* 15.2: listas a tarjetas en escritorio (móvil queda en una columna) */
+@media (min-width:1024px){
+  #auditListWrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #auditListWrap .row{margin-bottom:0}
+  #auditListWrap .empty{grid-column:1/-1}
+  #homeChargesWrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #homeChargesWrap .row{margin-bottom:0}
+  #homeChargesWrap .empty{grid-column:1/-1}
+  #cliListWrap{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #cliListWrap .row,#cliListWrap .card{margin-bottom:0}
+  #cliListWrap .empty{grid-column:1/-1}
+}
+
 .search-box{position:relative;margin-bottom:12px}
 .search-box svg.icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mu);font-size:18px;pointer-events:none}
 .search-box input{padding-left:40px;border-radius:9999px;padding-top:10px;padding-bottom:10px;font-size:14px}
@@ -672,7 +699,7 @@ var DEMO_MODE = false; /* Modo demo offline (v15): datos locales de prueba, sin 
 var LOGIN_MODAL = false, LOGIN_STEP = 1, LOGIN_EMAIL = '', LOGIN_ERR = '', LOGIN_LOADING = false, LOGIN_LOAD_TXT = '', LOGIN_VERIFIED = false;
 var PORTAL_DATA = null, PORTAL_TAB = 'home', CATALOG_DATA = [], CLIENT_REQS = [], CLIENT_NOTICES = [];
 var CLIENT_SUB_REQS = [], ADMIN_SUB_REQS = [], ADMIN_AUDIT_LOGS = [], CLIENT_PW_TIMERS = {};
-var AUDIT_FILTER = 'all', AUDIT_SEARCH = '', REQ_TAB = 'pending';
+var AUDIT_FILTER = 'all', AUDIT_SEARCH = '', AUDIT_PERSON = '', REQ_TAB = 'pending';
 var PENDING_SUB_REQUEST_ID = null, PENDING_SUB_PRORRATEO = null;
 var ADMIN_REQS = [], RECENT_ACTIVATIONS = [], unsubReqs = null, unsubNotices = null, unsubInvites = null;
 var unsubSubReqs = null, unsubClientSubReqs = null, unsubAudit = null;
@@ -793,7 +820,7 @@ if (FIREBASE_CONFIG.apiKey && window.firebase) {
    NOTIFICACIONES PUSH (FCM) - solo funciones, sin cambios visuales
    La clave VAPID es publica (no es una contrasena).
    ========================================================= */
-var PASSLY_VERSION = '14.0';
+var PASSLY_VERSION = '15.2';
 var FCM_VAPID_KEY = 'BPHmUs6CXRALhs-9hy0JikVOPfaA5MiLakuuUE8IKZDq6iz1Pq-gvUYF9OWLtw9GXjfhqtDWXXF8eNlhj8Oj7QY';
 var FCM_MESSAGING = null, FCM_TOKEN = null;
 function setupFCM(user, role){
@@ -1112,8 +1139,17 @@ function initials(name){
 function vib(ms){ if (navigator.vibrate) navigator.vibrate(ms || 35); }
 function toggleInp(id, btn){ var el = document.getElementById(id); if (!el) return; var show = el.type === 'password'; el.type = show ? 'text' : 'password'; btn.innerHTML = ic(show ? 'visibility_off' : 'visibility', 'font-size:20px'); }
 
+var __shownNotifs = {};
 function fireLocalNotif(title, body){
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  /* DEDUP 15.2: el mismo aviso puede llegar por dos rutas en primer plano
+     (onMessage de FCM y el listener de Firestore). Si el mismo titulo+cuerpo
+     ya se mostro hace menos de 10 s, no repetirlo. */
+  var __now = Date.now();
+  var __key = String(title || '').replace(/^passly:?\s*/i, '').trim().toLowerCase() + '||' + String(body || '').trim().toLowerCase();
+  for (var __k in __shownNotifs) { if (__now - __shownNotifs[__k] > 10000) delete __shownNotifs[__k]; }
+  if (__shownNotifs[__key]) return;
+  __shownNotifs[__key] = __now;
   var opts = { body: body || '', icon: 'icon-192.png', badge: 'icon-192.png', image: 'icon-192.png', vibrate: [200, 100, 200], actions: [{ action: 'open', title: 'Ver en Passly' }], data: { url: 'https://passly.cloud-nx.com/' } };
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(function(reg){ reg.showNotification(title, opts); }).catch(function(){});
@@ -3197,11 +3233,77 @@ function renderAuditLogRow(l){
   '</div>';
 }
 
+/* 15.2: mapa de actividad de credenciales (México simplificado, 200x120) */
+var AUDIT_CITY_XY = {
+  'Tijuana':[12,22],'Mexicali':[20,20],'La Paz':[24,66],'Los Cabos':[22,78],
+  'Hermosillo':[30,32],'Chihuahua':[48,22],'Ciudad Juárez':[52,14],
+  'Culiacán':[38,48],'Mazatlán':[44,56],'Durango':[62,34],
+  'Monterrey':[88,26],'Saltillo':[82,30],'Torreón':[72,32],
+  'Zacatecas':[74,44],'San Luis Potosí':[86,48],'Aguascalientes':[80,52],
+  'Guadalajara':[72,62],'León':[82,58],'Morelia':[86,64],'Querétaro':[92,56],
+  'Ciudad de México':[96,64],'CDMX':[96,64],'Toluca':[92,66],'Puebla':[102,64],
+  'Pachuca':[98,58],'Cuernavaca':[94,68],'Tlaxcala':[100,60],'Xalapa':[112,58],
+  'Veracruz':[116,60],'Tampico':[112,42],'Reynosa':[108,24],
+  'Acapulco':[88,78],'Oaxaca':[108,78],'Tuxtla Gutiérrez':[128,80],
+  'Villahermosa':[128,70],'Campeche':[152,60],'Mérida':[168,52],'Cancún':[178,40]
+};
+var AUDIT_ALERT_HOUR = 5, AUDIT_ALERT_DAY = 10;
+function auditCityCounts(){
+  var counts = {};
+  ADMIN_AUDIT_LOGS.forEach(function(l){ var c = (l.geo && l.geo.city) || 'Desconocida'; if (c !== 'Desconocida') counts[c] = (counts[c] || 0) + 1; });
+  return counts;
+}
+function auditMapHtml(){
+  var counts = auditCityCounts();
+  var cities = Object.keys(counts);
+  if (!cities.length) return '';
+  var dots = '', legend = '', other = 0;
+  cities.forEach(function(c){
+    var xy = AUDIT_CITY_XY[c];
+    if (!xy) { other += counts[c]; return; }
+    var r = 3 + Math.min(counts[c], 12) * 0.45;
+    dots += '<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="' + r.toFixed(1) + '" style="fill:var(--primary);stroke:var(--surface)" stroke-width="1"><title>' + esc(c) + ': ' + counts[c] + ' eventos</title></circle>';
+    legend += '<span><b>' + esc(c) + '</b> ' + counts[c] + '</span>';
+  });
+  if (other) legend += '<span><b>Otras ciudades</b> ' + other + '</span>';
+  return '<div class="audit-map-card">' +
+    '<div style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--primary);margin-bottom:8px">Dónde se inician sesión</div>' +
+    '<svg viewBox="0 0 200 120" role="img" aria-label="Mapa de México con inicios de sesión">' +
+      '<path d="M8,28 L22,78 L28,52 L34,46 L44,52 L52,60 L60,66 L72,74 L88,80 L104,84 L118,82 L128,76 L136,84 L142,78 L150,66 L158,52 L166,40 L176,34 L184,42 L178,54 L170,60 L160,66 L150,56 L142,44 L136,34 L128,26 L118,20 L108,14 L92,10 L74,8 L56,10 L40,12 L24,16 L12,20 Z" fill="rgba(37,99,235,.12)" style="stroke:var(--primary)" stroke-width="1.2" stroke-linejoin="round"/>' +
+      dots +
+    '</svg>' +
+    '<div class="audit-map-legend">' + legend + '</div>' +
+  '</div>';
+}
+function auditAlertHtml(){
+  var now = Date.now(), h = 3600000, d = 86400000, per = {};
+  ADMIN_AUDIT_LOGS.forEach(function(l){
+    var ts = getTsMs(l.timestamp) || l.timestampMs || 0;
+    if (!ts) return;
+    var name = l.clientName || 'Cliente';
+    per[name] = per[name] || { h: 0, d: 0 };
+    if (now - ts <= h) per[name].h++;
+    if (now - ts <= d) per[name].d++;
+  });
+  var worst = null;
+  Object.keys(per).forEach(function(name){
+    var p = per[name];
+    if (p.h >= AUDIT_ALERT_HOUR || p.d >= AUDIT_ALERT_DAY) {
+      if (!worst || (p.h + p.d) > (worst.p.h + worst.p.d)) worst = { name: name, p: p };
+    }
+  });
+  if (!worst) return '';
+  var msg = worst.name + ' vio/copió claves ' + worst.p.h + ' veces en la última hora y ' + worst.p.d + ' en las últimas 24 h.';
+  return '<div class="audit-alert">' + ic('warning', 'font-size:20px') + '<span>Actividad inusual: ' + esc(msg) + '</span><button class="mini" onclick="setAuditPerson(decodeURIComponent(\'' + encodeURIComponent(worst.name) + '\'))">Revisar</button></div>';
+}
+function setAuditPerson(name){ AUDIT_PERSON = name || ''; render(); }
+
 function auditView(){
   var q = (AUDIT_SEARCH || '').trim().toLowerCase();
   var filtered = ADMIN_AUDIT_LOGS.filter(function(l){
     if (AUDIT_FILTER === 'reveal' && l.action !== 'reveal') return false;
     if (AUDIT_FILTER === 'copy' && l.action !== 'copy') return false;
+    if (AUDIT_PERSON && (l.clientName || '') !== AUDIT_PERSON) return false;
     if (q) {
       var geo = l.geo || {};
       var hay = [l.clientName, l.platformName, l.groupName, geo.city, geo.region, geo.ip, geo.org].join(' ').toLowerCase();
@@ -3215,16 +3317,22 @@ function auditView(){
   var citySet = {};
   ADMIN_AUDIT_LOGS.forEach(function(l){ var c = l.geo && l.geo.city; if (c && c !== 'Desconocida') citySet[c] = 1; });
   var uniqueCities = Object.keys(citySet).length;
+  var personSet = {};
+  ADMIN_AUDIT_LOGS.forEach(function(l){ if (l.clientName) personSet[l.clientName] = 1; });
+  var persons = Object.keys(personSet).sort();
 
   return '<div class="page-head">' +
       '<div><h1>Actividad de credenciales</h1><p>Auditoría antifraude en tiempo real de consultas y copias de contraseñas</p></div>' +
       '<span class="live-pill">En vivo</span>' +
     '</div>' +
+    auditAlertHtml() +
+    auditMapHtml() +
     '<div class="strip">' +
       '<div><b>' + ADMIN_AUDIT_LOGS.length + '</b><small>Eventos recientes</small></div>' +
       '<div><b>' + reveals + ' / ' + copies + '</b><small>Ver / Copiar</small></div>' +
       '<div><b>' + uniqueCities + '</b><small>Ciudades</small></div>' +
     '</div>' +
+    '<select class="audit-person" onchange="AUDIT_PERSON=this.value;renderAuditListOnly()"><option value="">Todas las personas</option>' + persons.map(function(n){ return '<option value="' + esc(n) + '"' + (AUDIT_PERSON === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
     '<div class="search-box">'+ic('search')+'<input placeholder="Buscar por cliente, plataforma, ciudad o IP..." value="' + esc(AUDIT_SEARCH) + '" oninput="AUDIT_SEARCH=this.value;renderAuditListOnly()"></div>' +
     '<div class="filter-bar">' +
       '<button class="f-pill ' + (AUDIT_FILTER === 'all' ? 'on' : '') + '" onclick="AUDIT_FILTER=\'all\';render()">Todas (' + ADMIN_AUDIT_LOGS.length + ')</button>' +
@@ -3243,6 +3351,7 @@ function renderAuditListOnly(){
   var filtered = ADMIN_AUDIT_LOGS.filter(function(l){
     if (AUDIT_FILTER === 'reveal' && l.action !== 'reveal') return false;
     if (AUDIT_FILTER === 'copy' && l.action !== 'copy') return false;
+    if (AUDIT_PERSON && (l.clientName || '') !== AUDIT_PERSON) return false;
     if (q) {
       var geo = l.geo || {};
       var hay = [l.clientName, l.platformName, l.groupName, geo.city, geo.region, geo.ip, geo.org].join(' ').toLowerCase();
@@ -3605,7 +3714,7 @@ function home(){
   });
   filteredUs.sort(function(a,b){ if (b.deb.count !== a.deb.count) return b.deb.count - a.deb.count; return (a.deb.nextD || 0) - (b.deb.nextD || 0); });
   if (!filteredUs.length) return h + '<div class="empty"><p>No hay cobros que coincidan con "' + esc(HOME_SEARCH) + '".</p></div>';
-  return h + filteredUs.map(function(x){ return urow(x, true); }).join('');
+  return h + '<div id="homeChargesWrap">' + filteredUs.map(function(x){ return urow(x, true); }).join('') + '</div>';
 }
 
 function accts(){
@@ -3764,6 +3873,24 @@ function pickClientPill(btn, name, phone){
   if ($('#uf1')) $('#uf1').value = name || '';
   if ($('#uf9')) $('#uf9').value = phone || '';
 }
+/* 15.2: flechas de desplazamiento + buscador de la tira de clientes */
+function scrollChipStrip(dir){ var s = document.getElementById('cliChipStrip'); if (s) s.scrollBy({ left: dir * 160, behavior: 'smooth' }); }
+function filterClientPills(q){
+  q = (q || '').trim().toLowerCase();
+  var pills = document.querySelectorAll('#cliChipStrip .cli-pick-pill');
+  for (var i = 0; i < pills.length; i++) {
+    var t = (pills[i].textContent || '').toLowerCase();
+    pills[i].style.display = (!q || t.indexOf(q) !== -1) ? '' : 'none';
+  }
+}
+function updateChipNav(){
+  var s = document.getElementById('cliChipStrip');
+  if (!s) return;
+  var over = s.scrollWidth > s.clientWidth + 4;
+  var prev = document.getElementById('chipNavPrev'), next = document.getElementById('chipNavNext');
+  if (prev) prev.classList.toggle('show', over);
+  if (next) next.classList.toggle('show', over);
+}
 function setQuickAmt(val){ if ($('#uf2')) $('#uf2').value = val; }
 function setQuickDay(val){ if ($('#uf3')) $('#uf3').value = val; }
 
@@ -3786,7 +3913,9 @@ function showUserForm(cid, id){
             esc(g.name) +
           '</button>';
         }).join('');
-      existingHtml = '<div style="margin-top:12px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px">Asignación rápida a cliente existente:</div><div class="cli-chip-strip">' + chips + '</div></div>';
+      existingHtml = '<div style="margin-top:12px"><div style="font-size:12px;font-weight:700;color:var(--mu);margin-bottom:4px">Asignación rápida a cliente existente:</div>' +
+        '<input class="chip-search" placeholder="Buscar cliente..." oninput="filterClientPills(this.value)">' +
+        '<div class="chip-nav-wrap"><button type="button" class="chip-nav" id="chipNavPrev" onclick="scrollChipStrip(-1)">‹</button><div class="cli-chip-strip" id="cliChipStrip">' + chips + '</div><button type="button" class="chip-nav" id="chipNavNext" onclick="scrollChipStrip(1)">›</button></div></div>';
     }
   }
 
@@ -3851,6 +3980,7 @@ function showUserForm(cid, id){
     prorHtml +
     '<div class="acts"><button class="btn g" onclick="' + (u ? 'showUserSummary(\'' + cid + '\',\'' + id + '\')' : 'closeS()') + '">Cancelar</button><button class="btn" onclick="saveUser(\'' + cid + '\',\'' + id + '\')">'+ic('check')+' Guardar cliente</button></div>'
   );
+  setTimeout(updateChipNav, 60);
 }
 function saveUser(cid, id){
   var c = findAcc(cid), n = $('#uf1').value.trim() || 'Usuario', a = parseFloat($('#uf2').value) || 0, d = Math.min(31, Math.max(1, parseInt($('#uf3').value) || 1)), phone = $('#uf9').value.replace(/\D/g, ''), pfl = c.mode === 'fam' ? '' : $('#uf10').value.trim(), pin = c.mode === 'fam' ? '' : $('#uf11').value.trim(), startMonth = $('#ufStart').value || mk(today()), paused = $('#ufPaused').value === '1', isCurPaidBox = $('#ufCurPaid') ? $('#ufCurPaid').checked : false;
