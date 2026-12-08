@@ -690,6 +690,15 @@ svg.icon{width:1em;height:1em}
   .topbar:has(.demo-pill){flex-wrap:wrap;height:auto;row-gap:8px}
   .topbar:has(.demo-pill) .tb-right{flex-wrap:wrap;max-width:100%;gap:6px}
 }
+/* Acciones del panel de Ajustes */
+.settings-tools h2{margin:0 0 14px}
+.settings-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.settings-tile{min-height:112px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px;text-align:left;color:var(--tx);font:inherit;font-size:13px;font-weight:750;line-height:1.35;white-space:normal;border:1px solid var(--line);border-radius:16px;background:var(--surface-c);cursor:pointer}
+.settings-tile-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--primary-container);color:var(--primary)}
+.settings-tile:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+@media(hover:hover){.settings-tile:hover{border-color:var(--primary);background:var(--surface)}}
+.settings-session{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
+@media(max-width:640px){.settings-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -699,7 +708,7 @@ svg.icon{width:1em;height:1em}
   <button class="nav-btn" id="n2" onclick="go('reqs')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 19a2 2 0 0 0 4 0"/><path d="M18.5 3.5a4.2 4.2 0 0 1 0 5.5"/></svg><span class="txt">Solicitudes</span><span class="badge-dot" id="reqDot" style="display:none"></span></button>
   <button class="nav-btn" id="n3" onclick="go('accts')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5V12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V5.5"/><path d="M4 12v6.5c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V12"/></svg><span class="txt">Cuentas</span></button>
   <button class="nav-btn" id="n4" onclick="go('clients')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 20c.7-3 2.8-4.5 5.5-4.5s4.8 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.8 15.6c2.4.3 4 1.6 4.6 4"/></svg><span class="txt">Clientes</span></button>
-  <button class="nav-btn" id="n5" onclick="go('sets')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg><span class="txt">Ajustes</span></button>
+  <button class="nav-btn" id="n5" aria-label="Ajustes" onclick="go('sets')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></svg><span class="txt">Ajustes</span></button>
 </nav>
 <div id="sheet"></div>
 
@@ -5065,15 +5074,24 @@ function sets(){
       '<label>Public Key</label><input id="sEjsK" value="' + esc(s.ejsKey || '') + '" placeholder="Tu Public Key">' +
       '<button class="btn g" style="width:100%;margin-top:14px" onclick="saveEmailJsOnly()">'+ic('mail')+' Guardar configuración de correo</button>' +
     '</div>' +
-    '<div class="card">' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="askNotifPerm()">'+ic('notifications')+' ' + (notifSt === 'granted' ? 'Volver a activar notificaciones en este teléfono' : 'Activar notificaciones en este teléfono') + '</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openAbout()">'+ic('info')+' Acerca de Passly</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="go(\'audit\')">'+ic('shield')+' Actividad de credenciales</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openLoginHistory()">'+ic('devices')+' Dispositivos con login</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openVault()">'+ic('lock_open')+' Bóveda de contraseñas</button>' +
-      '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="backup()">'+ic('cloud_sync')+' Respaldo JSON</button>' +
-      '<button class="btn d" style="width:100%" onclick="doLogout()">'+ic('logout')+' Cerrar sesión</button>' +
-    '</div>';
+    '<section class="card settings-tools" aria-labelledby="settings-tools-title">' +
+      '<h2 id="settings-tools-title">Herramientas</h2>' +
+      '<div class="settings-tiles">' +
+        [
+          ['notifications', notifSt === 'granted' ? 'Volver a activar notificaciones' : 'Activar notificaciones', 'askNotifPerm()'],
+          ['info', 'Acerca de Passly', 'openAbout()'],
+          ['shield', 'Actividad de credenciales', "go('audit')"],
+          ['devices', 'Dispositivos con login', 'openLoginHistory()'],
+          ['lock_open', 'Bóveda de contraseñas', 'openVault()'],
+          ['cloud_sync', 'Respaldo JSON', 'backup()']
+        ].map(function(tool){
+          return '<button type="button" class="settings-tile" onclick="' + esc(tool[2]) + '">' +
+            '<span class="settings-tile-icon" aria-hidden="true">' + ic(tool[0]) + '</span>' +
+            '<span>' + tool[1] + '</span></button>';
+        }).join('') +
+      '</div>' +
+      '<div class="settings-session"><button type="button" class="btn d" onclick="doLogout()">'+ic('logout')+' Cerrar sesión</button></div>' +
+    '</section>';
 }
 function saveBillingOnly(){
   if (!S.settings) S.settings = {};
