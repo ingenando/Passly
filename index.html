@@ -664,6 +664,32 @@ svg.icon{width:1em;height:1em}
 }
 .audit-mini-item:last-child{border-bottom:0;padding-bottom:0}
 .pw-timer-hint{font-size:10px;font-weight:700;color:var(--primary);margin-left:4px}
+/* Resumen de pagos y bandeja de cobranza */
+.payment-summary{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:center;padding:clamp(20px,4vw,34px);margin:0 0 16px;border:1px solid var(--line);border-radius:22px;background:var(--hero-grad);box-shadow:var(--shadow-sm)}
+.payment-summary h2{margin:10px 0 4px;font-size:clamp(17px,3vw,21px)}
+.payment-summary .balance{font-size:clamp(36px,7vw,60px);font-weight:800;line-height:1.08;letter-spacing:-.055em;overflow-wrap:anywhere}
+.payment-summary .balance small{font-size:13px;letter-spacing:0;color:var(--mu)}
+.payment-summary p,.collection-inbox p{margin:6px 0 0;color:var(--mu)}
+.payment-details{padding:18px;border:1px solid var(--line);border-radius:17px;background:var(--surface)}
+.payment-details dt{color:var(--mu);font-size:13px}
+.payment-details dd{margin:4px 0 0;font-weight:700}
+.payment-details dl{margin:0 0 14px}
+.payment-details .btn{width:100%;min-height:44px}
+.collection-inbox{margin:0 0 16px;padding:clamp(16px,3vw,24px)}
+.collection-inbox h2{margin:0 0 4px}
+.collection-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.collection-columns section{min-width:0;padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--surface-c)}
+.collection-columns h3{margin:0 0 4px;font-size:15px}
+.collection-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.collection-item:last-child{border-bottom:0;padding-bottom:0}
+.collection-item div{min-width:0;overflow-wrap:anywhere}
+.collection-item small{display:block;color:var(--mu);margin-top:3px}
+.collection-item .mini{min-height:38px;flex-shrink:0}
+@media(max-width:620px){
+  .payment-summary,.collection-columns{grid-template-columns:1fr;gap:12px}
+  .topbar:has(.demo-pill){flex-wrap:wrap;height:auto;row-gap:8px}
+  .topbar:has(.demo-pill) .tb-right{flex-wrap:wrap;max-width:100%;gap:6px}
+}
 </style>
 </head>
 <body>
@@ -701,6 +727,7 @@ var PORTAL_DATA = null, PORTAL_TAB = 'home', CATALOG_DATA = [], CLIENT_REQS = []
 var CLIENT_SUB_REQS = [], ADMIN_SUB_REQS = [], ADMIN_AUDIT_LOGS = [], CLIENT_PW_TIMERS = {};
 var AUDIT_FILTER = 'all', AUDIT_SEARCH = '', AUDIT_PERSON = '', REQ_TAB = 'pending';
 var PENDING_SUB_REQUEST_ID = null, PENDING_SUB_PRORRATEO = null;
+var unsubClientReqs = null;
 var ADMIN_REQS = [], RECENT_ACTIVATIONS = [], unsubReqs = null, unsubNotices = null, unsubInvites = null;
 var unsubSubReqs = null, unsubClientSubReqs = null, unsubAudit = null, unsubClientPortal = null;
 var noticesInitialized = false, invitesInitialized = false, LOGIN_LOGGED = false;
@@ -1545,7 +1572,7 @@ function renderLogin(focusInp){
         '<div style="display:flex;gap:8px;align-items:center">' +
           '<button class="icon-circle" type="button" title="Cambiar tema" onclick="cycleQuickTheme()">'+ic('contrast', 'font-size:18px')+'</button>' +
           '<button class="mini lp-nav-login" type="button" onclick="openAuthModal(1)">Iniciar sesión</button>' +
-          '<button class="mini primary" type="button" onclick="openAuthModal(3)">Registrarme</button>' +
+          '<button class="mini primary" type="button" onclick="openAuthModal(3)">Activar con código</button>' +
         '</div>' +
       '</div>' +
 
@@ -1557,6 +1584,7 @@ function renderLogin(focusInp){
             '<button class="btn" type="button" onclick="openAuthModal(1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a1 1 0 011 1v16a1 1 0 01-1 1h-4"/><path d="M3 12h12"/><path d="M11 8l4 4-4 4"/></svg> Iniciar sesión</button>' +
             '<button class="btn g" type="button" onclick="openAuthModal(3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L19 4"/><path d="M15.5 7.5l2.5 2.5"/><path d="M18 5l2 2"/></svg> Activar con código</button>' +
           '</div>' +
+          '<button class="btn g lp-demo" type="button" style="margin-top:12px" onclick="enterDemoMode()">'+ic('play_circle')+' Probar demo</button>' +
           '<ul class="lp-proof">' +
             '<li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> Sin hojas de cálculo</li>' +
             '<li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg> Mercado Pago y SPEI</li>' +
@@ -1775,7 +1803,7 @@ function buildDemoSeed(){
       du('Luis Demo', 85, 15, 'Perfil 2', '5678')
     ]},
     { id: 'demo-acc-disney', name: 'Disney+', login: 'disney@demo.local', pw: 'DemoDisney123', cost: 179, payDay: 18, slots: 4, catalogPrice: 75, mode: 'cred', logo: '', users: [
-      du('Ana Demo', 75, 18, 'Perfil 1', ''),
+      du('Ana Demo', 75, 18, 'Perfil 1', '', curM, []),
       du('María Demo', 75, 18, 'Perfil 1', '', prevM, [])
     ]},
     { id: 'demo-acc-spotify', name: 'Spotify', login: 'spotify@demo.local', pw: 'DemoSpotify123', cost: 129, payDay: 20, slots: 6, catalogPrice: 45, mode: 'cred', logo: '', users: [
@@ -1794,7 +1822,7 @@ function buildDemoSeed(){
   return {
     state: state,
     requests: [
-      { id: 'demo-req-pay1', type: 'payment', status: 'pending', uid: 'demo-uid-maria', clientName: 'María Demo', amount: 75, method: 'Transferencia', reference: 'DEMO-001', createdAt: now - 3600e3 },
+      { id: 'demo-req-pay1', type: 'payment', status: 'pending', uid: 'demo-uid-maria', clientName: 'María Demo', amount: 150, method: 'Transferencia', reference: 'DEMO-001', createdAt: now - 3600e3 },
       { id: 'demo-req-svc1', type: 'service', status: 'pending', uid: 'demo-uid-carlos', clientName: 'Carlos Demo', serviceName: 'Disney+', price: 75, note: 'Quiere un perfil extra para su hermano', accountId: 'demo-acc-disney', createdAt: now - 7200e3 },
       { id: 'demo-req-tk1', type: 'ticket', status: 'pending', uid: 'demo-uid-ana', clientName: 'Ana Demo', category: 'Contraseña incorrecta', description: 'No puedo entrar a Netflix con la clave del portal.', createdAt: now - 5400e3 }
     ],
@@ -1876,6 +1904,7 @@ function demoToggleView(){
   if (USER_ROLE === 'client') enterDemoAdmin(); else enterDemoClient();
 }
 function enterDemoAdmin(){
+  if (unsubClientReqs) { unsubClientReqs(); unsubClientReqs = null; }
   USER_ROLE = 'admin';
   CUR_USER = demoUser('demo-admin', DEMO_EMAIL);
   ACTIVE_SESSION_UID = 'demo-admin';
@@ -1899,6 +1928,7 @@ async function enterDemoClient(){
     await loadClientReqs();
     await loadClientSubReqs();
     startClientNoticeListener();
+    startClientReqListener();
     startClientSubReqListener();
   } catch (e) { PORTAL_DATA = null; }
   renderClientPortal();
@@ -2059,6 +2089,7 @@ async function doActivate(){
 function doLogout(){
   /* Salir del demo: recarga y vuelve a la pantalla real (datos intactos). */
   if (DEMO_MODE) { location.reload(); return; }
+  if (unsubClientReqs) { unsubClientReqs(); unsubClientReqs = null; }
   if (unsubReqs) { unsubReqs(); unsubReqs = null; }
   if (unsubNotices) { unsubNotices(); unsubNotices = null; }
   if (unsubInvites) { unsubInvites(); unsubInvites = null; }
@@ -2131,6 +2162,17 @@ function startClientNoticeListener(){
     noticesInitialized = true;
     if (USER_ROLE === 'client') renderClientPortal();
   }, function(e){ console.error(e); });
+}
+
+function startClientReqListener(){
+  if (unsubClientReqs) unsubClientReqs();
+  if (!CUR_USER || !db) return;
+  var uid = CUR_USER.uid;
+  unsubClientReqs = db.collection('requests').where('uid', '==', uid).onSnapshot(function(snap){
+    if (USER_ROLE !== 'client' || !CUR_USER || CUR_USER.uid !== uid) return;
+    CLIENT_REQS = clientRequestsFromSnapshot(snap);
+    renderClientPortal();
+  }, function(e){ console.error('Client requests listener:', e); });
 }
 
 function startClientSubReqListener(){
@@ -2285,7 +2327,12 @@ function renderClientPortal(){
   }
 
   var activeRows = (d.rows || []).filter(function(r){ return !r.paused; });
-  var nextDueRow = activeRows.find(function(r){ return r.nextCycleText && r.nextCycleText !== 'Pausado'; }) || activeRows[0];
+  var nextDueRow = activeRows.filter(function(r){ return r.nextCycleText && r.nextCycleText !== 'Pausado'; })
+    .sort(function(a,b){
+      var dateA = parseFechaLocal(a.nextDueISO) || parseSpanishShortDate(a.nextCycleText);
+      var dateB = parseFechaLocal(b.nextDueISO) || parseSpanishShortDate(b.nextCycleText);
+      return (dateA ? +dateA : Infinity) - (dateB ? +dateB : Infinity) || 0;
+    })[0];
   var pendingPayReq = CLIENT_REQS.find(function(r){ return r.type === 'payment' && r.status === 'pending'; });
   var tagChip = d.tag === 'prueba' ? '<span class="chip info">Cuenta de prueba</span>' : (d.tag === 'vip' ? '<span class="chip ok">VIP</span>' : '');
 
@@ -2297,16 +2344,11 @@ function renderClientPortal(){
       '</div></div>';
   }).join('');
 
-  var alertBanner = '';
-  if (pendingPayReq) {
-    alertBanner = '<div class="banner-info">'+ic('schedule')+'<div><b>Pago en revisión (' + money(pendingPayReq.amount) + ')</b><br><span style="font-weight:400">Ref: ' + esc(pendingPayReq.reference || 'Sin ref') + ' • En cuanto el administrador lo verifique, tu saldo se actualizará.</span></div></div>';
-  } else if (d.pastDebt > 0) {
-    var owedSvcs = d.rows.filter(function(r){ return !r.isUpToDate; }).map(function(r){ return r.svc + ' (' + money(r.totalPay) + ')'; }).join(', ');
-    alertBanner = '<div class="banner-alert">'+ic('warning')+'<div><b>Tienes pagos atrasados: ' + money(d.totalPay) + '</b><br><span style="font-weight:400">Pendiente: ' + esc(owedSvcs) + '. Evita la suspensión de tus accesos.</span></div></div>';
-  } else if (d.totalPay > 0) {
-    var curSvcs = d.rows.filter(function(r){ return !r.isUpToDate; }).map(function(r){ return r.svc + ' (' + money(r.totalPay) + ')'; }).join(', ');
-    alertBanner = '<div class="banner-warn">'+ic('notifications_active')+'<div><b>Tienes pago pendiente este ciclo: ' + money(d.totalPay) + '</b><br><span style="font-weight:400">Servicios: ' + esc(curSvcs) + '</span></div></div>';
-  }
+  var hasBalance = +d.totalPay > 0;
+  var pastDue = +d.pastDebt > 0 || activeRows.some(function(r){ return !r.isUpToDate && r.shortStatus === 'Vencido'; });
+  var paymentStatus = pendingPayReq ? 'Pago en revisión' : (pastDue ? 'Pago vencido' : (hasBalance ? 'Pago pendiente' : 'Al corriente'));
+  var paymentTone = pendingPayReq ? 'info' : (pastDue ? 'bad' : (hasBalance ? 'warn' : 'ok'));
+  var paymentAction = pendingPayReq ? 'Ver reporte' : (hasBalance ? 'Ver opciones para pagar' : 'Ver pagos');
 
   var pendingSubAdds = CLIENT_SUB_REQS.filter(function(r){ return r.type === 'add' && r.status === 'pending'; }).length;
   var tabsHtml =
@@ -2327,37 +2369,27 @@ function renderClientPortal(){
        una vez por sesion, para no hostigar ni que Chrome lo marque spam. */
     var notifBannerHtml = '';
     try {
-      if (('Notification' in window) && Notification.permission !== 'granted') {
+      if (!DEMO_MODE && ('Notification' in window) && Notification.permission !== 'granted') {
         notifBannerHtml = '<div class="banner-info" style="margin-bottom:14px">'+ic('notifications_off')+'<div style="flex:1"><b>Activa las notificaciones</b><br><span style="font-weight:400">Por aquí te avisamos de pagos, cambios de contraseña y avisos de tu cuenta. Si no las activas, no te va a llegar nada.</span></div><button class="btn" style="white-space:nowrap" onclick="askNotifPerm()">Activar</button></div>';
       }
     } catch (e) {}
-    var prorSubTxt = (+d.prorationTotal > 0) ? (' • Prorrateo: ' + money(d.prorationTotal)) : '';
     bodyHtml +=
       '<section class="client-hero">' +
-        '<div class="client-kicker">Portal del cliente</div>' +
-        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-          '<h1 style="font-size:28px;margin:0">Hola, ' + esc(d.name) + ' 👋</h1>' + tagChip +
-        '</div>' +
-        '<p style="margin-top:6px;max-width:480px">Aquí puedes administrar tus servicios, consultar tus accesos, pagos y solicitudes de forma rápida y segura.</p>' +
+        '<h1 style="font-size:28px;margin:0">Hola, ' + esc(d.name) + '</h1>' + tagChip +
       '</section>' +
-      notifBannerHtml + noticesHtml + alertBanner +
-      '<div class="kpi-grid-3">' +
-        '<div class="kpi-card">' +
-          '<div class="kpi-top"><div class="kpi-ico blue">'+ic('layers')+'</div><span class="kpi-label">Servicios activos</span></div>' +
-          '<div class="kpi-val">' + activeRows.length + '</div>' +
-          '<div class="kpi-sub"><span class="status-dot ' + (d.totalPay === 0 ? 'ok' : 'warn') + '">' + (d.totalPay === 0 ? 'Todo al día' : 'Con saldo pendiente') + '</span></div>' +
+      '<section class="payment-summary" aria-labelledby="balance-title">' +
+        '<div><span class="chip ' + paymentTone + '">' + paymentStatus + '</span>' +
+          '<h2 id="balance-title">Saldo pendiente</h2>' +
+          '<div class="balance">' + money(d.totalPay) + ' <small>MXN</small></div>' +
+          (pendingPayReq ? '<p>Reportaste ' + money(pendingPayReq.amount) + (pendingPayReq.reference ? ' · Ref. ' + esc(pendingPayReq.reference) : '') + '</p>' :
+            (hasBalance ? '<p>Ciclo actual ' + money(d.curDue) + ' · Anterior ' + money(d.pastDebt) + (+d.prorationTotal > 0 ? ' · Prorrateo ' + money(d.prorationTotal) : '') + '</p>' : '')) +
         '</div>' +
-        '<div class="kpi-card">' +
-          '<div class="kpi-top"><div class="kpi-ico purple">'+ic('calendar_today')+'</div><span class="kpi-label">Total a pagar</span></div>' +
-          '<div class="kpi-val">' + (d.totalPay > 0 ? money(d.totalPay) : '$0') + ' <small style="font-size:13px;font-weight:700;color:var(--mu)">MXN</small></div>' +
-          '<div class="kpi-sub">Anterior: ' + money(d.pastDebt) + ' • Ciclo: ' + money(d.curDue) + prorSubTxt + '</div>' +
+        '<div class="payment-details">' +
+          '<dl><dt>Próximo corte</dt><dd>' + (nextDueRow ? esc(nextDueRow.nextCycleText + ' · ' + nextDueRow.svc) : 'Sin fecha publicada') + '</dd></dl>' +
+          '<button type="button" class="btn" onclick="showClientPayments(' + !!pendingPayReq + ')">'+ic('payments')+' ' + paymentAction + '</button>' +
         '</div>' +
-        '<div class="kpi-card">' +
-          '<div class="kpi-top"><div class="kpi-ico green">'+ic('autorenew')+'</div><span class="kpi-label">Próximo corte</span></div>' +
-          '<div class="kpi-val" style="font-size:21px">' + esc(nextDueRow ? nextDueRow.nextCycleText : 'Sin fecha') + '</div>' +
-          '<div class="kpi-sub">' + esc(nextDueRow ? nextDueRow.svc : 'Al corriente') + '</div>' +
-        '</div>' +
-      '</div>' +
+      '</section>' +
+      noticesHtml +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
         '<h2 style="margin:0">Mis suscripciones</h2>' +
         '<button class="mini primary" onclick="PORTAL_TAB=\'catalog\';renderClientPortal()">'+ic('add', 'font-size:15px')+' Agregar plataforma</button>' +
@@ -2436,7 +2468,7 @@ function renderClientPortal(){
             (d.adminWa ? '<a class="btn g" style="width:100%" target="_blank" rel="noopener" href="' + waLink(d.adminWa, 'Hola, soy ' + d.name + ', te escribo desde mi portal de Passly.') + '">'+ic('chat')+' WhatsApp de soporte</a>' : '') +
           '</div>' +
         '</div>' +
-      '</div>';
+      '</div>' + notifBannerHtml;
   } else if (PORTAL_TAB === 'payments') {
     bodyHtml += '<div class="card"><h2 style="margin:0 0 12px">Opciones para pagar</h2>';
     if (d.mpLink) bodyHtml += '<a class="btn mp" style="width:100%;margin-bottom:10px" target="_blank" rel="noopener" href="' + esc(d.mpLink) + '">'+ic('credit_card')+' Pagar con Mercado Pago</a>';
@@ -2447,15 +2479,15 @@ function renderClientPortal(){
         (d.clabe ? '<div class="tt"><span>CLABE / Cuenta</span><span style="display:flex;align-items:center;gap:8px"><b>' + esc(d.clabe) + '</b><button class="mini" onclick="copyTxt(\'' + esc(d.clabe) + '\')">Copiar</button></span></div>' : '') +
       '</div>';
     }
-    bodyHtml += '<button class="btn ok" style="width:100%" onclick="openReportPayment()">'+ic('check_circle')+' Ya pagué (Enviar referencia)</button>';
+    bodyHtml += '<button class="btn ok" style="width:100%" onclick="openReportPayment()">'+ic('check_circle')+' Reportar pago</button>';
     if (d.adminWa) bodyHtml += '<a class="btn w" style="width:100%;margin-top:10px" target="_blank" rel="noopener" href="' + waLink(d.adminWa, 'Hola, soy ' + d.name + ', te escribo desde mi portal de Passly.') + '">'+ic('chat')+' Contactar por WhatsApp</a>';
     bodyHtml += '</div>';
 
     var payReqs = CLIENT_REQS.filter(function(r){ return r.type === 'payment'; });
     if (payReqs.length) {
-      bodyHtml += '<h2>Historial de reportes</h2>' + payReqs.map(function(r){
+      bodyHtml += '<h2 id="payment-report-history" tabindex="-1">Historial de reportes</h2>' + payReqs.map(function(r){
         var st = r.status === 'approved' ? '<span class="chip ok">Verificado</span>' : (r.status === 'rejected' ? '<span class="chip bad">Rechazado</span>' : '<span class="chip warn">En revisión</span>');
-        return '<div class="row"><div class="grow"><b>Pago reportado: ' + money(r.amount) + '</b><small><span>' + esc(r.method || 'Transferencia') + '</span><span>Ref: ' + esc(r.reference || '-') + '</span></small></div>' + st + '</div>';
+        return '<div class="row"><div class="grow"><b>Pago reportado: ' + money(r.amount) + '</b><small><span>' + esc(r.method || 'Transferencia') + '</span><span>Ref: ' + esc(r.reference || '-') + '</span>' + (r.createdAt ? '<span>' + esc(fmtDT(r.createdAt)) + '</span>' : '') + '</small></div>' + st + '</div>';
       }).join('');
     }
   } else if (PORTAL_TAB === 'catalog') {
@@ -2587,22 +2619,39 @@ function copyClientPw(idx){
   logCredentialAudit(r, 'copy');
 }
 
+function showClientPayments(showReport){
+  PORTAL_TAB = 'payments';
+  renderClientPortal();
+  var history = showReport && $('#payment-report-history');
+  if (history) history.focus();
+  else window.scrollTo(0, 0);
+}
+
 function openReportPayment(){
   var d = PORTAL_DATA;
   openS('<h2>Reportar pago</h2><p>Avisa al administrador que ya realizaste tu pago para que lo verifique.</p>' +
-    '<label>Monto pagado</label><input id="rpAmt" type="number" inputmode="decimal" value="' + (d.totalPay || d.tot || '') + '">' +
+    '<label>Monto pagado</label><input id="rpAmt" type="number" inputmode="decimal" min="0.01" step="0.01" value="' + (d.totalPay || d.tot || '') + '">' +
     '<label>Método de pago</label><select id="rpMethod"><option value="Mercado Pago">Mercado Pago</option><option value="Transferencia SPEI">Transferencia SPEI</option><option value="Efectivo">Efectivo</option></select>' +
     '<label>Clave de rastreo / Referencia / Nombre</label><input id="rpRef" placeholder="Ej. Últimos 4 dígitos o folio MP">' +
-    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn ok" onclick="submitPaymentReport()">Enviar aviso</button></div>');
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn ok" id="sendPaymentReport" onclick="submitPaymentReport()">Enviar reporte</button></div>');
 }
 async function submitPaymentReport(){
-  var amt = parseFloat($('#rpAmt').value) || 0, method = $('#rpMethod').value, ref = ($('#rpRef').value || '').trim();
-  if (!amt) { toast('Escribe el monto pagado'); return; }
+  var button = $('#sendPaymentReport');
+  if (!button || button.disabled) return;
+  var amt = $('#rpAmt').valueAsNumber, method = $('#rpMethod').value, ref = ($('#rpRef').value || '').trim();
+  if (!Number.isFinite(amt) || amt <= 0 || !$('#rpAmt').checkValidity()) {
+    toast('Escribe un monto mayor a cero, con hasta dos decimales');
+    $('#rpAmt').focus();
+    return;
+  }
+  button.disabled = true;
   try {
     await db.collection('requests').add({ type: 'payment', status: 'pending', uid: CUR_USER.uid, clientName: PORTAL_DATA.name, amount: amt, method: method, reference: ref, createdAt: Date.now() });
     closeS(); toast('Aviso enviado. Tu pago está en revisión.');
-    await loadClientReqs(); renderClientPortal();
+    await loadClientReqs();
+    showClientPayments(true);
   } catch (e) { toast('Error al enviar reporte'); }
+  finally { button.disabled = false; }
 }
 
 function openRequestService(cid, name, price){
@@ -2731,11 +2780,16 @@ async function submitCancelSubscription(){
   }
 }
 
+function clientRequestsFromSnapshot(snap){
+  return snap.docs.map(function(doc){ return Object.assign({ id: doc.id }, doc.data()); })
+    .sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+}
+
 async function loadClientReqs(){
   if (!CUR_USER || !db) return;
   try {
     var snap = await withTimeout(db.collection('requests').where('uid', '==', CUR_USER.uid).get(), 4500);
-    CLIENT_REQS = snap.docs.map(function(doc){ return Object.assign({ id: doc.id }, doc.data()); }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
+    CLIENT_REQS = clientRequestsFromSnapshot(snap);
   } catch (e) { CLIENT_REQS = []; }
 }
 
@@ -2997,7 +3051,7 @@ function renderReqCards(){
         '</div>' +
         '<div class="acts" style="margin-top:14px">' +
           '<button class="btn d" onclick="resolveReq(\'' + r.id + '\',\'rejected\')">'+ic('close')+' Rechazar</button>' +
-          '<button class="btn ok" onclick="approvePaymentReq(\'' + r.id + '\')">'+ic('check')+' Verificar y aplicar</button>' +
+          '<button class="btn ok" data-report-id="' + esc(r.id) + '" onclick="openPaymentReview(this.dataset.reportId)">'+ic('check')+' Revisar pago</button>' +
         '</div>' +
       '</div>';
     } else {
@@ -3513,9 +3567,48 @@ async function openClientAuditModal(gi){
   }
 }
 
+function openPaymentReview(reqId){
+  var report = ADMIN_REQS.find(function(r){ return r.id === reqId && r.type === 'payment'; });
+  if (!report) { toast('Este reporte ya se atendió'); return; }
+  buildClientList();
+  var client = CL.find(function(g){ return S.portalMap && S.portalMap[g.key] === report.uid; });
+  var statement = client && cliData(client);
+  var balance = statement ? statement.totalPay : 0;
+  var canApply = balance > 0 && Math.round(balance * 100) === Math.round(+report.amount * 100);
+  var breakdown = statement ? statement.rows.filter(function(row){ return row.totalPay > 0; }).map(function(row){
+    return '<div class="tt"><span>' + esc(row.svc) + '</span><b>' + money(row.totalPay) + '</b></div>';
+  }).join('') : '';
+  openS('<h2>Revisar pago</h2><p>' + esc(client ? client.name : report.clientName) + '</p>' +
+    '<div class="tkc"><div class="tt"><span>Monto reportado</span><b>' + money(report.amount) + '</b></div>' +
+    '<div class="tt"><span>Referencia</span><b>' + esc(report.reference || 'Sin referencia') + '</b></div>' +
+    breakdown + '<div class="tt total"><span>Saldo actual</span><b>' + money(balance) + '</b></div></div>' +
+    '<p>' + (canApply ? 'Confirma cuando hayas conciliado el pago con tu cuenta.' :
+      (client ? 'El monto debe coincidir con el saldo pendiente para aplicar este reporte como pago total.' : 'El reporte no está vinculado a un portal de cliente.')) + '</p>' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button>' +
+    (canApply ? '<button class="btn ok" data-report-id="' + esc(report.id) + '" onclick="confirmPaymentReview(this)">Confirmar pago total</button>' : '') + '</div>');
+}
+
+async function confirmPaymentReview(button){
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    if (await approvePaymentReq(button.dataset.reportId)) closeS();
+  } catch (e) {
+    console.error(e);
+    toast('No se completó la verificación. Revisa el saldo y el estado del reporte.');
+  } finally { button.disabled = false; }
+}
+
 async function approvePaymentReq(reqId){
-  var r = ADMIN_REQS.find(function(x){ return x.id === reqId; }); if (!r) return;
-  var curM = mk(today()), key = (r.clientName || '').trim().toLowerCase();
+  var r = ADMIN_REQS.find(function(x){ return x.id === reqId && x.type === 'payment'; });
+  buildClientList();
+  var client = r && CL.find(function(g){ return S.portalMap && S.portalMap[g.key] === r.uid; });
+  var balance = client ? cliData(client).totalPay : 0;
+  if (balance <= 0 || Math.round(balance * 100) !== Math.round(+r.amount * 100)) {
+    toast('El reporte o el saldo cambió. Vuelve a revisar el pago.');
+    return false;
+  }
+  var curM = mk(today()), key = client.key;
   S.accounts.forEach(function(c){
     c.users.forEach(function(u){
       if (u.name.trim().toLowerCase() === key && !u.paused) {
@@ -3536,6 +3629,7 @@ async function approvePaymentReq(reqId){
   await sendNoticeToUid(r.uid, 'Pago verificado', 'Tu pago de ' + money(r.amount) + ' fue verificado con éxito. ¡Gracias!', S.clientEmails[key]);
   toast('Pago verificado y portal actualizado');
   render();
+  return true;
 }
 async function approveServiceReq(reqId){
   var r = ADMIN_REQS.find(function(x){ return x.id === reqId; }); if (!r) return;
@@ -3802,6 +3896,29 @@ function openQuickAddClient(){
   );
 }
 
+function collectionsInbox(users, date){
+  var reports = ADMIN_REQS.filter(function(r){ return r.type === 'payment'; });
+  var due = users.filter(function(x){
+    if (x.u.paused) return false;
+    return x.deb.debt > 0 || (!x.deb.isCurPaid && x.deb.nextD && Math.round((x.deb.nextD - date) / 864e5) <= 5);
+  }).sort(function(a,b){ return Number(b.deb.debt > 0) - Number(a.deb.debt > 0) || a.deb.nextD - b.deb.nextD; });
+  return '<section class="card collection-inbox" aria-labelledby="collections-title">' +
+    '<h2 id="collections-title">Cobranza de hoy</h2>' +
+    '<div class="collection-columns"><section><h3>Pagos por revisar (' + reports.length + ')</h3>' +
+    (reports.length ? reports.slice(0, 3).map(function(r){
+      return '<div class="collection-item"><div><b>' + esc(r.clientName) + '</b><small>' + money(r.amount) + ' · ' + esc(r.method || 'Pago reportado') + '</small></div>' +
+        '<button class="mini primary" data-report-id="' + esc(r.id) + '" onclick="openPaymentReview(this.dataset.reportId)" aria-label="Revisar pago de ' + esc(r.clientName) + '">Revisar</button></div>';
+    }).join('') : '<p>Estás al día con los reportes.</p>') +
+    (reports.length > 3 ? '<button class="mini" style="margin-top:10px" onclick="go(\'reqs\')">Ver solicitudes</button>' : '') +
+    '</section><section><h3>Cobros vencidos y próximos (' + due.length + ')</h3>' +
+    (due.length ? due.slice(0, 3).map(function(x){
+      return '<div class="collection-item"><div><b>' + esc(x.u.name) + '</b><small>' + esc(x.c.name) + ' · ' +
+        (x.deb.debt > 0 ? 'Vencido ' + money(x.deb.debt) : 'Corte ' + esc(fmt(x.deb.nextD)) + ' · ' + money(x.u.amount)) + '</small></div>' +
+        '<button class="mini" data-account-id="' + esc(x.c.id) + '" data-user-id="' + esc(x.u.id) + '" onclick="ticketCliFor(this.dataset.accountId,this.dataset.userId)">Estado de cuenta</button></div>';
+    }).join('') : '<p>Sin cortes pendientes en los próximos cinco días.</p>') +
+    (due.length > 3 ? '<button class="mini" style="margin-top:10px" onclick="go(\'clients\')">Ver clientes</button>' : '') + '</section></div></section>';
+}
+
 function home(){
   buildClientList();
   var us = allUsers(), totMonth = 0, gotMonth = 0, totalDebt = 0, upcomingCount = 0, t = today();
@@ -3841,7 +3958,7 @@ function home(){
         '<button class="btn g" onclick="openVault()">'+ic('lock_open')+' Bóveda</button>' +
       '</div>' +
     '</div>' +
-    actHtml + reqAlertHtml;
+    collectionsInbox(us, t) + actHtml + reqAlertHtml;
 
   if (!S.accounts.length) {
     return h + '<div class="empty"><p>Aún no tienes cuentas registradas.</p><button class="btn" onclick="editAcc(\'\')">Crear primera cuenta</button></div>';
@@ -5059,6 +5176,7 @@ async function handleUserSession(user){
       }
     } catch (e) { PORTAL_DATA = null; CLIENT_PORTAL_ACTIVE = false; }
     startClientPortalListener();
+    startClientReqListener();
     renderClientPortal();
   }
   try { if (USER_ROLE !== 'client' || CLIENT_PORTAL_ACTIVE) setupFCM(user, USER_ROLE); } catch (e) {}
@@ -5069,6 +5187,7 @@ renderLogin(false);
 
 if (FB_READY && auth) {
   auth.onAuthStateChanged(function(user){
+    if (DEMO_MODE) return;
     if (!user) {
       ACTIVE_SESSION_UID = null;
       CUR_USER = null;
