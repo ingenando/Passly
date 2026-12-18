@@ -371,6 +371,15 @@ body.client-mode .content-area{max-width:1040px;padding:24px 16px 32px}
 
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;position:relative;}
 .card-header{display:flex;align-items:center;gap:12px}
+.client-card-head{align-items:flex-start}
+.client-main{flex:1 1 auto;min-width:0}
+.client-name{display:block;font-size:16px;font-weight:800;line-height:1.3;color:var(--tx);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.client-contact{margin-top:10px;display:grid;gap:7px}
+.client-contact-row{display:flex;align-items:center;gap:9px;color:var(--mu);font-size:13px;line-height:1.35;min-width:0}
+.client-contact-ico{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--primary-vivid) 14%,transparent);color:var(--primary-vivid)}
+.client-contact-ico svg{width:16px;height:16px}
+.client-contact-row>span:last-child{min-width:0;overflow-wrap:anywhere}
+.client-chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
 .card-header .grow b{font-size:14px;font-weight:700}
 
 .logo-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-subtle)}
@@ -1088,6 +1097,74 @@ html[data-theme="oled"] .sidebar{background:#000}
     border-color:rgba(255,255,255,.14);
     box-shadow:0 16px 40px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.10)}
 }
+
+/* AJUSTE 18 DIC (2): azul vivo, Seguridad en el escudo, perfil página
+   completa y portal cliente con el mismo lenguaje visual que admin. */
+:root{--primary-vivid:#0066ff;--on-primary-vivid:#fff}
+.btn:not(.g):not(.d):not(.w):not(.mp):not(.ok),.mini.primary,.demo-pill,
+.nav-btn.on,.cp-nav-btn.on,.sb-item.on,.sets-sub-item.on,.subtab.on,
+.f-pill.on,.c-pill.on,.q-pill.on,.cli-pick-pill.on,.chip-filter.on,
+.avatar-circle,.cp-avatar-btn .avatar-circle{
+  background:var(--primary-vivid);color:var(--on-primary-vivid);font-weight:700;
+  box-shadow:0 8px 24px color-mix(in srgb,var(--primary-vivid) 42%,transparent)}
+.btn.d{background:#e11d48;border-color:#e11d48;color:#fff;font-weight:700;
+  box-shadow:0 8px 24px rgba(225,29,72,.35)}
+.btn.ok{background:#047857;border-color:#047857;color:#fff;font-weight:700;
+  box-shadow:0 8px 24px rgba(4,120,87,.32)}
+.chip.ok,.status-dot.ok,.chip-state.ok{background:color-mix(in srgb,var(--ok) 20%,transparent)}
+.chip.warn,.status-dot.warn,.chip-state.warn{background:color-mix(in srgb,var(--warn-line) 20%,transparent)}
+.chip.bad,.status-dot.bad,.chip-state.bad{background:color-mix(in srgb,var(--bad) 20%,transparent)}
+.icon-circle.on{border-color:var(--primary-vivid);color:var(--primary-vivid);
+  background:color-mix(in srgb,var(--primary-vivid) 16%,transparent)}
+/* Portal: negro real, bordes curvos y Cuenta Material 3 Expressive */
+body.client-mode{background:var(--bg)}
+.cp-detail{background:var(--bg)}
+html[data-theme="oled"] body.client-mode,html[data-theme="oled"] .cp-detail{background:#000}
+.cp-row .lg{border-radius:16px}
+.cp-action-ico{border-radius:16px}
+.cp-group-label{font-size:13px;font-weight:700;letter-spacing:.04em;margin:24px 6px 10px}
+.cp-group{border-bottom:0;display:flex;flex-direction:column;gap:12px}
+.cp-set-row{background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  min-height:78px;padding:14px 16px;gap:14px}
+.cp-set-row:active{transform:scale(.99)}
+.cp-set-row .sr-ico{width:48px;height:48px;border-radius:50%;flex:none;
+  display:grid;place-items:center;font-size:24px;color:var(--primary-vivid);
+  background:color-mix(in srgb,var(--primary-vivid) 22%,var(--surface-high))}
+.cp-set-row .sr-txt{flex:1;min-width:0}
+.cp-set-row .sr-txt b{display:block;font-size:16px;font-weight:700;color:var(--tx);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-set-row .sr-txt small{display:block;margin-top:2px;font-size:13px;color:var(--mu);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-set-row .sr-chev{color:var(--mu);flex:none;font-size:22px}
+.cp-profile-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  padding:18px;display:flex;align-items:center;gap:14px;margin:16px 0 4px}
+.cp-profile-card .avatar-circle{width:56px;height:56px;font-size:18px}
+.cp-profile-card b{display:block;font-size:18px}
+.cp-profile-card small{display:block;color:var(--mu);font-size:13px;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis}
+.cp-form-card{background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  padding:18px;margin-top:12px}
+.cp-logout{background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  min-height:58px;margin-top:28px;padding:0 18px;justify-content:center;font-size:15px}
+@media (min-width:900px){
+  .cp-topbar{position:sticky;top:0;z-index:41;
+    background:color-mix(in srgb,var(--bg) 78%,transparent);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+  .cp-nav{position:sticky;top:65px;z-index:40;height:64px;border-bottom:1px solid var(--line);
+    background:color-mix(in srgb,var(--bg) 72%,transparent);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+  .cp-nav-inner{height:64px;align-items:center}
+  .cp-nav-btn{min-height:48px;border-radius:9999px}
+  .cp-nav-btn.on{box-shadow:0 8px 24px color-mix(in srgb,var(--primary-vivid) 42%,transparent)}
+}
+/* Perfil admin como página y filas de Seguridad */
+.profile-hero{background:var(--surface);border:1px solid var(--line);border-radius:24px;
+  padding:28px 20px;text-align:center;margin-bottom:16px}
+.profile-hero .avatar-circle.lg-av{width:88px;height:88px;font-size:30px;margin:0 auto 12px}
+.profile-hero h1{margin:0}
+.profile-hero p{margin-top:4px}
+.profile-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.security-rows{display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
 <body>
@@ -1160,6 +1237,7 @@ var PUSH_API_URL = 'https://passly.cloud-nx.com/api/send-push';
    el cálculo fino para clientes debería hacerlo el Worker al registrar. */
 var REVOKE_API_URL = 'https://passly.cloud-nx.com/api/revoke-session';
 var LOGIN_LOGS = null, LOGIN_LOGS_LOADING = false, LOGIN_LOGS_ERR = '';
+var SECURITY_DETAIL = '', NOTICES_HIST = null, NOTICES_HIST_LOADING = false, NOTICES_HIST_ERR = '';
 var SESSION_ACK = (function(){ try { return JSON.parse(localStorage.getItem('passly_session_ack') || '{}') || {}; } catch (e) { return {}; } })();
 
 /* =========================================================
@@ -1182,6 +1260,37 @@ function hexToRgb(hex){
   return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 
+/* Azul vivo para botones/cápsulas: sube la saturación del acento elegido
+   y oscurece lo necesario para que el texto blanco conserve contraste. */
+function vividAccent(hex){
+  var rgb = hexToRgb(hex), r = rgb.r / 255, g = rgb.g / 255, b = rgb.b / 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, d = mx - mn;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  var gray = d < 0.08;
+  function hslHex(l){
+    var sat = gray ? 0 : 1, c = (1 - Math.abs(2 * l - 1)) * sat, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+    var rr = 0, gg = 0, bb = 0;
+    if (h < 60) { rr = c; gg = x; } else if (h < 120) { rr = x; gg = c; }
+    else if (h < 180) { gg = c; bb = x; } else if (h < 240) { gg = x; bb = c; }
+    else if (h < 300) { rr = x; bb = c; } else { rr = c; bb = x; }
+    function ch(v){ var n = Math.round((v + m) * 255).toString(16); return n.length < 2 ? '0' + n : n; }
+    return '#' + ch(rr) + ch(gg) + ch(bb);
+  }
+  function lumOf(v){
+    var q = hexToRgb(v);
+    function f(n){ n /= 255; return n <= 0.04045 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); }
+    return 0.2126 * f(q.r) + 0.7152 * f(q.g) + 0.0722 * f(q.b);
+  }
+  var l = 0.48, out = hslHex(l);
+  while (l > 0.28 && (1.05 / (lumOf(out) + 0.05)) < 4.5) { l -= 0.02; out = hslHex(l); }
+  return out;
+}
+
 function applyTheme(theme, accent){
   var t = theme || (S.settings && S.settings.theme) || localStorage.getItem('passly-theme-v7') || 'light';
   var a = accent || (S.settings && S.settings.accent) || localStorage.getItem('passly-accent-v7') || '#2563eb';
@@ -1196,13 +1305,13 @@ function applyTheme(theme, accent){
     oled: {
       bg:'#000000', sb:'#000000', sf:'#0a0a0a', sc:'#050505', sh:'#171717', sx:'#262626',
       ln:'#262626', ls:'#1a1a1a', tx:'#fafafa', mu:'#a3a3a3', cs:'dark',
-      ok:'#4ade80', okBg:'rgba(74,222,128,.16)', bad:'#f87171', badBg:'rgba(248,113,113,.16)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.16)', warnLn:'#f59e0b',
+      ok:'#22c55e', okBg:'rgba(34,197,94,.18)', bad:'#fb7185', badBg:'rgba(251,113,133,.18)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.18)', warnLn:'#f59e0b',
       shSm:'none', shMd:'0 16px 40px rgba(0,0,0,0.75)'
     },
     slate: {
       bg:'#0d1117', sb:'#0d1117', sf:'#161b22', sc:'#0d1117', sh:'#21262d', sx:'#30363d',
       ln:'#30363d', ls:'#21262d', tx:'#e6edf3', mu:'#8b949e', cs:'dark',
-      ok:'#4ade80', okBg:'rgba(74,222,128,.16)', bad:'#f87171', badBg:'rgba(248,113,113,.16)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.16)', warnLn:'#f59e0b',
+      ok:'#22c55e', okBg:'rgba(34,197,94,.18)', bad:'#fb7185', badBg:'rgba(251,113,133,.18)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.18)', warnLn:'#f59e0b',
       shSm:'none', shMd:'0 16px 40px rgba(0,0,0,0.55)'
     }
   };
@@ -1233,13 +1342,15 @@ function applyTheme(theme, accent){
      de Claude); en oscuro manda el azul claro Material #a8c7fa con texto
      oscuro encima. Un acento elegido por el usuario sobrescribe --primary. */
   var isDefaultAccent = (a === '#2563eb');
-  var primary = (isDefaultAccent && t !== 'light') ? '#a8c7fa' : a;
+  var primary = isDefaultAccent ? (t === 'light' ? '#0066ff' : '#2f7bff') : a;
   var rgb = hexToRgb(primary);
   var lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b);
   r.setProperty('--primary', primary);
   r.setProperty('--primary-container', (isDefaultAccent && t === 'light') ? '#dbeafe' : 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + (t === 'light' ? '0.11' : '0.14') + ')');
-  r.setProperty('--on-primary', (isDefaultAccent && t !== 'light') ? '#0d1117' : (lum > 165 ? '#000000' : '#ffffff'));
-  r.setProperty('--primary-ink', (t === 'light' && isDefaultAccent) ? '#1d4ed8' : primary);
+  r.setProperty('--on-primary', isDefaultAccent ? '#ffffff' : (lum > 165 ? '#000000' : '#ffffff'));
+  r.setProperty('--primary-ink', isDefaultAccent ? (t === 'light' ? '#0052cc' : '#5ea0ff') : primary);
+  r.setProperty('--primary-vivid', vividAccent(a));
+  r.setProperty('--on-primary-vivid', '#ffffff');
 
   var meta = document.getElementById('metaTheme');
   if (meta) meta.setAttribute('content', pal.bg);
@@ -1405,23 +1516,43 @@ function openTerms(){ window.open('legal/terminos-y-condiciones.html', '_blank')
    fecha y si ya lo leyo. Sirve para comprobar que un aviso se envio. */
 async function openNoticesHistory(){
   if (!db || USER_ROLE !== 'admin') return;
-  openS('<h2>'+ic('campaign')+' Historial de avisos enviados</h2><p>Cargando...</p>');
+  view = 'security'; SECURITY_DETAIL = 'avisos';
+  NOTICES_HIST_LOADING = true; NOTICES_HIST_ERR = '';
+  render(); window.scrollTo(0, 0);
   try {
     var snap = await db.collection('notices').orderBy('createdAt', 'desc').limit(50).get();
-    if (!snap.size) { openS('<h2>'+ic('campaign')+' Historial de avisos enviados</h2><p>Todavía no se ha enviado ningún aviso.</p><div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>'); return; }
     var uidToName = {};
     Object.keys(S.portalMap || {}).forEach(function(k){ uidToName[S.portalMap[k]] = k; });
-    var rows = snap.docs.map(function(doc){
+    NOTICES_HIST = snap.docs.map(function(doc){
       var n = doc.data() || {};
       var key = uidToName[n.uid] || '';
       var cli = CL.find(function(g){ return g.key === key; });
-      var name = cli ? cli.name : (key || 'Cliente');
-      var when = n.createdAt ? new Date(n.createdAt).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-      var chip = n.read ? '<span class="chip ok">Leído</span>' : '<span class="chip warn">Sin leer</span>';
-      return '<div class="row"><div class="grow"><b>' + esc(name) + '</b><small><span>' + esc(n.title || '') + '</span><span>' + esc(n.body || '') + '</span></small></div><div style="text-align:right"><div style="font-size:12px;color:var(--mu)">' + esc(when) + '</div>' + chip + '</div></div>';
-    }).join('');
-    openS('<h2>'+ic('campaign')+' Historial de avisos enviados</h2>' + rows + '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>');
-  } catch (e) { openS('<h2>'+ic('campaign')+' Historial de avisos enviados</h2><p>No se pudo cargar el historial. Revisa tu conexión.</p><div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>'); }
+      return { name: cli ? cli.name : (key || 'Cliente'), title: n.title || '', body: n.body || '', read: !!n.read, createdAt: n.createdAt || 0 };
+    });
+  } catch (e) {
+    NOTICES_HIST = [];
+    NOTICES_HIST_ERR = 'No se pudo cargar el historial. Revisa tu conexión.';
+  }
+  NOTICES_HIST_LOADING = false;
+  if (view === 'security') render();
+}
+function noticesHistoryHtml(){
+  var head = '<button type="button" class="sets-back" onclick="SECURITY_DETAIL=\'\';render();window.scrollTo(0,0)">‹ Seguridad</button>' +
+    '<div class="page-head"><div><h1>' + ic('campaign', 'color:var(--primary-vivid);vertical-align:-4px') + ' Historial de avisos enviados</h1>' +
+    '<p>Avisos enviados a tus clientes, del más reciente al más antiguo.</p></div></div>';
+  if (NOTICES_HIST_LOADING) return head + '<div class="card" style="text-align:center;padding:32px 20px"><div class="spinner lg-spin" style="margin:0 auto 14px"></div><p>Cargando avisos...</p></div>';
+  if (NOTICES_HIST_ERR) return head + emptyState('error', 'No se pudo cargar', NOTICES_HIST_ERR, '<button class="btn" onclick="openNoticesHistory()">' + ic('autorenew') + ' Reintentar</button>');
+  if (!NOTICES_HIST || !NOTICES_HIST.length) return head + emptyState('campaign', 'Sin avisos enviados', 'Todavía no se ha enviado ningún aviso.');
+  return head + '<div class="security-rows">' + NOTICES_HIST.map(function(n){
+    var when = n.createdAt ? new Date(n.createdAt).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    return '<div class="sess-card"><div class="sess-head">' +
+      '<span class="sess-ico" aria-hidden="true">' + ic('campaign') + '</span>' +
+      '<div class="sess-main"><b>' + esc(n.name) + '</b>' +
+      '<span class="sess-sub">' + esc(n.title) + (n.body ? ' · ' + esc(n.body) : '') + '</span>' +
+      '<span class="sess-ip">' + esc(when) + '</span></div>' +
+      '<span class="chip-state ' + (n.read ? 'ok' : 'warn') + '">' + (n.read ? 'Leído' : 'Sin leer') + '</span>' +
+    '</div></div>';
+  }).join('') + '</div>';
 }
 
 function sanitizeState(obj){
@@ -1904,10 +2035,10 @@ function adminAvatarHtml(extraCls){
   }
   return '<span class="' + cls + '">' + esc(initials(adminDisplayName())) + '</span>';
 }
-function openAdminProfileModal(){
+function openAdminProfileModal(){ closeS(); go('profile'); }
+function profileView(){
   buildClientList();
   var us = allUsers(), totMonth = 0, gotMonth = 0, totalDebt = 0, totalCost = 0, totalSlots = 0, usedSlots = 0;
-  /* Clientes de prueba: no cuentan en totales, ocupacion ni portales. */
   function isTestUser(u){ return !!(S.clientTags && S.clientTags[(u.name || '').trim().toLowerCase()] === 'prueba'); }
   S.accounts.forEach(function(c){
     totalCost += +c.cost || 0;
@@ -1926,41 +2057,63 @@ function openAdminProfileModal(){
   var name = adminDisplayName();
   var email = (CUR_USER && CUR_USER.email) || '';
   var hasPhoto = !!(S.settings && S.settings.adminAvatar);
-
-  openS(
-    '<div style="text-align:center;padding-top:4px">' +
-      '<div style="display:flex;justify-content:center;margin-bottom:10px">' + adminAvatarHtml('lg-av') + '</div>' +
-      '<h2 style="margin:0;font-size:18px">' + esc(name) + '</h2>' +
-      '<p style="margin-top:2px">' + esc(email) + ' • <span style="color:var(--primary);font-weight:700">Administrador</span></p>' +
-      '<div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap">' +
-        '<button type="button" class="mini primary" onclick="document.getElementById(\'admAvInp\').click()">'+ic('photo_camera', 'font-size:14px')+' ' + (hasPhoto ? 'Cambiar foto' : 'Subir foto') + '</button>' +
-        (hasPhoto ? '<button type="button" class="mini d" onclick="removeAdminAvatar()">Quitar foto</button>' : '') +
-        '<button type="button" class="mini" onclick="editAdminNameInline()">'+ic('edit', 'font-size:14px')+' Editar nombre</button>' +
+  return '<div class="page-head"><div><h1>Perfil</h1><p>Tu cuenta de administrador en Passly.</p></div></div>' +
+    '<section class="profile-hero">' + adminAvatarHtml('lg-av') +
+      '<h1>' + esc(name) + '</h1>' +
+      '<p>' + esc(email) + ' • <span style="color:var(--primary-vivid);font-weight:700">Administrador</span></p>' +
+      '<div class="profile-actions">' +
+        '<button type="button" class="btn" onclick="document.getElementById(\'admAvInp\').click()">' + ic('photo_camera') + ' ' + (hasPhoto ? 'Cambiar foto' : 'Subir foto') + '</button>' +
+        (hasPhoto ? '<button type="button" class="btn d" onclick="removeAdminAvatar()">' + ic('delete') + ' Quitar foto</button>' : '') +
+        '<button type="button" class="btn g" onclick="editAdminNameInline()">' + ic('edit') + ' Editar nombre</button>' +
         '<input id="admAvInp" type="file" accept="image/*" style="display:none" onchange="uploadAdminAvatar(this)">' +
       '</div>' +
-    '</div>' +
-    '<div id="admNameEditWrap" style="display:none;margin-top:12px">' +
-      '<div class="inp-eye"><input id="admNameInp" value="' + esc(name) + '" placeholder="Tu nombre"><button type="button" class="btn" style="padding:11px 16px" onclick="saveAdminName()">Guardar</button></div>' +
-    '</div>' +
-    '<div class="tkc" style="margin-top:16px">' +
+      '<div id="admNameEditWrap" style="display:none;margin-top:16px;text-align:left">' +
+        '<label>Tu nombre</label><div class="inp-eye"><input id="admNameInp" value="' + esc(name) + '" placeholder="Tu nombre"><button type="button" class="btn" onclick="saveAdminName()">Guardar</button></div>' +
+      '</div>' +
+    '</section>' +
+    '<div class="tkc">' +
       '<div class="tt"><span>Cobrado este mes</span><b style="color:var(--ok)">' + money(gotMonth) + ' / ' + money(totMonth) + '</b></div>' +
       '<div class="tt"><span>Balance neto actual</span><b style="color:' + (netProfit >= 0 ? 'var(--ok)' : 'var(--bad)') + '">' + money(netProfit) + '</b></div>' +
       '<div class="tt"><span>Ocupación de perfiles</span><b>' + usedSlots + '/' + totalSlots + ' (' + occPct + '%)</b></div>' +
       '<div class="tt"><span>Portales web activos</span><b>' + activePortals + ' de ' + realClientsCount() + ' clientes</b></div>' +
       '<div class="tt"><span>Adeudo acumulado</span><b style="color:' + (totalDebt > 0 ? 'var(--bad)' : 'var(--tx)') + '">' + money(totalDebt) + '</b></div>' +
     '</div>' +
-    '<div class="grid-2" style="margin-top:14px">' +
-      '<button class="btn g" onclick="closeS();go(\'audit\')">'+ic('shield')+' Actividad claves</button>' +
-      '<button class="btn g" onclick="openLoginHistory()">'+ic('devices')+' Dispositivos</button>' +
-    '</div>' +
-    '<button class="btn g" style="width:100%;margin-top:10px" onclick="closeS();openNoticesHistory()">'+ic('campaign')+' Historial de avisos enviados</button>' +
-    '<button class="btn g" style="width:100%;margin-top:10px" onclick="openVault()">'+ic('lock_open')+' Bóveda de contraseñas</button>' +
-    '<div class="acts" style="margin-top:10px">' +
-      '<button class="btn g" onclick="closeS()">Cerrar</button>' +
-      '<button class="btn d" onclick="closeS();doLogout()">'+ic('logout')+' Cerrar sesión</button>' +
-    '</div>'
-  );
+    '<button type="button" class="sets-logout" onclick="doLogout()">' + ic('logout') + ' Cerrar sesión</button>';
 }
+function securityView(){
+  if (SECURITY_DETAIL === 'sesiones') return sessionsHtml();
+  if (SECURITY_DETAIL === 'avisos') return noticesHistoryHtml();
+  if (!LOGIN_LOGS && !LOGIN_LOGS_LOADING) setTimeout(loadLoginLogs, 0);
+  var sessVal = LOGIN_LOGS ? sessionGroups().length + ' sesiones activas' : 'Quién ha entrado y desde dónde';
+  var alertCount = 0;
+  (function(){
+    var now = Date.now(), per = {};
+    ADMIN_AUDIT_LOGS.forEach(function(l){
+      var ts = getTsMs(l.timestamp) || l.timestampMs || 0;
+      if (!ts) return;
+      var nm = l.clientName || 'Cliente';
+      per[nm] = per[nm] || { h: 0, d: 0 };
+      if (now - ts <= 3600000) per[nm].h++;
+      if (now - ts <= 86400000) per[nm].d++;
+    });
+    Object.keys(per).forEach(function(nm){ if (per[nm].h >= AUDIT_ALERT_HOUR || per[nm].d >= AUDIT_ALERT_DAY) alertCount++; });
+  })();
+  function secRow(icon, label, sub, onclick){
+    return '<button type="button" class="settings-row" onclick="' + onclick + '">' +
+      '<span class="sr-ico">' + ic(icon) + '</span>' +
+      '<span class="sr-txt"><b>' + label + '</b><small class="sr-val">' + sub + '</small></span>' +
+      '<span class="sr-chev">' + ic('chevron_right') + '</span></button>';
+  }
+  return '<div class="page-head"><div><h1>' + ic('shield', 'color:var(--primary-vivid);vertical-align:-4px') + ' Seguridad</h1>' +
+    '<p>Actividad, dispositivos, avisos y bóveda en un solo lugar.</p></div></div>' +
+    '<div class="security-rows">' +
+      secRow('shield', 'Actividad de claves', alertCount > 0 ? alertCount + (alertCount === 1 ? ' alerta por revisar' : ' alertas por revisar') : 'Consultas y copias de credenciales', "go('audit')") +
+      secRow('devices', 'Dispositivos y sesiones', sessVal, 'openSessions()') +
+      secRow('campaign', 'Historial de avisos enviados', 'Avisos enviados a tus clientes', 'openNoticesHistory()') +
+      secRow('lock_open', 'Bóveda de contraseñas', S.vault ? 'Cifrada' : 'Bloqueada', 'openVault()') +
+    '</div>';
+}
+
 function editAdminNameInline(){
   var w = $('#admNameEditWrap');
   if (w) { w.style.display = w.style.display === 'none' ? 'block' : 'none'; var i = $('#admNameInp'); if (i) i.focus(); }
@@ -1970,7 +2123,7 @@ function saveAdminName(){
   if (!n) return;
   if (!S.settings) S.settings = {};
   S.settings.adminName = n;
-  save(); render(); openAdminProfileModal(); toast('Nombre actualizado');
+  save(); render(); toast('Nombre actualizado');
 }
 function uploadAdminAvatar(inp){
   var f = inp.files && inp.files[0]; if (!f) return;
@@ -1983,7 +2136,7 @@ function uploadAdminAvatar(inp){
       x.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 160, 160);
       if (!S.settings) S.settings = {};
       S.settings.adminAvatar = c.toDataURL('image/jpeg', 0.86);
-      save(); render(); openAdminProfileModal(); toast('Foto de perfil actualizada');
+      save(); render(); toast('Foto de perfil actualizada');
     };
     im.src = r.result;
   };
@@ -1991,7 +2144,7 @@ function uploadAdminAvatar(inp){
 }
 function removeAdminAvatar(){
   if (S.settings) delete S.settings.adminAvatar;
-  save(); render(); openAdminProfileModal(); toast('Foto eliminada');
+  save(); render(); toast('Foto eliminada');
 }
 
 /* =========================================================
@@ -2200,6 +2353,8 @@ function isValidEmailFormat(email){
    demo desaparece y los datos reales siguen intactos.
    ========================================================= */
 var DEMO_EMAIL = 'demo@passly.local';
+var DEMO_CLIENT_EMAIL = 'cliente@passly.local'; /* Usuario de prueba local del portal cliente: entra directo como cliente, sin Firebase. */
+var DEMO_TEST_UID = 'demo-uid-prueba';
 var DEMO_DB = null;
 var DEMO_CLIENT_UID = 'demo-uid-ana';
 
@@ -2332,16 +2487,23 @@ function buildDemoSeed(){
       du('María Demo', 75, 18, 'Perfil 1', '', prevM, [])
     ]},
     { id: 'demo-acc-spotify', name: 'Spotify', login: 'spotify@demo.local', pw: 'DemoSpotify123', cost: 129, payDay: 20, slots: 6, catalogPrice: 45, mode: 'cred', logo: '', users: [
-      du('Carlos Demo', 45, 20, '', '')
+      du('Carlos Demo', 45, 20, '', ''),
+      du('Cliente Prueba', 45, 20, 'Prueba', '2468', curM, [])
+    ]},
+    { id: 'demo-acc-youtube', name: 'YouTube Premium', login: 'youtube@demo.local', pw: 'DemoYouTube123', cost: 159, payDay: 10, slots: 5, catalogPrice: 60, mode: 'cred', logo: 'youtube', users: [
+      du('Cliente Prueba', 60, 10, 'Prueba', '1357', curM, [])
+    ]},
+    { id: 'demo-acc-max', name: 'Max', login: 'max@demo.local', pw: 'DemoMax123', cost: 149, payDay: 25, slots: 5, catalogPrice: 55, mode: 'cred', logo: 'hbo', users: [
+      du('Cliente Prueba', 55, 25, 'Prueba', '9753')
     ]}
   ];
   var state = {
     accounts: accounts,
-    settings: { adminName: 'Admin Demo', owner: 'Admin Demo', theme: 'light', accent: '#2563eb', mpLink: '', adminWa: '5215612345678' },
-    portalMap: { 'ana demo': 'demo-uid-ana', 'luis demo': 'demo-uid-luis', 'maría demo': 'demo-uid-maria', 'carlos demo': 'demo-uid-carlos' },
-    clientTags: { 'carlos demo': 'vip' },
-    clientEmails: { 'ana demo': 'ana@demo.local', 'luis demo': 'luis@demo.local', 'maría demo': 'maria@demo.local', 'carlos demo': 'carlos@demo.local' },
-    clientBilling: {},
+    settings: { adminName: 'Admin Demo', owner: 'Admin Demo (prueba)', bank: 'Banco Demo', clabe: '0000 0000 0000 0000', theme: 'light', accent: '#2563eb', mpLink: '', adminWa: '5215612345678' },
+    portalMap: { 'ana demo': 'demo-uid-ana', 'luis demo': 'demo-uid-luis', 'maría demo': 'demo-uid-maria', 'carlos demo': 'demo-uid-carlos', 'cliente prueba': 'demo-uid-prueba' },
+    clientTags: { 'carlos demo': 'vip', 'cliente prueba': 'prueba' },
+    clientEmails: { 'ana demo': 'ana@demo.local', 'luis demo': 'luis@demo.local', 'maría demo': 'maria@demo.local', 'carlos demo': 'carlos@demo.local', 'cliente prueba': 'cliente@passly.local' },
+    clientBilling: { 'luis demo': 'efectivo' },
     lastBackup: null
   };
   return {
@@ -2349,14 +2511,17 @@ function buildDemoSeed(){
     requests: [
       { id: 'demo-req-pay1', type: 'payment', status: 'pending', uid: 'demo-uid-maria', clientName: 'María Demo', amount: 150, method: 'Transferencia', reference: 'DEMO-001', createdAt: now - 3600e3 },
       { id: 'demo-req-svc1', type: 'service', status: 'pending', uid: 'demo-uid-carlos', clientName: 'Carlos Demo', serviceName: 'Disney+', price: 75, note: 'Quiere un perfil extra para su hermano', accountId: 'demo-acc-disney', createdAt: now - 7200e3 },
-      { id: 'demo-req-tk1', type: 'ticket', status: 'pending', uid: 'demo-uid-ana', clientName: 'Ana Demo', category: 'Contraseña incorrecta', description: 'No puedo entrar a Netflix con la clave del portal.', createdAt: now - 5400e3 }
+      { id: 'demo-req-tk1', type: 'ticket', status: 'pending', uid: 'demo-uid-ana', clientName: 'Ana Demo', category: 'Contraseña incorrecta', description: 'No puedo entrar a Netflix con la clave del portal.', createdAt: now - 5400e3 },
+      { id: 'demo-req-pay-prueba-ok', type: 'payment', status: 'approved', uid: 'demo-uid-prueba', clientName: 'Cliente Prueba', amount: 55, method: 'Transferencia', reference: 'PRUEBA-001', createdAt: now - 86400e3 },
+      { id: 'demo-req-pay-prueba-rev', type: 'payment', status: 'pending', uid: 'demo-uid-prueba', clientName: 'Cliente Prueba', amount: 60, method: 'Transferencia', reference: 'PRUEBA-002', createdAt: now - 1800e3 }
     ],
     subReqs: [
       { id: 'demo-sub-add1', type: 'add', status: 'pending', uid: 'demo-uid-luis', clientName: 'Luis Demo', platformId: 'demo-acc-spotify', platformName: 'Spotify', note: 'Alta de prueba', prorrateo: { diasRestantes: 18, fechaCorteTexto: '20 dic', fechaCorte: '2026-12-20', tarifaDiaria: 1.5, montoProrrateo: 27, mensualidadRegular: 45, totalSiguientePago: 72 }, createdAt: now - 3600e3, createdAtMs: now - 3600e3 },
       { id: 'demo-sub-can1', type: 'cancel', status: 'scheduled', uid: 'demo-uid-carlos', clientName: 'Carlos Demo', platformId: 'demo-acc-spotify', platformName: 'Spotify', profileName: 'Perfil 1', effectiveDate: '2026-12-20', effectiveDateText: '20 dic 2026', adminConfirmed: false, createdAt: now - 86400e3, createdAtMs: now - 86400e3 }
     ],
     notices: [
-      { id: 'demo-notice-1', uid: 'demo-uid-ana', title: 'Pago verificado — Netflix 4K', body: 'Tu pago de $85 fue verificado. ¡Gracias!', read: false, createdAt: now - 7200e3 }
+      { id: 'demo-notice-1', uid: 'demo-uid-ana', title: 'Pago verificado — Netflix 4K', body: 'Tu pago de $85 fue verificado. ¡Gracias!', read: false, createdAt: now - 7200e3 },
+      { id: 'demo-notice-prueba', uid: 'demo-uid-prueba', title: 'Bienvenido a tu portal de prueba', body: 'Este es un usuario local de prueba: ningún dato es real.', read: false, createdAt: now - 3600e3 }
     ],
     auditLogs: [
       { id: 'demo-audit-1', uid: 'demo-uid-ana', clientName: 'Ana Demo', platformName: 'Netflix 4K', groupName: 'Netflix 4K · Perfil 1', action: 'reveal', geo: { ip: '189.203.45.67', city: 'Toluca', region: 'Estado de México', org: 'Totalplay Telecomunicaciones' }, userAgent: '', device: 'Android • Chrome', timestampMs: now - 7200e3, timestamp: null },
@@ -2372,7 +2537,9 @@ function buildDemoSeed(){
     catalog: [
       { id: 'demo-acc-netflix', name: 'Netflix 4K', logo: '', price: 85, free: 2, mode: 'cred' },
       { id: 'demo-acc-disney', name: 'Disney+', logo: '', price: 75, free: 2, mode: 'cred' },
-      { id: 'demo-acc-spotify', name: 'Spotify', logo: '', price: 45, free: 5, mode: 'cred' }
+      { id: 'demo-acc-spotify', name: 'Spotify', logo: '', price: 45, free: 4, mode: 'cred' },
+      { id: 'demo-acc-youtube', name: 'YouTube Premium', logo: 'youtube', price: 60, free: 4, mode: 'cred' },
+      { id: 'demo-acc-max', name: 'Max', logo: 'hbo', price: 55, free: 4, mode: 'cred' }
     ]
   };
 }
@@ -2389,13 +2556,14 @@ function seedDemoCollections(seed){
   put('invites', seed.invites);
   put('logins', seed.logins);
   buildClientList();
-  var gAna = CL.find(function(x){ return x.key === 'ana demo'; });
-  if (gAna) {
-    var d = cliData(gAna);
+  ['ana demo', 'cliente prueba'].forEach(function(key){
+    var g = CL.find(function(x){ return x.key === key; });
+    if (!g) return;
+    var d = cliData(g);
     d.rows.forEach(function(row){ var c = findAcc(row.cid); if (c && c.pw) row.pw = c.pw; });
     d.incPw = true;
-    db.collection('portal').doc(DEMO_CLIENT_UID).set(Object.assign({}, d, { updatedAt: now }));
-  }
+    db.collection('portal').doc(S.portalMap[key]).set(Object.assign({}, d, { updatedAt: now }));
+  });
   db.collection('catalog').doc('public').set({ items: seed.catalog, mpLink: '', adminWa: '5215612345678', updatedAt: now });
 }
 
@@ -2403,7 +2571,7 @@ function demoUser(uid, email){
   return { uid: uid, email: email, getIdToken: function(){ return Promise.resolve(''); } };
 }
 
-async function enterDemoMode(){
+async function enterDemoMode(startAsClient){
   DEMO_MODE = true;
   DEMO_DB = makeDemoDb();
   db = DEMO_DB;
@@ -2420,6 +2588,11 @@ async function enterDemoMode(){
   USER_ROLE = 'admin';
   LOGIN_LOADING = false; LOGIN_MODAL = false; LOGIN_STEP = 1; LOGIN_ERR = '';
   try { startAdminInviteListener(); startAdminReqListener(); startAdminSubReqListener(); startAdminAuditListener(); } catch (e) { console.error(e); }
+  if (startAsClient) {
+    await enterDemoClient('cliente prueba');
+    toast('Usuario de prueba local: portal cliente, sin datos reales');
+    return;
+  }
   render();
   try { recordLogin(CUR_USER, 'admin', 'Admin Demo'); } catch (e) {}
   toast('Modo demo: datos de prueba, sin conexión');
@@ -2442,9 +2615,9 @@ function enterDemoAdmin(){
   ACTIVE_SESSION_UID = 'demo-admin';
   render();
 }
-async function enterDemoClient(){
+async function enterDemoClient(clientKey){
   buildClientList();
-  var g = CL.find(function(x){ return x.key === 'ana demo'; }) || CL[0];
+  var g = CL.find(function(x){ return x.key === (clientKey || 'ana demo'); }) || CL[0];
   if (!g) { toast('No hay clientes de prueba'); return; }
   var uid = (S.portalMap && S.portalMap[g.key]) || DEMO_CLIENT_UID;
   CUR_USER = demoUser(uid, (S.clientEmails && S.clientEmails[g.key]) || 'ana@demo.local');
@@ -2480,7 +2653,7 @@ async function loginNext(){
   LOGIN_EMAIL = e;
   LOGIN_ERR = '';
   /* Correo demo: pasa directo a la contraseña sin tocar Firebase. */
-  if (e === DEMO_EMAIL) {
+  if (e === DEMO_EMAIL || e === DEMO_CLIENT_EMAIL) {
     LOGIN_VERIFIED = false;
     LOGIN_STEP = 2;
     LOGIN_LOADING = false;
@@ -2532,7 +2705,7 @@ async function doLogin(){
     return;
   }
   /* Correo demo: entra al modo de pruebas offline, sin Firebase. */
-  if (LOGIN_EMAIL === DEMO_EMAIL) { LOGIN_LOADING = false; LOGIN_LOAD_TXT = ''; enterDemoMode(); return; }
+  if (LOGIN_EMAIL === DEMO_EMAIL || LOGIN_EMAIL === DEMO_CLIENT_EMAIL) { LOGIN_LOADING = false; LOGIN_LOAD_TXT = ''; enterDemoMode(LOGIN_EMAIL === DEMO_CLIENT_EMAIL); return; }
   LOGIN_ERR = '';
   LOGIN_LOADING = true;
   LOGIN_LOAD_TXT = 'Iniciando sesión...';
@@ -2773,17 +2946,12 @@ async function openClientNotifications(){
   } catch(e){console.error(e);openS('<h2>Notificaciones</h2><p>No se pudo cargar el historial. Revisa las reglas de Firestore.</p><button class="btn g" onclick="closeS()">Cerrar</button>');}
 }
 function openClientProfile(){
-  /* Antes esto cambiaba a la pestana de perfil y al cerrar el modal
-     el cliente quedaba en Configuracion. Ahora el modal se abre solo,
-     sin cambiar de pestana: al cerrarlo se queda donde estaba. */
-  var d=PORTAL_DATA || {};
-  openS('<div style="text-align:center"><span class="avatar-circle lg-av" style="margin:auto">' + esc(initials(d.name || (CUR_USER && CUR_USER.email) || 'C')) + '</span><h2>Mi perfil</h2><p>' + esc(d.name || 'Cliente') + '</p></div>' +
-    '<label>Mi WhatsApp</label><input id="cpPhone" type="tel" inputmode="numeric" value="' + esc(d.phone || '') + '">' +
-    '<button class="btn g" style="width:100%;margin-top:10px" onclick="saveClientPhone()">'+ic('save')+' Guardar WhatsApp</button>' +
-    '<label>Nueva contraseña (mínimo 6 caracteres)</label><div class="inp-eye"><input id="cpNewPw" type="password"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'cpNewPw\',this)">'+ic('visibility')+'</button></div>' +
-    '<button class="btn g" style="width:100%;margin-top:10px" onclick="changeClientPass()">'+ic('key')+' Cambiar contraseña</button>' +
-    '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button><button class="btn d" onclick="doLogout()">'+ic('logout')+' Cerrar sesión</button></div>');
+  /* Perfil del cliente como página completa (pestaña Cuenta), sin modal. */
+  PORTAL_TAB = 'profile';
+  renderClientPortal();
+  window.scrollTo(0, 0);
 }
+
 function openSupportTicket(){
   if(!CUR_USER || !db) return;
   openS('<h2>'+ic('support_agent')+' Soporte Passly</h2><p>Cuéntanos qué sucede para ayudarte.</p>' +
@@ -3027,6 +3195,10 @@ function renderClientPortal(){
     bodyHtml += '<h1 class="cp-page-title">Pagos</h1>' +
       '<p class="cp-state">' + (d.totalPay > 0 ? 'Saldo pendiente: ' + money(d.totalPay) + ' MXN' : 'Estás al corriente') + '</p>' +
       '<div class="cp-group-label">Opciones para pagar</div><div class="cp-group">';
+    if (d.billing === 'efectivo') {
+      bodyHtml += '<div class="cp-action-row"><span class="cp-action-ico">' + ic('payments', 'font-size:20px') + '</span>' +
+        '<div class="cp-row-main"><div class="cp-row-name">Efectivo</div><div class="cp-row-sub">Tu forma de pago es en efectivo; entrégalo como acordaste y reporta tu pago aquí.</div></div></div>';
+    }
     if (d.mpLink) {
       bodyHtml += '<div class="cp-action-row"><span class="cp-action-ico">' + ic('credit_card', 'font-size:20px') + '</span>' +
         '<div class="cp-row-main"><div class="cp-row-name">Mercado Pago</div><div class="cp-row-sub">Paga en línea con tarjeta o saldo</div></div>' +
@@ -3125,31 +3297,37 @@ function renderClientPortal(){
     var themeTxt = themeCur === 'light' ? 'Claro' : (themeCur === 'oled' ? 'Negro OLED' : 'Grafito');
     function setRow(icon, label, val, onclick){
       return '<button type="button" class="cp-set-row" onclick="' + onclick + '">' +
-        '<span class="sr-ico">' + ic(icon, 'font-size:20px') + '</span>' +
-        '<span class="sr-txt">' + label + '</span>' +
-        (val ? '<span class="sr-val">' + esc(val) + '</span>' : '') +
-        '<span class="sr-chev">' + ic('chevron_right', 'font-size:20px') + '</span></button>';
+        '<span class="sr-ico">' + ic(icon, 'font-size:24px') + '</span>' +
+        '<span class="sr-txt"><b>' + label + '</b>' + (val ? '<small>' + esc(val) + '</small>' : '') + '</span>' +
+        '<span class="sr-chev">' + ic('chevron_right', 'font-size:22px') + '</span></button>';
     }
     bodyHtml += '<h1 class="cp-page-title">Cuenta</h1>' +
+      '<div class="cp-profile-card"><span class="avatar-circle">' + esc(initials(d.name || 'C')) + '</span>' +
+        '<div style="flex:1;min-width:0"><b>' + esc(d.name || 'Cliente') + '</b><small>' + esc(CUR_USER.email || '') + '</small></div></div>' +
       '<div class="cp-group-label">Datos</div><div class="cp-group">' +
-        setRow('person', 'Nombre', d.name, 'openClientProfile()') +
-        setRow('chat', 'WhatsApp', d.phone || 'Sin registrar', 'openClientProfile()') +
-        setRow('mail', 'Correo de acceso', CUR_USER.email || '', 'openClientProfile()') +
+        setRow('person', 'Nombre', d.name, "document.getElementById('cpPhone').focus()") +
+        setRow('chat', 'WhatsApp', d.phone || 'Sin registrar', "document.getElementById('cpPhone').focus()") +
+        setRow('mail', 'Correo de acceso', CUR_USER.email || '', "document.getElementById('cpPhone').focus()") +
       '</div>' +
+      '<div class="cp-form-card"><label>Mi WhatsApp</label>' +
+        '<input id="cpPhone" type="tel" inputmode="numeric" value="' + esc(d.phone || '') + '">' +
+        '<button type="button" class="btn" style="width:100%;margin-top:12px" onclick="saveClientPhone()">' + ic('save') + ' Guardar WhatsApp</button></div>' +
       '<div class="cp-group-label">Apariencia</div><div class="cp-group">' +
         setRow('contrast', 'Tema', themeTxt, 'cycleQuickTheme()') +
       '</div>' +
       '<div class="cp-group-label">Avisos</div><div class="cp-group">' +
         setRow('notifications', 'Notificaciones', notifSt === 'granted' ? 'Activadas' : 'Desactivadas', 'askNotifPerm()') +
       '</div>' +
-      '<div class="cp-group-label">Seguridad</div><div class="cp-group">' +
-        setRow('key', 'Cambiar contraseña', '', 'openClientProfile()') +
-      '</div>' +
+      '<div class="cp-group-label">Seguridad</div>' +
+      '<div class="cp-form-card"><label>Nueva contraseña (mínimo 6 caracteres)</label>' +
+        '<div class="inp-eye"><input id="cpNewPw" type="password"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'cpNewPw\',this)">' + ic('visibility') + '</button></div>' +
+        '<button type="button" class="btn" style="width:100%;margin-top:12px" onclick="changeClientPass()">' + ic('key') + ' Cambiar contraseña</button></div>' +
       '<div class="cp-group-label">Ayuda</div><div class="cp-group">' +
-        setRow('support_agent', 'Soporte', '', 'openSupportTicket()') +
+        setRow('support_agent', 'Soporte', 'Cuéntanos qué sucede', 'openSupportTicket()') +
         (d.adminWa ? '<a class="cp-set-row" target="_blank" rel="noopener" href="' + waLink(d.adminWa, 'Hola, soy ' + d.name + ', te escribo desde mi portal de Passly.') + '">' +
-          '<span class="sr-ico">' + ic('chat', 'font-size:20px') + '</span><span class="sr-txt">WhatsApp de soporte</span>' +
-          '<span class="sr-chev">' + ic('chevron_right', 'font-size:20px') + '</span></a>' : '') +
+          '<span class="sr-ico">' + ic('chat', 'font-size:24px') + '</span>' +
+          '<span class="sr-txt"><b>WhatsApp de soporte</b><small>Escríbenos si algo no cuadra</small></span>' +
+          '<span class="sr-chev">' + ic('chevron_right', 'font-size:22px') + '</span></a>' : '') +
         setRow('info', 'Acerca de, Privacidad y Términos', 'v' + PASSLY_VERSION, 'openAbout()') +
       '</div>' +
       '<button type="button" class="cp-logout" onclick="doLogout()">' + ic('logout', 'font-size:20px') + ' Cerrar sesión</button>';
@@ -3455,19 +3633,18 @@ async function loadLoginLogs(force){
     if (!LOGIN_LOGS) LOGIN_LOGS = [];
   }
   LOGIN_LOGS_LOADING = false;
-  if (view === 'sets') render();
+  if (view === 'security') render();
 }
 function openSessions(){
-  SETS_SEC = 'seguridad';
-  SETS_DETAIL = 'sesiones';
-  if (view !== 'sets') view = 'sets';
+  SECURITY_DETAIL = 'sesiones';
+  view = 'security';
   render();
   window.scrollTo(0, 0);
   loadLoginLogs();
 }
-function closeSessions(){ SETS_DETAIL = ''; render(); window.scrollTo(0, 0); }
+function closeSessions(){ SECURITY_DETAIL = ''; view = 'security'; render(); window.scrollTo(0, 0); }
 /* Compatibilidad: botones viejos que llamaban al modal. */
-function openLoginHistory(){ closeS(); view = 'sets'; openSessions(); }
+function openLoginHistory(){ closeS(); openSessions(); }
 function renderLoginHistory(){ render(); }
 
 function maskIp(ip){
@@ -3602,7 +3779,7 @@ function sessCardHtml(l, opts){
     '</div>' + acts + '</div>';
 }
 function sessionsHtml(){
-  var head = '<button type="button" class="sets-back" onclick="closeSessions()">‹ Ajustes</button>' +
+  var head = '<button type="button" class="sets-back" onclick="closeSessions()">‹ Seguridad</button>' +
     '<div class="page-head"><div><h1>' + ic('devices', 'color:var(--primary);vertical-align:-4px') + ' Dispositivos y sesiones</h1>' +
     '<p>Quién ha entrado a tu cuenta, desde dónde y cuándo.</p></div></div>';
   if (!LOGIN_LOGS && LOGIN_LOGS_LOADING) {
@@ -4428,7 +4605,8 @@ function auditView(){
   var kpi = function(icon, num, cap, alertCls){
     return '<div class="kpi' + (alertCls ? ' alert' : '') + '"><div class="kpi-top"><span class="kpi-ico blue">' + ic(icon) + '</span><span class="kpi-label">' + cap + '</span></div><div class="kpi-num">' + num + '</div></div>';
   };
-  return '<div class="audit-wrap' + (AUDIT_DETAIL_OPEN ? ' detail-open' : '') + '">' +
+  return '<button type="button" class="sets-back" onclick="go(\'security\')">‹ Seguridad</button>' +
+    '<div class="audit-wrap' + (AUDIT_DETAIL_OPEN ? ' detail-open' : '') + '">' +
     '<div class="audit-detail-mobile" id="auditDetailMobile">' + auditDetailHtml(sel, alerts) + '</div>' +
     '<div class="audit-main-wrap">' +
     '<div class="audit-head"><h1>Actividad</h1><div class="audit-chips">' +
@@ -4879,8 +5057,6 @@ function home(){
       '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn" onclick="editAcc(\'\')">'+ic('add')+' Cuenta</button>' +
         '<button class="btn g" onclick="openQuickAddClient()">'+ic('person_add')+' Cliente</button>' +
-        '<button class="btn g" onclick="go(\'audit\')">'+ic('shield')+' Actividad</button>' +
-        '<button class="btn g" onclick="openVault()">'+ic('lock_open')+' Bóveda</button>' +
       '</div>' +
     '</div>' +
     collectionsInbox(us, t) + actHtml + reqAlertHtml;
@@ -4930,7 +5106,7 @@ function home(){
 
 function accts(){
   var h = '<div class="page-head"><div><h1>Cuentas</h1><p>Administra tus plataformas, lugares disponibles y accesos</p></div>' +
-    '<div style="display:flex;gap:8px"><button class="btn" onclick="editAcc(\'\')">'+ic('add')+' Nueva cuenta</button><button class="btn g" onclick="openVault()">'+ic('lock_open')+' Bóveda</button></div></div>';
+    '<div style="display:flex;gap:8px"><button class="btn" onclick="editAcc(\'\')">'+ic('add')+' Nueva cuenta</button></div></div>';
   if (!S.accounts.length) return h + emptyState('dataset', 'No tienes cuentas todavía', 'Crea una cuenta para agregar perfiles y cobros.', '<button class="btn" onclick="editAcc(\'\')">' + ic('add') + ' Crear cuenta</button>');
   return h + S.accounts.map(function(c){
     var t = 0; c.users.forEach(function(u){ if (!u.paused) t += +u.amount || 0; });
@@ -4972,7 +5148,7 @@ function render(){
     document.body.className = 'admin-mode';
     document.body.style.paddingBottom = '';
     var nav = $('#mainNav'); if (nav) nav.style.display = 'flex';
-    var views = { home: home, reqs: reqsView, accts: accts, clients: clients, audit: auditView, sets: sets };
+    var views = { home: home, reqs: reqsView, accts: accts, clients: clients, audit: auditView, sets: sets, profile: profileView, security: securityView };
     var viewHtml = (views[view] || home)();
     var reqCount = getTotalPendingReqsCount();
     var admName = adminDisplayName();
@@ -4986,12 +5162,11 @@ function render(){
             '<button class="sb-item ' + (view === 'reqs' ? 'on' : '') + '" onclick="go(\'reqs\')"><span class="sb-item-left">'+ic('notifications_active')+' Solicitudes</span>' + (reqCount ? '<span class="sb-pill-cnt">' + reqCount + '</span>' : '') + '</button>' +
             '<button class="sb-item ' + (view === 'accts' ? 'on' : '') + '" onclick="go(\'accts\')"><span class="sb-item-left">'+ic('dataset')+' Cuentas</span></button>' +
             '<button class="sb-item ' + (view === 'clients' ? 'on' : '') + '" onclick="go(\'clients\')"><span class="sb-item-left">'+ic('group')+' Clientes</span></button>' +
-            '<button class="sb-item ' + (view === 'audit' ? 'on' : '') + '" onclick="go(\'audit\')"><span class="sb-item-left">'+ic('shield')+' Actividad</span>' + (ADMIN_AUDIT_LOGS.length ? '<span class="sb-pill-cnt" style="background:var(--primary)">' + ADMIN_AUDIT_LOGS.length + '</span>' : '') + '</button>' +
+            '<button class="sb-item ' + ((view === 'security' || view === 'audit') ? 'on' : '') + '" onclick="go(\'security\')"><span class="sb-item-left">'+ic('shield')+' Seguridad</span>' + (ADMIN_AUDIT_LOGS.length ? '<span class="sb-pill-cnt">' + ADMIN_AUDIT_LOGS.length + '</span>' : '') + '</button>' +
             '<button class="sb-item ' + (view === 'sets' ? 'on' : '') + '" onclick="go(\'sets\')"><span class="sb-item-left">'+ic('settings')+' Ajustes</span></button>' +
           '</div>' +
         '</div>' +
         '<div class="sb-foot">' +
-          '<button class="sb-item" onclick="openVault()"><span class="sb-item-left">'+ic('lock_open')+' Bóveda de claves</span></button>' +
           '<button class="sb-item" style="color:var(--bad)" onclick="doLogout()"><span class="sb-item-left">'+ic('logout')+' Cerrar sesión</span></button>' +
         '</div>' +
       '</aside>';
@@ -5002,14 +5177,14 @@ function render(){
         '<div class="tb-search">'+ic('search')+'<input type="search" autocomplete="off" placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view!==\'clients\'){view=\'clients\';render();}else{renderClientsListOnly();}"></div>' +
         '<div class="tb-right">' + demoTopHtml() +
           '<button class="icon-circle" type="button" title="Cambiar tema" aria-label="Cambiar tema" onclick="cycleQuickTheme()">'+ic('contrast', 'font-size:18px')+'</button>' +
-          '<button class="icon-circle" type="button" title="Actividad de credenciales" onclick="go(\'audit\')" style="' + (view === 'audit' ? 'border-color:var(--primary);color:var(--primary);background:var(--primary-container)' : '') + '">'+ic('shield', 'font-size:18px')+'</button>' +
+          '<button class="icon-circle' + ((view === 'security' || view === 'audit') ? ' on' : '') + '" type="button" title="Seguridad" aria-label="Seguridad" onclick="go(\'security\')">'+ic('shield', 'font-size:18px')+'</button>' +
           '<button class="icon-circle" type="button" title="Solicitudes" onclick="go(\'reqs\')">' +
             ''+ic('notifications', 'font-size:18px')+'' +
             (reqCount ? '<span class="dot"></span>' : '') +
           '</button>' +
-          '<button class="user-pill" type="button" title="Mi perfil y resumen" onclick="openAdminProfileModal()">' +
+          '<button class="user-pill" type="button" title="Mi perfil" onclick="go(\'profile\')">' +
             adminAvatarHtml('') +
-            '<span class="user-pill-txt"><b>' + esc(admName) + '</b><small>Resumen</small></span>' +
+            '<span class="user-pill-txt"><b>' + esc(admName) + '</b><small>Perfil</small></span>' +
           '</button>' +
         '</div>' +
       '</header>';
@@ -5104,12 +5279,14 @@ function showUserSummary(cid, id){
   '<div style="display:flex;gap:8px;flex-direction:column"><button class="btn" style="justify-content:flex-start" onclick="ticket(\'' + cid + '\',\'' + id + '\')">'+ic('receipt_long')+' Estado de cuenta de este servicio</button><button class="btn g" style="justify-content:flex-start" onclick="ticketCliFor(\'' + cid + '\',\'' + id + '\')">'+ic('account_balance_wallet')+' Estado de cuenta consolidado</button><button class="btn g" style="justify-content:flex-start" onclick="welcomeCard(\'' + cid + '\',\'' + id + '\')">'+ic('celebration')+' Tarjeta de bienvenida</button></div>' +
   '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>');
 }
-function pickClientPill(btn, name, phone){
+function pickClientPill(btn, name, phone, email, billing){
   var pills = document.querySelectorAll('.cli-pick-pill');
   for (var i = 0; i < pills.length; i++) pills[i].classList.remove('on');
   if (btn) btn.classList.add('on');
   if ($('#uf1')) $('#uf1').value = name || '';
   if ($('#uf9')) $('#uf9').value = phone || '';
+  if ($('#ufEmail')) $('#ufEmail').value = email || '';
+  if ($('#ufBilling')) $('#ufBilling').value = billing || 'propia';
 }
 /* 15.2: flechas de desplazamiento + buscador de la tira de clientes */
 function scrollChipStrip(dir){ var s = document.getElementById('cliChipStrip'); if (s) s.scrollBy({ left: dir * 160, behavior: 'smooth' }); }
@@ -5136,6 +5313,7 @@ function setQuickDay(val){ if ($('#uf3')) $('#uf3').value = val; }
 function showUserForm(cid, id){
   var c = findAcc(cid), u = id ? c.users.filter(function(x){ return x.id === id; })[0] : null;
   var curM = mk(today()), start = (u && u.startMonth) || curM, paused = u ? !!u.paused : false;
+  var cliKey0 = u ? u.name.trim().toLowerCase() : '', curBilling0 = (cliKey0 && S.clientBilling && S.clientBilling[cliKey0]) || 'propia', curEmail0 = (cliKey0 && S.clientEmails && S.clientEmails[cliKey0]) || '';
   var used = c.users ? c.users.length : 0, slots = c.slots || 4, free = Math.max(0, slots - used);
   var splitPrice = c.cost ? Math.ceil((+c.cost || 0) / slots) : 0;
   var catPrice = +c.catalogPrice || 0;
@@ -5144,9 +5322,9 @@ function showUserForm(cid, id){
   if (!u) {
     buildClientList();
     if (CL.length) {
-      var chips = '<button type="button" class="cli-pick-pill on" onclick="pickClientPill(this,\'\',\'\')"><span class="avatar-circle" style="width:24px;height:24px;font-size:12px">+</span>Nuevo</button>' +
+      var chips = '<button type="button" class="cli-pick-pill on" onclick="pickClientPill(this,\'\',\'\',\'\',\'propia\')"><span class="avatar-circle" style="width:24px;height:24px;font-size:12px">+</span>Nuevo</button>' +
         CL.map(function(g){
-          return '<button type="button" class="cli-pick-pill" onclick="pickClientPill(this,decodeURIComponent(\'' + encodeURIComponent(g.name) + '\'),\'' + esc(g.phone || '') + '\')">' +
+          return '<button type="button" class="cli-pick-pill" onclick="pickClientPill(this,decodeURIComponent(\'' + encodeURIComponent(g.name) + '\'),\'' + esc(g.phone || '') + '\',decodeURIComponent(\'' + encodeURIComponent(g.email || '') + '\'),\'' + esc(g.billing || 'propia') + '\')">' +
             '<span class="avatar-circle" style="width:24px;height:24px;font-size:12px">' + esc(initials(g.name)) + '</span>' +
             esc(g.name) +
           '</button>';
@@ -5201,6 +5379,9 @@ function showUserForm(cid, id){
       '<div class="form-sec-title">'+ic('person', 'font-size:14px')+' Datos del cliente</div>' +
       '<label style="margin-top:8px">Nombre completo</label><input id="uf1" placeholder="Ej. Carlos Méndez" value="' + esc(u ? u.name : '') + '">' +
       '<label>WhatsApp (10 dígitos)</label><input id="uf9" type="tel" inputmode="numeric" placeholder="Ej. 7221234567" value="' + esc(u && u.phone || '') + '">' +
+      '<label>Correo del cliente (opcional)</label><input id="ufEmail" type="email" inputmode="email" autocomplete="email" placeholder="Ej. cliente@correo.com" value="' + esc(curEmail0) + '">' +
+      '<label>Forma de pago del cliente</label><select id="ufBilling"><option value="propia"' + (curBilling0 !== 'externa' && curBilling0 !== 'efectivo' ? ' selected' : '') + '>Transferencia</option><option value="efectivo"' + (curBilling0 === 'efectivo' ? ' selected' : '') + '>Efectivo</option><option value="externa"' + (curBilling0 === 'externa' ? ' selected' : '') + '>Somos Lank</option></select>' +
+      '<p style="font-size:12px;margin-top:6px">Se configura aquí, al crear o editar el cliente; no al activar su portal.</p>' +
     '</div>' +
     '<div class="form-sec" style="' + (c.mode === 'fam' ? 'display:none' : '') + '">' +
       '<div class="form-sec-title">'+ic('tv', 'font-size:14px')+' Perfil asignado</div>' +
@@ -5252,8 +5433,14 @@ function saveUser(cid, id){
     var newUser = Object.assign({ id: uid(), paidMonths: isCurPaidBox ? [startMonth] : [] }, data);
     c.users.push(newUser);
   }
+  var key = n.trim().toLowerCase();
+  if (!S.clientBilling) S.clientBilling = {};
+  S.clientBilling[key] = ($('#ufBilling') ? $('#ufBilling').value : 'propia');
+  if (!S.clientEmails) S.clientEmails = {};
+  var cliEmail = ($('#ufEmail') ? $('#ufEmail').value.trim() : '');
+  if (cliEmail) S.clientEmails[key] = cliEmail; else delete S.clientEmails[key];
   save(); render(); if (u) showUserSummary(cid, id); else closeS(); toast('Usuario guardado');
-  var key = n.toLowerCase(), targetUid = (S.portalMap || {})[key];
+  var targetUid = (S.portalMap || {})[key];
   if (subReqId) {
     var subReq = ADMIN_SUB_REQS.find(function(r){ return r.id === subReqId; });
     if (subReq) {
@@ -5385,10 +5572,10 @@ function ownBlock(tot){ var cost = 0; S.accounts.forEach(function(c){ cost += +c
 /* PORTAL, CÓDIGO DE ACTIVACIÓN DE 8 CARACTERES Y ETIQUETAS */
 function openPortalPublish(gi){
   var g = CL[gi]; if (!g) return;
-  var key = g.name.toLowerCase(), savedUid = (S.portalMap && S.portalMap[key]) || '', curTag = (S.clientTags && S.clientTags[key]) || '', curBilling = (S.clientBilling && S.clientBilling[key]) || 'propia';
+  var key = g.name.toLowerCase(), savedUid = (S.portalMap && S.portalMap[key]) || '', curTag = (S.clientTags && S.clientTags[key]) || '', curBilling = g.billing || (S.clientBilling && S.clientBilling[key]) || 'propia';
   openS('<h2>Portal Web — ' + esc(g.name) + '</h2>' +
     '<label>Etiqueta del cliente</label><select id="pTag"><option value=""' + (!curTag ? ' selected' : '') + '>Normal</option><option value="prueba"' + (curTag === 'prueba' ? ' selected' : '') + '>Cliente de prueba</option><option value="vip"' + (curTag === 'vip' ? ' selected' : '') + '>Cliente VIP</option></select>' +
-    '<label>Facturación</label><select id="pBilling"><option value="propia"' + (curBilling !== 'externa' ? ' selected' : '') + '>Propia (transferencia)</option><option value="externa"' + (curBilling === 'externa' ? ' selected' : '') + '>Somos Lank</option></select>' +
+    '<div class="tt" style="margin-top:12px"><span>Forma de pago</span><b>' + esc(billingLabel(curBilling)) + '</b></div><p style="font-size:12px;margin-top:4px">Se cambia al editar el cliente, no desde el portal.</p>' +
     '<label class="chk"><input type="checkbox" id="pIncPw" checked> Incluir correos y contraseñas de sus servicios</label>' +
     '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">' +
       (savedUid ? '<p style="color:var(--ok);margin-bottom:10px">✓ Portal ya vinculado (UID: ' + esc(savedUid.slice(0,8)) + '...)</p><div class="grid-2"><button class="btn" onclick="publishPortal(' + gi + ')">'+ic('cloud_upload')+' Actualizar portal</button><button class="btn g" onclick="openSendNotice(\'cli\',' + gi + ')">'+ic('campaign')+' Enviar aviso</button></div>'
@@ -5401,7 +5588,7 @@ function openPortalPublish(gi){
 async function generateInviteCode(gi){
   var g = CL[gi], key = g.name.toLowerCase(), tag = $('#pTag').value, incPw = $('#pIncPw').checked;
   if (!S.clientTags) S.clientTags = {}; S.clientTags[key] = tag;
-  if (!S.clientBilling) S.clientBilling = {}; S.clientBilling[key] = ($('#pBilling') ? $('#pBilling').value : 'propia'); save();
+  save();
   var d = cliData(g);
   if (incPw) {
     var needsKey = d.rows.some(function(r){ return r.mode !== 'fam' && r.hasPw; });
@@ -5421,7 +5608,6 @@ async function publishPortal(gi){
   var clientUid = ($('#pUid') && $('#pUid').value ? $('#pUid').value.trim() : '') || (S.portalMap[CL[gi].name.toLowerCase()] || '');
   var tag = $('#pTag').value, incPw = $('#pIncPw').checked, g = CL[gi], key = g.name.toLowerCase();
   if (!S.clientTags) S.clientTags = {}; S.clientTags[key] = tag;
-  if (!S.clientBilling) S.clientBilling = {}; S.clientBilling[key] = ($('#pBilling') ? $('#pBilling').value : 'propia');
   if (!clientUid) { save(); closeS(); render(); toast('Etiqueta guardada'); return; }
   var d = cliData(g);
   if (incPw) {
@@ -5438,13 +5624,14 @@ async function publishPortal(gi){
 
 /* CLIENTES PLEGABLES + MINI-LOGOS + BUSCADOR */
 var CL = [], CT = null, PH = '';
+function billingLabel(v){ return v === 'efectivo' ? 'Efectivo' : (v === 'externa' ? 'Somos Lank' : 'Transferencia'); }
 function realClientsCount(){ return (CL || []).filter(function(g){ return g.tag !== 'prueba'; }).length; }
 function buildClientList(){
   var m = {};
   S.accounts.forEach(function(c){
     (c.users || []).forEach(function(u){
       var k = u.name.trim().toLowerCase();
-      if (!m[k]) m[k] = { key: k, name: u.name.trim(), phone: '', it: [], tot: 0, debt: 0, pendingCur: 0, tag: (S.clientTags && S.clientTags[k]) || '', billing: (S.clientBilling && S.clientBilling[k]) || 'propia' };
+      if (!m[k]) m[k] = { key: k, name: u.name.trim(), phone: '', it: [], tot: 0, debt: 0, pendingCur: 0, tag: (S.clientTags && S.clientTags[k]) || '', billing: (S.clientBilling && S.clientBilling[k]) || 'propia', email: (S.clientEmails && S.clientEmails[k]) || '' };
       var g = m[k], b = getBillingInfo(u);
       g.phone = g.phone || u.phone || '';
       if (!u.paused) g.tot += +u.amount || 0;
@@ -5465,7 +5652,7 @@ function clients(){
   var realCount = CL.filter(function(g){ return g.tag !== 'prueba'; }).length;
   var h = '<div class="page-head"><div><h1>Clientes (' + realCount + ')</h1><p>Toca cualquier cliente para ver sus servicios, portal y actividad</p></div>' +
     '<button class="btn" onclick="openQuickAddClient()">'+ic('person_add')+' Nuevo cliente</button></div>' +
-    '<div class="search-box">'+ic('search')+'<input type="search" autocomplete="off" placeholder="Buscar por nombre o WhatsApp..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;renderClientsListOnly()"></div>' +
+    '<div class="search-box">'+ic('search')+'<input type="search" autocomplete="off" placeholder="Buscar por nombre, WhatsApp o correo..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;renderClientsListOnly()"></div>' +
     '<div class="filter-bar">' + filters.map(function(f){ return '<button class="f-pill ' + (CLI_FILTER === f[0] ? 'on' : '') + '" onclick="CLI_FILTER=\'' + f[0] + '\';render()">' + f[1] + '</button>'; }).join('') + '</div>' +
     '<div id="cliListWrap">' + renderClientsCards(q) + '</div>';
   return h;
@@ -5479,7 +5666,7 @@ function renderClientsListOnly(){
 function renderClientsCards(q){
   var filtered = CL.map(function(g, idx){ return { g: g, idx: idx }; }).filter(function(item){
     var g = item.g;
-    if (q && g.name.toLowerCase().indexOf(q) === -1 && (g.phone || '').indexOf(q) === -1) return false;
+    if (q && g.name.toLowerCase().indexOf(q) === -1 && (g.phone || '').indexOf(q) === -1 && (g.email || '').toLowerCase().indexOf(q) === -1) return false;
     if (CLI_FILTER === 'late') return g.debt > 0;
     if (CLI_FILTER === 'pending') return g.debt === 0 && g.pendingCur > 0;
     if (CLI_FILTER === 'ok') return g.debt === 0 && g.pendingCur === 0;
@@ -5493,9 +5680,8 @@ function renderClientsCards(q){
 
   return filtered.map(function(item){
     var g = item.g, gi = item.idx, exp = !!CLI_EXP[g.key];
-    var bChip = g.billing === 'externa' ? '<span class="chip warn">Pago: Somos Lank</span>' : '<span class="chip ok">Pago: Transferencia</span>';
+    var bChip = '<span class="chip ' + (g.billing === 'externa' ? 'warn' : (g.billing === 'efectivo' ? 'info' : 'ok')) + '">Pago: ' + esc(billingLabel(g.billing)) + '</span>';
     var stChip = g.debt > 0 ? '<span class="chip bad">Atrasado ' + money(g.debt + g.pendingCur) + '</span>' : (g.pendingCur > 0 ? '<span class="chip warn">Pendiente ' + money(g.pendingCur) + '</span>' : '<span class="chip ok">Al corriente</span>');
-    stChip += ' ' + bChip;
     var tChip = g.tag === 'prueba' ? '<span class="chip info">Prueba</span>' : (g.tag === 'vip' ? '<span class="chip ok">VIP</span>' : '');
     var hasPortal = !!(S.portalMap && S.portalMap[g.key]);
 
@@ -5533,11 +5719,18 @@ function renderClientsCards(q){
       '<button class="btn d" style="width:100%;margin-top:10px" onclick="askDelClient(' + gi + ')">'+ic('delete')+' Eliminar cliente por completo</button></div>';
     }
 
+    var contactRows =
+      '<div class="client-contact-row"><span class="client-contact-ico">' + ic('payments') + '</span><span>' + money(g.tot) + '/mes</span></div>' +
+      (g.phone ? '<div class="client-contact-row"><span class="client-contact-ico">' + ic('chat') + '</span><span>' + esc(g.phone) + '</span></div>' : '') +
+      (g.email ? '<div class="client-contact-row"><span class="client-contact-ico">' + ic('mail') + '</span><span>' + esc(g.email) + '</span></div>' : '');
     return '<div class="card">' +
-      '<div class="card-header">' +
-        '<div class="grow" role="button" tabindex="0" onclick="toggleCli(\'' + esc(g.key) + '\')"><b>' + esc(g.name) + '</b><small><span>' + money(g.tot) + '/mes</span>' + (g.phone ? '<span>' + esc(g.phone) + '</span>' : '') + tChip + '</small></div>' +
-        stChip +
-        '<button class="mini" style="width:44px;height:44px;padding:0" aria-label="Expandir o contraer cliente" onclick="toggleCli(\'' + esc(g.key) + '\')">' + ic(exp ? 'expand_less' : 'expand_more') + '</button>' +
+      '<div class="card-header client-card-head">' +
+        '<div class="client-main" role="button" tabindex="0" onclick="toggleCli(\'' + esc(g.key) + '\')">' +
+          '<b class="client-name">' + esc(g.name) + '</b>' +
+          '<div class="client-contact">' + contactRows + '</div>' +
+          '<div class="client-chip-row">' + stChip + bChip + tChip + '</div>' +
+        '</div>' +
+        '<button class="mini" style="width:44px;height:44px;padding:0;flex:0 0 44px" aria-label="Expandir o contraer cliente" onclick="toggleCli(\'' + esc(g.key) + '\')">' + ic(exp ? 'expand_less' : 'expand_more') + '</button>' +
       '</div>' + (exp ? body : miniLogos) + '</div>';
   }).join('');
 }
@@ -5589,6 +5782,8 @@ function cliData(g){
   return {
     name: g.name,
     phone: g.phone || '',
+    email: g.email || '',
+    billing: g.billing || 'propia',
     tag: (S.clientTags && S.clientTags[g.name.toLowerCase()]) || '',
     date: new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }),
     rows: rows,
@@ -5599,10 +5794,10 @@ function cliData(g){
     totalPay: totalPay,
     mainCutDateISO: cutDates[0] || '',
     incPw: false,
-    owner: s.owner || '',
-    bank: s.bank || '',
-    clabe: s.clabe || '',
-    mpLink: s.mpLink || '',
+    owner: g.billing === 'efectivo' ? '' : (s.owner || ''),
+    bank: g.billing === 'efectivo' ? '' : (s.bank || ''),
+    clabe: g.billing === 'efectivo' ? '' : (s.clabe || ''),
+    mpLink: g.billing === 'efectivo' ? '' : (s.mpLink || ''),
     adminWa: s.adminWa || ''
   };
 }
@@ -6017,8 +6212,8 @@ function sets(){
   }
   function group(label, rows){ return '<div class="settings-label">' + label + '</div><div class="settings-group">' + rows + '</div>'; }
 
-  var profileHtml = '<div class="sets-profile">' + adminAvatarHtml('') +
-    '<div><b>' + esc(adminDisplayName()) + '</b><small>Administrador</small></div></div>';
+  var profileHtml = '<button type="button" class="sets-profile" style="width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--tx)" onclick="go(\'profile\')">' + adminAvatarHtml('') +
+    '<div style="flex:1;min-width:0"><b>' + esc(adminDisplayName()) + '</b><small>Administrador</small></div>' + ic('chevron_right') + '</button>';
 
   var aparienciaHtml = '<div class="card sets-form">' +
     '<h2 style="margin:0 0 8px">Tema y color de marca</h2>' +
@@ -6039,11 +6234,6 @@ function sets(){
 
   if (!LOGIN_LOGS && !LOGIN_LOGS_LOADING) setTimeout(loadLoginLogs, 0);
   var sessVal = LOGIN_LOGS ? sessionGroups().length + ' activas' : '';
-  var seguridadHtml = group('Seguridad',
-    row('lock_open', 'Bóveda de contraseñas', vaultVal, 'openVault()') +
-    row('devices', 'Dispositivos y sesiones', sessVal, 'openSessions()') +
-    row('shield', 'Actividad de credenciales', alertCount > 0 ? alertCount + (alertCount === 1 ? ' alerta' : ' alertas') : '', "go('audit')", alertCount > 0 ? 'warn' : '')
-  );
   var avisosHtml = group('Avisos',
     row('notifications', 'Notificaciones', notifSt === 'granted' ? 'Activadas' : 'Desactivadas', 'askNotifPerm()') +
     row('mail', 'Correo automático', emailOk ? 'Conectado' : 'Sin configurar', "openSetsSec('correo')")
@@ -6053,7 +6243,7 @@ function sets(){
     row('info', 'Acerca de Passly', '', 'openAbout()')
   );
   var cuentaHtml = profileHtml + group('Cuenta',
-    row('account_circle', 'Perfil', esc(adminDisplayName()), 'openAdminProfileModal()') +
+    row('account_circle', 'Perfil', esc(adminDisplayName()), "go('profile')") +
     row('payments', 'Datos de cobro', hasSavedBilling() ? 'Guardados' : 'Pendiente', "openSetsSec('cobros')")
   );
 
@@ -6062,7 +6252,6 @@ function sets(){
     cobros: { t: 'Cobros', icon: 'payments', html: billingCardHtml },
     apariencia: { t: 'Apariencia', icon: 'contrast', html: aparienciaHtml },
     correo: { t: 'Correo', icon: 'mail', html: correoHtml + group('Avisos', row('notifications', 'Notificaciones', notifSt === 'granted' ? 'Activadas' : 'Desactivadas', 'askNotifPerm()')) },
-    seguridad: { t: 'Seguridad', icon: 'shield', html: seguridadHtml },
     avisos: { t: 'Avisos', icon: 'notifications', html: avisosHtml },
     datos: { t: 'Datos', icon: 'dataset', html: datosHtml }
   };
@@ -6072,7 +6261,7 @@ function sets(){
 
   if (isDesktop) {
     var subHtml = '<nav class="sets-sub" aria-label="Secciones de Ajustes">' +
-      ['cuenta','cobros','apariencia','correo','seguridad','datos'].map(function(k){
+      ['cuenta','cobros','apariencia','correo','datos'].map(function(k){
         return '<button type="button" class="sets-sub-item' + (SETS_SEC === k ? ' on' : '') + '" onclick="openSetsSec(\'' + k + '\')"><span class="sr-ico">' + ic(sections[k].icon) + '</span>' + sections[k].t + '</button>';
       }).join('') +
       '<div class="sets-sub-logout"><button type="button" onclick="doLogout()">' + ic('logout') + ' Cerrar sesión</button></div></nav>';
@@ -6089,13 +6278,12 @@ function sets(){
   return '<div class="page-head"><div><h1>Ajustes</h1></div></div>' +
     profileHtml +
     group('Cuenta',
-      row('account_circle', 'Perfil', esc(adminDisplayName()), 'openAdminProfileModal()') +
+      row('account_circle', 'Perfil', esc(adminDisplayName()), "go('profile')") +
       row('payments', 'Datos de cobro', hasSavedBilling() ? 'Guardados' : 'Pendiente', "openSetsSec('cobros')")
     ) +
     group('Apariencia',
       row('contrast', 'Tema y color de marca', themeVal, "openSetsSec('apariencia')")
     ) +
-    seguridadHtml +
     avisosHtml +
     datosHtml +
     '<button type="button" class="sets-logout" onclick="doLogout()">' + ic('logout') + ' Cerrar sesión</button>';
