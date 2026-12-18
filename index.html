@@ -1207,6 +1207,54 @@ var unsubSubReqs = null, unsubClientSubReqs = null, unsubAudit = null, unsubClie
 var noticesInitialized = false, invitesInitialized = false, LOGIN_LOGGED = false;
 var GEO_API_URL = 'https://passly.cloud-nx.com/api/geo';
 var PUSH_API_URL = 'https://passly.cloud-nx.com/api/send-push';
+var MAIL_API_URL = 'https://passly.cloud-nx.com/api/send-mail';
+/* Correos Passly (Resend vía Worker): nunca contraseñas, solo si hay
+   correo, sin bloquear el flujo y sin duplicados (dedupe local +
+   Idempotency-Key en Resend). En demo no se manda nada. */
+function mailFecha(ts){ try { return new Date(ts||Date.now()).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}); } catch(e){ return ''; } }
+function sendPasslyMail(tipo, to, variables, dedupeKey){
+  try {
+    if (DEMO_MODE || !CUR_USER || !to || !isValidEmailFormat(String(to).trim())) return;
+    var key = tipo + ':' + String(to).toLowerCase() + ':' + (dedupeKey || '');
+    var sent = {};
+    try { sent = JSON.parse(localStorage.getItem('passly_mail_sent') || '{}') || {}; } catch(e){}
+    if (dedupeKey && sent[key]) return;
+    CUR_USER.getIdToken().then(function(idToken){
+      return fetch(MAIL_API_URL, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
+        body: JSON.stringify({ tipo:tipo, to:String(to).trim(), variables:variables||{}, dedupeKey:key }) });
+    }).then(function(r){
+      /* Solo se marca enviado si el Worker aceptó: si falta la clave
+         de Resend (503) se reintenta en la siguiente apertura. */
+      if (r && r.ok && dedupeKey) { sent[key] = Date.now(); try { localStorage.setItem('passly_mail_sent', JSON.stringify(sent)); } catch(e){} }
+    }).catch(function(){});
+  } catch(e){}
+}
+function clientMailVars(name, svc, vence, monto, detalle){
+  return { CLIENTE:name||'Cliente', SERVICIO:svc||'', VENCE:vence||'', MONTO:monto||'', FECHA:mailFecha(), DETALLE:detalle||'' };
+}
+/* Recordatorios de pago: al abrir como admin se revisan clientes con
+   correo; próximo si vence en 3 días o menos y aún no vence, vencido
+   si ya pasó. Una vez por cliente+servicio+mes+tipo. */
+function checkPaymentMailReminders(){
+  try {
+    if (DEMO_MODE || USER_ROLE !== 'admin') return;
+    buildClientList();
+    CL.forEach(function(g){
+      var email = (S.clientEmails||{})[g.key]; if (!email) return;
+      (g.it||[]).forEach(function(x){
+        if (!x.u || x.u.paused) return;
+        var b = getBillingInfo(x.u); if (!b || !b.deb || !b.deb.nextD) return;
+        var diff = Math.round((b.deb.nextD - today())/864e5);
+        var mes = mk(b.deb.nextD);
+        if (b.totalPay > 0 && diff < 0) {
+          sendPasslyMail('pago_vencido', email, clientMailVars(g.name, x.c.name, fmt(b.deb.nextD), money(b.totalPay)), g.key+':'+x.c.id+':'+mes);
+        } else if (!b.deb.isCurPaid && diff >= 0 && diff <= 3) {
+          sendPasslyMail('pago_proximo', email, clientMailVars(g.name, x.c.name, fmt(b.deb.nextD), money(x.u.amount)), g.key+':'+x.c.id+':'+mes);
+        }
+      });
+    });
+  } catch(e){ console.error('checkPaymentMailReminders:', e); }
+}
 /* FASE 6 (sección 9): endpoint PREPARADO del Worker para cerrar sesiones.
    Todavía NO existe en el Worker: el botón ya manda la llamada autenticada
    con ID token (igual que PUSH_API_URL) y si falla avisa que falta activarlo.
@@ -1906,6 +1954,9 @@ async function recordLogin(user, role, displayName){
       newDevice: newDevice,
       at: Date.now()
     });
+    if (role === 'client' && (newCity || newDevice) && user.email) {
+      sendPasslyMail('nueva_sesion', user.email, clientMailVars(displayName||user.email, '', '', '', detectDevice() + (city ? ' · ' + city : '')), sessionId);
+    }
   } catch (e) { console.error('Login log error:', e); }
 }
 
@@ -2840,6 +2891,7 @@ async function doActivate(){
     await db.collection('invites').doc(code).update({ used: true, usedBy: newUid, usedEmail: email, usedAt: Date.now(), portalData: firebase.firestore.FieldValue.delete() });
     LOGIN_ERR = '';
     toast('¡Cuenta activada con éxito!');
+    sendPasslyMail('registro', email, clientMailVars((inv.portalData&&inv.portalData.name)||email, '', '', '', email), newUid);
     await handleUserSession(cred.user);
   } catch (e) {
     LOGIN_LOADING = false;
@@ -4269,6 +4321,7 @@ async function finalizeSubAddRequest(reqId, key, targetUid, appliedProration){
         ? (' Se sumó el prorrateo único de ' + money(appliedProration.amount) + ' (' + (appliedProration.days || p.diasRestantes || 0) + ' días) a tu próximo estado de cuenta.')
         : ' Ya puedes consultar tus accesos en tu portal.');
     await sendNoticeToUid(r.uid, 'Plataforma activada — ' + (r.platformName || ''), bodyMsg, S.clientEmails[key]);
+    sendPasslyMail('alta', S.clientEmails[key], clientMailVars(r.clientName, r.platformName, '', appliedProration&&appliedProration.amount>0?money(appliedProration.amount):''), reqId);
     toast('Alta aprobada, prorrateo aplicado y portal sincronizado');
     if (targetUid) showApprovalPortalMsg({ title: 'Alta aprobada — portal actualizado', clientName: r.clientName || '', platformName: r.platformName || '', key: key, uid: targetUid, platformId: r.platformId || '', withPw: pwPublished, extra: (appliedProration && appliedProration.amount > 0) ? money(appliedProration.amount) : '', extraLabel: 'Prorrateo aplicado' });
   } catch (e) {
@@ -4309,6 +4362,7 @@ async function confirmSubCancel(reqId){
     var targetUid = (S.portalMap && S.portalMap[key]) || r.uid;
     if (targetUid) await refreshClientPortalSafe(key, targetUid);
     await sendNoticeToUid(r.uid, 'Baja programada confirmada — ' + (r.platformName || ''), 'Se desactivó la renovación automática de ' + (r.platformName || '') + '. Conservarás acceso hasta el ' + (r.effectiveDateText || r.effectiveDate || 'fin de tu ciclo') + '.', S.clientEmails[key]);
+    sendPasslyMail('baja', S.clientEmails[key], clientMailVars(r.clientName, r.platformName, '', '', 'Baja programada al corte: ' + (r.effectiveDateText || r.effectiveDate || '')), reqId+':programada');
     toast('Renovación automática desactivada hasta el corte');
     render();
   } catch (e) { console.error(e); toast('Error al confirmar baja'); }
@@ -4334,6 +4388,7 @@ async function executeSubCancelNow(reqId){
     var targetUid = (S.portalMap && S.portalMap[key]) || r.uid;
     if (targetUid) await refreshClientPortalSafe(key, targetUid);
     await sendNoticeToUid(r.uid, 'Baja aplicada — ' + (r.platformName || ''), 'Tu servicio de ' + (r.platformName || '') + ' concluyó su ciclo y fue dado de baja sin afectar tus demás plataformas.', S.clientEmails[key]);
+    sendPasslyMail('baja', S.clientEmails[key], clientMailVars(r.clientName, r.platformName, '', '', 'Baja aplicada'), reqId+':aplicada');
     toast('Servicio pausado y baja completada');
     render();
   } catch (e) { console.error(e); toast('Error al aplicar baja'); }
@@ -4789,6 +4844,7 @@ async function approvePaymentReq(reqId){
   await db.collection('requests').doc(reqId).update({ status: 'approved', resolvedAt: Date.now() });
   await refreshClientPortalSafe(key, r.uid);
   await sendNoticeToUid(r.uid, 'Pago verificado', 'Tu pago de ' + money(r.amount) + ' fue verificado con éxito. ¡Gracias!', S.clientEmails[key]);
+  sendPasslyMail('pago_recibido', S.clientEmails[key], clientMailVars(client?client.name:'', '', '', money(r.amount), 'Pago verificado'), reqId);
   toast('Pago verificado y portal actualizado');
   render();
   return true;
@@ -4816,6 +4872,7 @@ async function finalizeServiceRequest(reqId, key, targetUid){
     var pwPublished = await publishPortalWithPw(key, targetUid || r.uid, r.accountId);
     await db.collection('requests').doc(reqId).update({status:'approved',resolvedAt:Date.now()});
     await sendNoticeToUid(r.uid, 'Servicio aprobado', 'Tu servicio ' + (r.serviceName || '') + ' fue aprobado y asignado. Ya puedes consultar tu portal.', null);
+    sendPasslyMail('nuevo_servicio', (S.clientEmails||{})[key], clientMailVars(r.clientName, r.serviceName, '', r.price?money(r.price):''), reqId);
     toast(targetUid ? 'Servicio aprobado y portal sincronizado' : 'Servicio aprobado. Publica el portal del cliente cuando lo active');
     if (targetUid || r.uid) showApprovalPortalMsg({ title: 'Servicio aprobado — portal actualizado', clientName: r.clientName || '', platformName: r.serviceName || '', key: key, uid: targetUid || r.uid, platformId: r.accountId || '', withPw: pwPublished });
   } catch(e){console.error(e);toast('Servicio guardado; falta confirmar solicitud en Firebase');}
@@ -5319,6 +5376,7 @@ function saveAcc(id){
           notified++;
           refreshClientPortalSafe(k, uUid, c.id, v.pw);
           sendNoticeToUid(uUid, 'Nueva contraseña — ' + c.name, 'Se actualizó la contraseña de ' + c.name + '. Ya puedes verla en tu pestaña de Inicio.', S.clientEmails[k]);
+          sendPasslyMail('cambio_clave', S.clientEmails[k], clientMailVars(u.name, c.name), c.id+':'+k+':'+new Date().toISOString().slice(0,10)+':'+Date.now());
         }
       });
       if (notified) toast('Aviso automático enviado a portales activos');
@@ -5519,6 +5577,11 @@ function saveUser(cid, id){
   }
   if (targetUid) refreshClientPortalSafe(key, targetUid).then(function(){ toast('Portal del cliente sincronizado'); }).catch(function(){ toast('Cliente guardado; revisa la sincronización del portal'); });
   else { findPortalUidByName(n).then(function(found){ if (found) { if (!S.portalMap) S.portalMap = {}; S.portalMap[key] = found; save(); refreshClientPortalSafe(key, found); } }).catch(function(){}); }
+  if (!id && !subReqId && !(PENDING_SERVICE_REQUEST_ID)) {
+    buildClientList();
+    var yaTenia = CL.some(function(g){ return g.key === key && (g.it||[]).length > 1; });
+    sendPasslyMail(yaTenia ? 'nuevo_servicio' : 'alta', cliEmail || (S.clientEmails||{})[key], clientMailVars(n, c.name, '', money(a)), key+':'+cid+':'+startMonth);
+  }
   var pending = ADMIN_REQS.find(function(r){ return r.type === 'service' && r.status === 'pending' && r.accountId === cid && (r.clientName || '').trim().toLowerCase() === key; });
   if (pending && PENDING_SERVICE_REQUEST_ID === pending.id) finalizeServiceRequest(pending.id, key, targetUid || pending.uid);
 }
@@ -6540,6 +6603,7 @@ async function handleUserSession(user){
       startAdminReqListener();
       startAdminSubReqListener();
       startAdminAuditListener();
+      checkPaymentMailReminders();
     } catch (e) { console.error(e); }
   } else {
     USER_ROLE = 'client';
