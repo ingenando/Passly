@@ -1232,6 +1232,29 @@ function sendPasslyMail(tipo, to, variables, dedupeKey){
 function clientMailVars(name, svc, vence, monto, detalle){
   return { CLIENTE:name||'Cliente', SERVICIO:svc||'', VENCE:vence||'', MONTO:monto||'', FECHA:mailFecha(), DETALLE:detalle||'' };
 }
+/* Aviso AL ADMIN cuando un cliente solicita algo (servicio, baja, pago
+   o soporte). Antes solo se guardaba el documento en Firestore y el admin
+   solo se enteraba si tenia la app abierta: por eso no llegaba aviso.
+   Ahora: push FCM a los dispositivos del admin (el Worker solo permite
+   a un cliente avisar al admin, nunca a otros clientes) + correo
+   'admin_solicitud' forzado a passly@cloud-nx.com en el Worker.
+   Nunca contraseñas; en demo no se manda nada. */
+var ADMIN_ALERT_EMAIL = 'passly@cloud-nx.com';
+function notifyAdminRequest(detalle, servicio, monto, dedupeKey){
+  try {
+    if (DEMO_MODE || !CUR_USER) return;
+    var clientName = (PORTAL_DATA && PORTAL_DATA.name) || CUR_USER.email || 'Cliente';
+    var title = 'Passly: nueva solicitud';
+    var body = clientName + ' · ' + detalle + (servicio ? ' · ' + servicio : '') + (monto ? ' · ' + monto : '');
+    CUR_USER.getIdToken().then(function(idToken){
+      return fetch(PUSH_API_URL, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
+        body: JSON.stringify({ uid: ADMIN_UID, title: title, body: body }) });
+    }).catch(function(){});
+    sendPasslyMail('admin_solicitud', ADMIN_ALERT_EMAIL,
+      clientMailVars(clientName, servicio || detalle, '', monto || '', detalle),
+      dedupeKey || (detalle + ':' + Date.now()));
+  } catch(e){}
+}
 /* Recordatorios de pago: al abrir como admin se revisan clientes con
    correo; próximo si vence en 3 días o menos y aún no vence, vencido
    si ya pasó. Una vez por cliente+servicio+mes+tipo. */
@@ -1954,9 +1977,12 @@ async function recordLogin(user, role, displayName){
       newDevice: newDevice,
       at: Date.now()
     });
+    /* PAUSADO 18-dic-2026 a pedido de Nando: el correo de nueva sesión/
+       login al cliente no se dispara por el momento (plantilla conservada
+       en Resend y el Worker también lo bloquea). Reactivar = descomentar.
     if (role === 'client' && (newCity || newDevice) && user.email) {
       sendPasslyMail('nueva_sesion', user.email, clientMailVars(displayName||user.email, '', '', '', detectDevice() + (city ? ' · ' + city : '')), sessionId);
-    }
+    } */
   } catch (e) { console.error('Login log error:', e); }
 }
 
@@ -3072,7 +3098,7 @@ function openSupportTicket(){
 async function submitSupportTicket(){
   var cat=$('#supportCat').value, desc=($('#supportDesc').value||'').trim();
   if(desc.length<8){toast('Describe el problema con al menos 8 caracteres');return;}
-  try{await db.collection('requests').add({type:'ticket',status:'pending',uid:CUR_USER.uid,clientName:(PORTAL_DATA && PORTAL_DATA.name)||'Cliente',category:cat,description:desc,createdAt:Date.now()});closeS();toast('Ticket enviado a soporte');await loadClientReqs();renderClientPortal();}
+  try{var _tref=await db.collection('requests').add({type:'ticket',status:'pending',uid:CUR_USER.uid,clientName:(PORTAL_DATA && PORTAL_DATA.name)||'Cliente',category:cat,description:desc,createdAt:Date.now()});notifyAdminRequest('Ticket de soporte',cat,'',_tref.id);closeS();toast('Ticket enviado a soporte');await loadClientReqs();renderClientPortal();}
   catch(e){console.error(e);toast('No se pudo enviar el ticket; revisa permisos de Firebase');}
 }
 async function resolveTicket(id){
@@ -3546,7 +3572,8 @@ async function submitPaymentReport(){
   }
   button.disabled = true;
   try {
-    await db.collection('requests').add({ type: 'payment', status: 'pending', uid: CUR_USER.uid, clientName: PORTAL_DATA.name, amount: amt, method: method, reference: ref, createdAt: Date.now() });
+    var _pref = await db.collection('requests').add({ type: 'payment', status: 'pending', uid: CUR_USER.uid, clientName: PORTAL_DATA.name, amount: amt, method: method, reference: ref, createdAt: Date.now() });
+    notifyAdminRequest('Pago reportado por revisar', method || 'Transferencia', money(amt), _pref.id);
     closeS(); toast('Aviso enviado. Tu pago está en revisión.');
     await loadClientReqs();
     showClientPayments(true);
@@ -3584,7 +3611,7 @@ async function submitServiceReq(){
   var note = ($('#rsNote') ? $('#rsNote').value : '').trim();
   var pr = ctx.prorrateo;
   try {
-    await db.collection('subscription_requests').add({
+    var _sref = await db.collection('subscription_requests').add({
       type: 'add',
       uid: CUR_USER.uid,
       clientName: (PORTAL_DATA && PORTAL_DATA.name) || CUR_USER.email || 'Cliente',
@@ -3604,6 +3631,7 @@ async function submitServiceReq(){
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdAtMs: Date.now()
     });
+    notifyAdminRequest('Solicitud de servicio', ctx.name, money(pr.totalSiguientePago) + ' en su próximo corte', _sref.id);
     closeS();
     toast('Solicitud con prorrateo enviada al administrador');
     await loadClientSubReqs();
@@ -3654,7 +3682,7 @@ async function submitCancelSubscription(){
   var reason = ($('#cnReason') ? $('#cnReason').value : '').trim();
   var subId = r.uid || ((r.cid || 'sub') + ':' + ctx.idx);
   try {
-    await db.collection('subscription_requests').add({
+    var _cref = await db.collection('subscription_requests').add({
       type: 'cancel',
       uid: CUR_USER.uid,
       clientName: (PORTAL_DATA && PORTAL_DATA.name) || CUR_USER.email || 'Cliente',
@@ -3669,6 +3697,7 @@ async function submitCancelSubscription(){
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdAtMs: Date.now()
     });
+    notifyAdminRequest('Solicitud de baja', ctx.row.svc, 'efectiva ' + ctx.effectiveDateText, _cref.id);
     closeS();
     toast('Baja programada al corte (' + ctx.effectiveDateText + ')');
     await loadClientSubReqs();
@@ -4048,9 +4077,21 @@ function updateReqBadgeDot(){
   if (dot) dot.style.display = getTotalPendingReqsCount() ? 'block' : 'none';
 }
 
+var adminReqsInitialized = false, adminSubReqsInitialized = false;
 function startAdminReqListener(){
   if (unsubReqs) unsubReqs();
+  adminReqsInitialized = false;
   unsubReqs = db.collection('requests').where('status', '==', 'pending').onSnapshot(function(snap){
+    if (adminReqsInitialized && USER_ROLE === 'admin') {
+      snap.docChanges().forEach(function(chg){
+        if (chg.type !== 'added') return;
+        var r = chg.doc.data() || {};
+        var what = r.type === 'payment' ? 'reportó un pago' : (r.type === 'ticket' ? 'abrió un ticket de soporte' : 'solicitó un servicio');
+        fireLocalNotif('Passly: nueva solicitud', (r.clientName || 'Un cliente') + ' ' + what + '.');
+        toast('Nueva solicitud de ' + (r.clientName || 'un cliente'));
+      });
+    }
+    adminReqsInitialized = true;
     ADMIN_REQS = snap.docs.map(function(doc){ return Object.assign({ id: doc.id }, doc.data()); }).sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); });
     updateReqBadgeDot();
     if (USER_ROLE === 'admin') render();
@@ -4060,7 +4101,18 @@ function startAdminReqListener(){
 function startAdminSubReqListener(){
   if (unsubSubReqs) unsubSubReqs();
   if (!db) return;
+  adminSubReqsInitialized = false;
   unsubSubReqs = db.collection('subscription_requests').onSnapshot(function(snap){
+    if (adminSubReqsInitialized && USER_ROLE === 'admin') {
+      snap.docChanges().forEach(function(chg){
+        if (chg.type !== 'added') return;
+        var r = chg.doc.data() || {};
+        if (!((r.type === 'add' && r.status === 'pending') || (r.type === 'cancel' && r.status === 'scheduled'))) return;
+        fireLocalNotif('Passly: nueva solicitud', (r.clientName || 'Un cliente') + (r.type === 'cancel' ? ' solicitó baja de ' : ' solicitó ') + (r.platformName || 'una plataforma') + '.');
+        toast('Nueva solicitud de ' + (r.clientName || 'un cliente'));
+      });
+    }
+    adminSubReqsInitialized = true;
     ADMIN_SUB_REQS = snap.docs.map(function(doc){ return Object.assign({ id: doc.id }, doc.data()); }).sort(function(a,b){
       return (getTsMs(b.createdAt) || b.createdAtMs || 0) - (getTsMs(a.createdAt) || a.createdAtMs || 0);
     });
