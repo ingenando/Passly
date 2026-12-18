@@ -1143,3 +1143,72 @@ html[data-theme="oled"] body.client-mode,html[data-theme="oled"] .cp-detail{back
 .profile-hero p{margin-top:4px}
 .profile-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .security-rows{display:flex;flex-direction:column;gap:12px}
+
+/* LOGIN NUEVO 18-DIC (referencia Figma de Nando): limpio, logo
+   centrado, negro OLED siempre, azul original #2563eb, titulo
+   grande, legal visible y animaciones de proceso. Solo el acceso;
+   la landing y el resto de la app no cambian. */
+.auth-overlay{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;
+  align-items:flex-start;padding:calc(28px + env(safe-area-inset-top,0px)) 20px 32px}
+@media (min-width:640px){.auth-overlay{align-items:center}}
+.g-card{background:#000;border:0;border-radius:24px;max-width:430px;
+  padding:8px 4px 4px;color:#fafafa;overflow:visible}
+.g-close{background:#111;border:1px solid #262626;color:#d4d4d4;top:0;right:0}
+.g-progress{background:#1e3a8a;border-radius:9999px;top:-14px}
+.g-progress::after{background:#2563eb}
+.g-logo{margin-bottom:26px}
+.g-logo img{width:150px;height:auto;object-fit:contain;border-radius:0}
+.g-title{text-align:left;font-size:32px;line-height:1.15;font-weight:800;
+  letter-spacing:-.02em;color:#fafafa;margin:0 0 10px;text-wrap:balance}
+.g-sub{text-align:left;font-size:15px;line-height:1.5;color:#a3a3a3;margin:0 0 26px}
+.g-field{margin-bottom:14px}
+.g-field input{min-height:56px;background:#111;border:1px solid #262626;
+  border-radius:16px;padding:0 16px;font-size:16px;color:#fafafa}
+.g-field input::placeholder{color:#737373}
+.g-field input:focus{border-color:#2563eb;outline:2px solid rgba(37,99,235,.45);outline-offset:0}
+.g-field input:disabled{opacity:.55}
+.g-field .eye-btn{color:#a3a3a3;background:#111;border:1px solid #262626;border-radius:16px;min-width:56px;min-height:56px}
+.g-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 6px}
+.g-remember{display:inline-flex;align-items:center;gap:9px;min-height:44px;
+  color:#d4d4d4;font-size:14px;font-weight:500;cursor:pointer}
+.g-remember input{width:20px;height:20px;accent-color:#2563eb;margin:0;cursor:pointer}
+.g-link{color:#60a5fa;font-size:14px;padding:0 2px}
+.g-forgot{font-weight:600;text-align:right}
+.g-btn{width:100%;min-height:56px;background:#2563eb;color:#fff;border-radius:16px;
+  font-size:16px;font-weight:700;padding:0 20px;margin-top:14px;
+  transition:transform .15s var(--ease-out),opacity .15s}
+.g-btn:active:not(:disabled){transform:scale(.98)}
+.g-btn:disabled{opacity:.75;cursor:wait}
+.g-btn-ghost{background:transparent;color:#fafafa;border:1px solid #333;margin-top:0}
+.g-divider{display:flex;align-items:center;gap:14px;margin:22px 0;color:#737373;font-size:13px}
+.g-divider::before,.g-divider::after{content:'';flex:1;height:1px;background:#262626}
+.g-legal{font-size:12.5px;line-height:1.55;color:#8a8a8a;text-align:center;margin:16px 6px 0}
+.g-legal a{color:#60a5fa;font-weight:600;text-decoration:none}
+.g-legal a:hover{text-decoration:underline}
+.g-stage{display:flex;align-items:center;justify-content:center;gap:9px;min-height:24px;
+  margin-top:12px;color:#93c5fd;font-size:14px;font-weight:600}
+.g-stage:empty{margin-top:0;min-height:0}
+.g-err{background:rgba(220,38,38,.14);border-color:rgba(220,38,38,.55);color:#fca5a5;border-radius:16px}
+.g-hint{background:#111;border-color:#262626;color:#a3a3a3;border-radius:16px}
+/* Pildora de proceso (guardando / enviando correo), no bloqueante */
+.busy-pill{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom,0px));
+  transform:translate(-50%,16px);z-index:80;display:flex;align-items:center;gap:9px;
+  background:#111;color:#fafafa;border:1px solid #2b2b2b;border-radius:9999px;
+  padding:11px 18px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;
+  transition:opacity .2s var(--ease-out),transform .2s var(--ease-out);
+  box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.busy-pill.on{opacity:1;transform:translate(-50%,0)}
+.busy-pill .spinner{color:#60a5fa}
+@media (min-width:900px){.busy-pill{bottom:28px}}
+/* Skeleton de carga (portal) */
+.skeleton-wrap{display:flex;flex-direction:column;gap:12px;width:min(420px,88vw);margin:22px auto 0}
+.skeleton{height:56px;border-radius:16px;background:var(--surface-c);
+  background-image:linear-gradient(100deg,transparent 30%,rgba(128,128,128,.18) 50%,transparent 70%);
+  background-size:200% 100%;animation:passlyShimmer 1.3s infinite linear}
+.skeleton.sk-lg{height:92px}
+.skeleton.sk-sm{height:38px;width:62%}
+@keyframes passlyShimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+@media (prefers-reduced-motion: reduce){
+  .skeleton,.g-progress::after,.busy-pill,.g-btn{animation:none !important;transition:none !important}
+  .spinner{animation-duration:1.6s !important}
+}

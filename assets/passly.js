@@ -21,6 +21,42 @@ var ACC_EXP = {}, ACC_TAB = {}, CLI_EXP = {}, CLI_FILTER = 'all', CLI_SEARCH = '
 var FB_READY = false, auth = null, db = null, CUR_USER = null, USER_ROLE = null, ACTIVE_SESSION_UID = null;
 var DEMO_MODE = false; /* Modo demo offline (v15): datos locales de prueba, sin Firebase. Se activa solo con el correo demo en el login. */
 var LOGIN_MODAL = false, LOGIN_STEP = 1, LOGIN_EMAIL = '', LOGIN_ERR = '', LOGIN_LOADING = false, LOGIN_LOAD_TXT = '', LOGIN_VERIFIED = false;
+var LOGIN_REMEMBER = false;
+try { LOGIN_EMAIL = localStorage.getItem('passly_remember_email') || ''; LOGIN_REMEMBER = !!LOGIN_EMAIL; } catch(e){}
+function loginLegalHtml(){
+  return '<p class="g-legal">Al iniciar sesión o registrarte aceptas los <a href="legal/terminos-y-condiciones.html" target="_blank" rel="noopener">Términos y Condiciones</a> y el <a href="legal/aviso-de-privacidad.html" target="_blank" rel="noopener">Aviso de Privacidad</a> de Passly.</p>';
+}
+function loginStageHtml(){
+  return '<div id="loginStage" class="g-stage" role="status" aria-live="polite">' +
+    (LOGIN_LOADING ? '<span class="spinner"></span><span>' + esc(LOGIN_LOAD_TXT || 'Procesando...') + '</span>' : '') + '</div>';
+}
+function setLoginStage(txt){
+  LOGIN_LOAD_TXT = txt || '';
+  var st = document.getElementById('loginStage');
+  if (st) st.innerHTML = txt ? '<span class="spinner"></span><span>' + esc(txt) + '</span>' : '';
+  var lbl = document.querySelector('.g-card .g-btn .btn-label');
+  if (lbl && txt) lbl.textContent = txt;
+}
+/* Pildora de proceso no bloqueante (guardando / enviando correo):
+   se ve que algo esta pasando sin tapar la pantalla. */
+var BUSY_COUNT = 0;
+function busyPill(txt){
+  BUSY_COUNT++;
+  var el = document.getElementById('busyPill');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'busyPill'; el.className = 'busy-pill'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite');
+    document.body.appendChild(el);
+  }
+  el.innerHTML = '<span class="spinner"></span><span>' + esc(txt || 'Procesando...') + '</span>';
+  el.classList.add('on');
+  var done = false;
+  return function(){
+    if (done) return; done = true;
+    BUSY_COUNT = Math.max(0, BUSY_COUNT - 1);
+    if (!BUSY_COUNT) { var e2 = document.getElementById('busyPill'); if (e2) e2.classList.remove('on'); }
+  };
+}
 var PORTAL_DATA = null, PORTAL_TAB = 'home', CLIENT_SVC_IDX = -2, CATALOG_DATA = [], CLIENT_REQS = [], CLIENT_NOTICES = [], CLIENT_PORTAL_ACTIVE = false, CLIENT_NOTIF_STARTED = false;
 var CLIENT_SUB_REQS = [], ADMIN_SUB_REQS = [], ADMIN_AUDIT_LOGS = [], CLIENT_PW_TIMERS = {};
 var AUDIT_FILTER = 'today', AUDIT_SEARCH = '', AUDIT_PERSON = '', REQ_TAB = 'pending';
@@ -47,6 +83,7 @@ function sendPasslyMail(tipo, to, variables, dedupeKey){
     var sent = {};
     try { sent = JSON.parse(localStorage.getItem('passly_mail_sent') || '{}') || {}; } catch(e){}
     if (dedupeKey && sent[key]) return Promise.resolve(true);
+    var mailDone = busyPill('Enviando correo...');
     return CUR_USER.getIdToken().then(function(idToken){
       return fetch(MAIL_API_URL, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
         body: JSON.stringify({ tipo:tipo, to:String(to).trim(), variables:variables||{}, dedupeKey:key }) });
@@ -56,7 +93,7 @@ function sendPasslyMail(tipo, to, variables, dedupeKey){
         return true;
       }
       return false;
-    }).catch(function(){ return false; });
+    }).then(function(ok){ mailDone(); return ok; }).catch(function(){ mailDone(); return false; });
   } catch(e){ return Promise.resolve(false); }
 }
 /* Lista consolidada de servicios activos para correos (sin login ni
@@ -530,7 +567,8 @@ function save() {
   if (FB_READY && USER_ROLE === 'admin' && db) {
     if (syncTimer) clearTimeout(syncTimer);
     syncTimer = setTimeout(function(){
-      db.collection('admin').doc('datos').set(S).catch(function(e){ console.error('Sync error:', e); });
+      var saveDone = busyPill('Guardando...');
+      db.collection('admin').doc('datos').set(S).then(saveDone).catch(function(e){ saveDone(); console.error('Sync error:', e); });
       syncCatalog();
     }, 600);
   }
@@ -1312,40 +1350,39 @@ function renderLogin(focusInp){
   var errHtml = LOGIN_ERR ? '<div class="g-err">'+ic('error', 'font-size:18px;flex:none')+'<span>' + esc(LOGIN_ERR) + '</span></div>' : '';
   var modalInner = '';
 
-  if (LOGIN_STEP === 1) {
-    modalInner = '<h2 class="g-title">Iniciar sesión</h2><p class="g-sub">Ingresa tu correo registrado en Passly</p>' +
-      '<div class="g-field"><input id="lgEmail" type="email" autocomplete="username" placeholder="Correo electrónico" value="' + esc(LOGIN_EMAIL) + '"' + dis + ' onkeydown="if(event.key===\'Enter\')loginNext()"></div>' +
-      errHtml +
-      '<div class="g-actions">' +
-        '<button class="g-link" type="button"' + dis + ' onclick="LOGIN_STEP=3;LOGIN_ERR=\'\';renderLogin(true)">Tengo un código</button>' +
-        '<button class="g-btn" id="btnNextEmail" type="button"' + dis + ' onclick="loginNext()">' + (LOGIN_LOADING ? '<span class="spinner"></span> ' + esc(LOGIN_LOAD_TXT || 'Verificando...') : 'Siguiente '+ic('arrow_forward', 'font-size:18px')+'') + '</button>' +
-      '</div>';
-  } else if (LOGIN_STEP === 2) {
-    var verBadge = LOGIN_VERIFIED ? ''+ic('verified', 'font-size:14px;color:var(--ok)', null, 'Correo verificado')+'' : ''+ic('account_circle', 'font-size:18px;color:var(--primary)')+'';
-    var hintHtml = !LOGIN_VERIFIED ? '<div class="g-hint">'+ic('info', 'font-size:14px;color:var(--primary);flex:none')+'<span>Si aún no creas tu cuenta, toca <b>Tengo un código</b> para activarla.</span></div>' : '';
-    modalInner = '<h2 class="g-title">Te damos la bienvenida</h2>' +
-      '<div class="g-pill-wrap"><button class="g-pill" type="button"' + dis + ' onclick="LOGIN_STEP=1;LOGIN_ERR=\'\';renderLogin(true)">' + verBadge + '<span>' + esc(LOGIN_EMAIL) + '</span>'+ic('expand_more', 'font-size:14px')+'</button></div>' +
-      '<div class="g-field inp-eye"><input id="lgPass" type="password" autocomplete="current-password" placeholder="Ingresa tu contraseña"' + dis + ' onkeydown="if(event.key===\'Enter\')doLogin()"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'lgPass\', this)">'+ic('visibility', 'font-size:18px')+'</button></div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:center">' +
-        '<button class="g-link" style="padding:2px 0;font-size:12px" type="button"' + dis + ' onclick="doForgotPass()">¿Olvidaste tu contraseña?</button>' +
-        '<button class="g-link" style="padding:2px 0;font-size:12px" type="button"' + dis + ' onclick="LOGIN_STEP=3;LOGIN_ERR=\'\';renderLogin(true)">Tengo un código</button>' +
+  if (LOGIN_STEP !== 3) {
+    /* Login en una sola pantalla (referencia Figma de Nando):
+       logo centrado, titulo grande, correo + contrasena con ojo,
+       recordar / olvidaste, boton azul y registro con codigo. */
+    modalInner = '<h2 class="g-title">Inicia sesión en tu cuenta</h2>' +
+      '<p class="g-sub">Ingresa tu correo y contraseña para entrar a Passly</p>' +
+      '<div class="g-field"><input id="lgEmail" type="email" autocomplete="username" aria-label="Correo electrónico" placeholder="Correo electrónico" value="' + esc(LOGIN_EMAIL) + '"' + dis + ' onkeydown="if(event.key===\'Enter\')document.getElementById(\'lgPass\').focus()"></div>' +
+      '<div class="g-field inp-eye"><input id="lgPass" type="password" autocomplete="current-password" aria-label="Contraseña" placeholder="Contraseña"' + dis + ' onkeydown="if(event.key===\'Enter\')doLogin()"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'lgPass\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' +
+      '<div class="g-row">' +
+        '<label class="g-remember"><input id="lgRemember" type="checkbox"' + (LOGIN_REMEMBER ? ' checked' : '') + dis + '><span>Recordarme</span></label>' +
+        '<button class="g-link g-forgot" type="button"' + dis + ' onclick="doForgotPass()">¿Olvidaste tu contraseña?</button>' +
       '</div>' +
-      hintHtml + errHtml +
-      '<div class="g-actions">' +
-        '<button class="g-link" type="button"' + dis + ' onclick="LOGIN_STEP=1;LOGIN_ERR=\'\';renderLogin(true)">Atrás</button>' +
-        '<button class="g-btn" id="btnDoLogin" type="button"' + dis + ' onclick="doLogin()">' + (LOGIN_LOADING ? '<span class="spinner"></span> ' + esc(LOGIN_LOAD_TXT || 'Entrando...') : 'Iniciar sesión') + '</button>' +
-      '</div>';
+      errHtml + loginStageHtml() +
+      '<button class="g-btn" id="btnDoLogin" type="button"' + dis + ' onclick="doLogin()">' +
+        (LOGIN_LOADING ? '<span class="spinner"></span>' : '') +
+        '<span class="btn-label">' + esc(LOGIN_LOADING ? (LOGIN_LOAD_TXT || 'Iniciando sesión...') : 'Iniciar sesión') + '</span></button>' +
+      loginLegalHtml() +
+      '<div class="g-divider"><span>o</span></div>' +
+      '<button class="g-btn g-btn-ghost" type="button"' + dis + ' onclick="LOGIN_STEP=3;LOGIN_ERR=\'\';renderLogin(true)">¿No tienes cuenta? Activar con código</button>';
   } else {
-    modalInner = '<h2 class="g-title">Activar cuenta</h2><p class="g-sub">Regístrate con el código de invitación que te envió tu administrador</p>' +
-      '<div class="g-field"><input id="actCode" style="text-transform:uppercase;letter-spacing:1.5px;font-weight:700" placeholder="Código (Ej. PASS-8F3K9X2M)"' + dis + '></div>' +
-      '<div class="g-field"><input id="actEmail" type="email" placeholder="Tu correo electrónico"' + dis + '></div>' +
-      '<div class="g-field inp-eye"><input id="actPass" type="password" placeholder="Crea una contraseña (mín. 6)"' + dis + ' onkeydown="if(event.key===\'Enter\')doActivate()"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'actPass\', this)">'+ic('visibility', 'font-size:18px')+'</button></div>' +
-      errHtml +
-      '<p style="font-size:12px;color:var(--mu);line-height:1.5;margin:10px 2px 0">Al usar Passly y sus servicios aceptas recibir avisos por correo de cobro, alta/baja, pagos y seguridad de tu cuenta. Sin marketing.</p>' +
-      '<div class="g-actions">' +
-        '<button class="g-link" type="button"' + dis + ' onclick="LOGIN_STEP=1;LOGIN_ERR=\'\';renderLogin(true)">Ya tengo cuenta</button>' +
-        '<button class="g-btn" id="btnDoAct" type="button"' + dis + ' onclick="doActivate()">' + (LOGIN_LOADING ? '<span class="spinner"></span> ' + esc(LOGIN_LOAD_TXT || 'Activando...') : 'Crear y activar') + '</button>' +
-      '</div>';
+    modalInner = '<h2 class="g-title">Crea tu cuenta</h2>' +
+      '<p class="g-sub">Regístrate con el código de invitación que te envió tu administrador</p>' +
+      '<div class="g-field"><input id="actCode" style="text-transform:uppercase;letter-spacing:1.5px;font-weight:700" aria-label="Código de activación" placeholder="Código (Ej. PASS-8F3K9X2M)"' + dis + '></div>' +
+      '<div class="g-field"><input id="actEmail" type="email" autocomplete="email" aria-label="Tu correo electrónico" placeholder="Tu correo electrónico"' + dis + '></div>' +
+      '<div class="g-field inp-eye"><input id="actPass" type="password" autocomplete="new-password" aria-label="Crea una contraseña" placeholder="Crea una contraseña (mín. 6)"' + dis + ' onkeydown="if(event.key===\'Enter\')doActivate()"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'actPass\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' +
+      errHtml + loginStageHtml() +
+      '<button class="g-btn" id="btnDoAct" type="button"' + dis + ' onclick="doActivate()">' +
+        (LOGIN_LOADING ? '<span class="spinner"></span>' : '') +
+        '<span class="btn-label">' + esc(LOGIN_LOADING ? (LOGIN_LOAD_TXT || 'Registrando...') : 'Crear y activar') + '</span></button>' +
+      loginLegalHtml() +
+      '<p class="g-legal">También aceptas recibir avisos por correo de cobro, alta/baja, pagos y seguridad de tu cuenta. Sin marketing.</p>' +
+      '<div class="g-divider"><span>o</span></div>' +
+      '<button class="g-btn g-btn-ghost" type="button"' + dis + ' onclick="LOGIN_STEP=1;LOGIN_ERR=\'\';renderLogin(true)">Ya tengo cuenta</button>';
   }
 
   var featuresHtml = '<div class="feat-grid">' +
@@ -1454,7 +1491,7 @@ function renderLogin(focusInp){
 
   if (LOGIN_MODAL && focusInp && !LOGIN_LOADING) {
     setTimeout(function(){
-      var f = $(LOGIN_STEP === 1 ? '#lgEmail' : (LOGIN_STEP === 2 ? '#lgPass' : '#actCode'));
+      var f = $(LOGIN_STEP === 3 ? '#actCode' : (LOGIN_EMAIL ? '#lgPass' : '#lgEmail'));
       if (f) f.focus();
     }, 60);
   }
@@ -1824,6 +1861,20 @@ async function loginNext(){
 
 async function doLogin(){
   if (LOGIN_LOADING) return;
+  var emailInp = $('#lgEmail');
+  if (emailInp) LOGIN_EMAIL = (emailInp.value || '').trim().toLowerCase();
+  var remInp = $('#lgRemember');
+  if (remInp) LOGIN_REMEMBER = !!remInp.checked;
+  try {
+    if (LOGIN_REMEMBER && LOGIN_EMAIL) localStorage.setItem('passly_remember_email', LOGIN_EMAIL);
+    else localStorage.removeItem('passly_remember_email');
+  } catch(e){}
+  if (!isValidEmailFormat(LOGIN_EMAIL)) {
+    LOGIN_ERR = 'Escribe un correo electrónico válido (ej. usuario@dominio.com).';
+    renderLogin(false);
+    var ee = $('#lgEmail'); if (ee) { ee.classList.add('shake'); ee.focus(); }
+    return;
+  }
   var p = ($('#lgPass') ? $('#lgPass').value : '');
   if (!p) {
     LOGIN_ERR = 'Ingresa tu contraseña.';
@@ -1839,7 +1890,14 @@ async function doLogin(){
   renderLogin(false);
 
   try {
+    /* Recordarme: sesion persistente; si no, solo esta pestana. */
+    try {
+      if (auth.setPersistence && firebase.auth.Auth.Persistence) {
+        await auth.setPersistence(LOGIN_REMEMBER ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+      }
+    } catch(e){}
     var cred = await auth.signInWithEmailAndPassword(LOGIN_EMAIL, p);
+    setLoginStage('Cargando tu cuenta...');
     LOGIN_ERR = '';
     if (cred && cred.user) {
       await handleUserSession(cred.user);
@@ -1863,9 +1921,18 @@ async function doLogin(){
 }
 
 async function doForgotPass(){
-  if (!LOGIN_EMAIL || LOGIN_LOADING) return;
+  if (LOGIN_LOADING) return;
+  var emailInp = $('#lgEmail');
+  if (emailInp) LOGIN_EMAIL = (emailInp.value || '').trim().toLowerCase();
+  if (!isValidEmailFormat(LOGIN_EMAIL)) {
+    LOGIN_ERR = 'Escribe tu correo arriba y toca de nuevo ¿Olvidaste tu contraseña?';
+    renderLogin(false);
+    var ee = $('#lgEmail'); if (ee) { ee.classList.add('shake'); ee.focus(); }
+    return;
+  }
+  LOGIN_ERR = '';
   LOGIN_LOADING = true;
-  LOGIN_LOAD_TXT = 'Enviando enlace...';
+  LOGIN_LOAD_TXT = 'Enviando correo de recuperación...';
   renderLogin(false);
   try {
     await auth.sendPasswordResetEmail(LOGIN_EMAIL);
@@ -1891,7 +1958,7 @@ async function doActivate(){
   }
   LOGIN_ERR = '';
   LOGIN_LOADING = true;
-  LOGIN_LOAD_TXT = 'Activando cuenta...';
+  LOGIN_LOAD_TXT = 'Verificando código...';
   renderLogin(false);
 
   try {
@@ -1906,6 +1973,7 @@ async function doActivate(){
     if (!inviteExpiresAt(inv) || Date.now() > inviteExpiresAt(inv)) {
       LOGIN_LOADING = false; LOGIN_ERR = 'Este código ya venció. Pide uno nuevo al administrador.'; renderLogin(false); return;
     }
+    setLoginStage('Creando tu cuenta...');
     var cred = await auth.createUserWithEmailAndPassword(email, pass);
     var newUid = cred.user.uid;
     await db.collection('portal').doc(newUid).set(Object.assign({}, stripPausedCredentials(inv.portalData || {}), { email: email, updatedAt: Date.now() }));
@@ -1922,9 +1990,11 @@ async function doActivate(){
     var welcomeVars = clientMailVars((inv.portalData&&inv.portalData.name)||email, '', '', '', email,
       mailServicesList(welcomeRows), mailServicesRows(welcomeRows));
     try { localStorage.setItem('passly_pending_welcome', JSON.stringify({ uid:newUid, email:email, vars:welcomeVars })); } catch(e){}
+    setLoginStage('Enviando correo de bienvenida...');
     var welcomeOk = await Promise.race([sendPasslyMail('registro', email, welcomeVars, newUid),
       new Promise(function(res){ setTimeout(function(){ res(false); }, 6000); })]);
     if (welcomeOk) { try { localStorage.removeItem('passly_pending_welcome'); } catch(e){} }
+    setLoginStage('Cargando tu portal...');
     await handleUserSession(cred.user);
   } catch (e) {
     LOGIN_LOADING = false;
@@ -5689,7 +5759,7 @@ async function handleUserSession(user){
     USER_ROLE = 'client';
     document.body.className = 'client-mode';
     $('#mainNav').style.display = 'none';
-    $('#app').innerHTML = '<div class="content-area"><div class="cp-empty"><div class="spinner lg-spin" style="margin:0 auto 14px"></div><h2>Cargando tu portal...</h2><p>Obteniendo tus servicios y estado de cuenta</p></div></div>';
+    $('#app').innerHTML = '<div class="content-area"><div class="cp-empty" role="status" aria-live="polite"><div class="spinner lg-spin" style="margin:0 auto 14px"></div><h2>Cargando tu portal...</h2><p>Obteniendo tus servicios y estado de cuenta</p><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-lg"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton sk-sm"></div></div></div></div>';
     try {
       var results = await Promise.all([
         withTimeout(db.collection('portal').doc(user.uid).get(), 6000).catch(function(){ return null; }),

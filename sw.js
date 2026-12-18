@@ -47,7 +47,7 @@ try {
   });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v7-modular';
+const CACHE_NAME = 'passly-v8-login';
 const ASSETS = [
   './',
   './index.html',
