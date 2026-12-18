@@ -34,13 +34,13 @@
   --primary-ink: #1d4ed8;
   --primary-container: #dbeafe;
   --on-primary: #ffffff;
-  --ok: #0b5e57;
-  --ok-bg: #d5efe9;
-  --bad: #b91c1c;
+  --ok: #047857;
+  --ok-bg: #d1fae5;
+  --bad: #dc2626;
   --bad-bg: #fee2e2;
-  --warn: #7c2d12;
-  --warn-bg: #fff4e5;
-  --warn-line: #d97706;
+  --warn: #b45309;
+  --warn-bg: #fef3c7;
+  --warn-line: #f59e0b;
   --mp: #009ee3;
   --shadow-sm: none;
   --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.12);
@@ -957,6 +957,137 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .collection-item small{display:block;color:var(--mu);margin-top:3px}
 .collection-item .mini{min-height:44px;flex-shrink:0}
 @media(max-width:620px){.collection-columns{grid-template-columns:1fr;gap:12px}}
+
+/* AJUSTE 18 DIC — pedido de Nando tras verlo en vivo: negro OLED real,
+   cápsula azul en la nav, barras fijas y rectángulos con bordes curvos.
+   Solo presentación; no toca lógica. */
+/* Bordes curvos: tarjetas 20, filas 18, botones/campos 14, nav píldora */
+.card,.kpi-card,.kpi,.strip,.empty,.sub-card,.help-card,.notice-card,
+.banner-alert,.banner-warn,.banner-info,.banner-ok,.audit-map-card,.audit-list-card,
+.audit-alert,.audit-alert-card,.audit-side,.tbl-wrap,.settings-group,.sets-profile,
+.sets-sub,.sess-card,.sess-note,.vault,.tkc,.req-svc,.code-box,.collection-columns section,
+.client-hero,.payment-summary,.g-card,.lp-panel,.feat-card,.lp-step,.lp-portal,.lp-phone{
+  border-radius:20px}
+.row,.grow[role="button"]{border-radius:18px}
+.btn,.btn.subtle,.mini,.add,input,textarea,select,.eye-btn,.pb,.th-btn,.sets-logout,
+.g-btn,.g-link,.btn-text,.tb-search input,.search-box input,.g-field input,.tech-block,
+.audit-leaflet,.audit-map-fallback,.audit-leaflet .leaflet-popup-content-wrapper,
+.sets-sub-item,.sets-sub-logout button,.sb-item{border-radius:14px}
+.subtabs{border-radius:18px;padding:5px}
+.subtab{border-radius:13px}
+.subtab.on{background:var(--primary);color:var(--on-primary);font-weight:700}
+.kpi-ico,.lg,.cp-action-ico,.sess-ico,.feat-ico,.lp-step-ico{border-radius:14px}
+.lg.sm,.lg.xs,.cp-row .lg,.sb-brand img,.tb-brand-mob img,.lp-brand img,.g-logo img{border-radius:10px}
+.cp-detail-head .lg{border-radius:16px}
+.pan{border-radius:24px 24px 0 0}
+@media (min-width:640px){.pan{border-radius:24px}}
+/* Barras sobre el fondo de página: en OLED, negro puro */
+.topbar,.cp-topbar{background:var(--bg)}
+.sidebar{background:var(--bg)}
+/* Activo de escritorio también en cápsula azul viva */
+.sb-item.on{background:var(--primary);color:var(--on-primary);border-radius:9999px}
+.sb-item.on .sb-pill-cnt{background:var(--on-primary);color:var(--primary)}
+/* Estados más vivos: el chip se lee de un vistazo */
+.chip.ok,.status-dot.ok,.chip-state.ok{border:1px solid color-mix(in srgb,var(--ok) 55%,transparent)}
+.chip.warn,.status-dot.warn,.chip-state.warn{border:1px solid color-mix(in srgb,var(--warn-line) 65%,transparent)}
+.chip.bad,.status-dot.bad,.chip-state.bad{border:1px solid color-mix(in srgb,var(--bad) 55%,transparent)}
+.chip.info,.status-dot.info{border:1px solid color-mix(in srgb,var(--primary) 55%,transparent)}
+@media (max-width:899px){
+  /* Topbar fija: logo y controles siempre visibles */
+  .topbar{position:fixed;top:0;left:0;right:0;z-index:40;min-height:64px;padding:10px 12px;
+    padding-top:calc(10px + env(safe-area-inset-top,0px))}
+  .workspace{padding-top:calc(64px + env(safe-area-inset-top,0px))}
+  .cp-topbar{position:fixed;top:0;left:0;right:0;z-index:40}
+  .cp-topbar-inner{min-height:64px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+  body.client-mode{padding-top:calc(64px + env(safe-area-inset-top,0px));padding-bottom:112px}
+  body{padding-bottom:112px}
+  /* Nav inferior flotante tipo cápsula */
+  nav.mobile-nav{left:12px;right:12px;width:auto;
+    bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    border:1px solid var(--line);border-radius:9999px;
+    background:var(--surface);padding:6px;gap:2px;
+    box-shadow:0 12px 32px rgba(0,0,0,.45)}
+  .nav-btn{min-height:52px;border-radius:9999px;padding:0 8px}
+  .nav-btn.on{flex:1.7;background:var(--primary);color:var(--on-primary);padding:0 16px;
+    box-shadow:0 6px 20px color-mix(in srgb,var(--primary) 50%,transparent)}
+  .nav-btn.on .txt{color:var(--on-primary);font-weight:700}
+  .badge-dot{top:6px;right:12px}
+  /* Portal cliente: misma cápsula flotante */
+  .cp-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    height:auto;border:1px solid var(--line);border-radius:9999px;
+    background:var(--surface);padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+  .cp-nav-inner{display:flex;gap:2px;height:auto}
+  .cp-nav-btn{flex:1;min-height:52px;border-radius:9999px}
+  .cp-nav-btn.on{background:var(--primary);color:var(--on-primary);font-weight:700;
+    box-shadow:0 6px 20px color-mix(in srgb,var(--primary) 50%,transparent)}
+  .toast{bottom:118px}
+}
+/* OLED: todo completamente negro; solo las tarjetas se levantan apenas */
+html[data-theme="oled"] body,html[data-theme="oled"] body.client-mode{background:#000}
+html[data-theme="oled"] .topbar,html[data-theme="oled"] .cp-topbar,
+html[data-theme="oled"] nav.mobile-nav,html[data-theme="oled"] .cp-nav{background:#000}
+html[data-theme="oled"] .sidebar{background:#000}
+
+/* AJUSTES MATERIAL 3 EXPRESSIVE (referencia de Nando): filas grandes
+   separadas tipo tarjeta radio 24, ícono en círculo azul grisáceo,
+   título en negrita + subtítulo gris, chevron y mucho aire. */
+.settings-label{font-size:13px;margin:24px 6px 10px}
+.settings-group{background:transparent;border:0;overflow:visible;
+  display:flex;flex-direction:column;gap:12px}
+.settings-row{background:var(--surface);border:1px solid var(--line);
+  border-radius:24px;min-height:78px;padding:14px 16px;gap:14px}
+.settings-row:first-child{border-top:1px solid var(--line)}
+.settings-row:active{transform:scale(.99)}
+.settings-row .sr-ico{width:48px;height:48px;border-radius:50%;flex:none;
+  display:grid;place-items:center;font-size:24px;color:var(--primary);
+  background:color-mix(in srgb,var(--primary) 24%,var(--surface-high))}
+.settings-row .sr-txt{flex:1;min-width:0;white-space:normal}
+.settings-row .sr-txt b{display:block;font-size:16px;font-weight:700;color:var(--tx);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settings-row .sr-val{display:block;margin:2px 0 0;font-size:13px;color:var(--mu);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.settings-row .sr-val.warn{color:var(--warn);font-weight:700}
+.settings-row .sr-chev{color:var(--mu);flex:none;font-size:22px}
+.sets-profile{border-radius:24px;padding:18px;gap:14px}
+.sets-profile .avatar-circle{width:52px;height:52px;font-size:17px}
+.sets-profile b{font-size:17px;font-weight:700}
+.sets-profile small{font-size:13px}
+.sets-logout{height:58px;border-radius:24px;font-size:15px;margin-top:28px}
+@media (min-width:900px){
+  .sets-sub{border-radius:24px;padding:14px;gap:6px}
+  .sets-sub-item{min-height:50px;border-radius:9999px;padding:0 14px;font-size:14px}
+  .sets-sub-item.on{background:var(--primary);color:var(--on-primary);font-weight:700}
+  .sets-sub-item.on .sr-ico{color:var(--on-primary)}
+  .sets-sub-logout button{border-radius:9999px;min-height:50px;padding:0 14px}
+}
+
+/* Barra inferior Liquid Glass (precisión de Nando): rectángulo redondeado
+   amplio flotante, translúcido con blur y borde sutil; la sección activa
+   lleva la cápsula azul viva con su texto. Topbar fija con el mismo cristal. */
+@media (max-width:899px){
+  .topbar,.cp-topbar{
+    background:color-mix(in srgb,var(--bg) 72%,transparent);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+    backdrop-filter:blur(18px) saturate(160%);
+    border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+  nav.mobile-nav,.cp-nav{
+    left:14px;right:14px;
+    bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    border-radius:30px;padding:6px;
+    background:color-mix(in srgb,var(--surface) 68%,transparent);
+    -webkit-backdrop-filter:blur(22px) saturate(170%);
+    backdrop-filter:blur(22px) saturate(170%);
+    border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+    box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 1px 0 color-mix(in srgb,var(--tx) 14%,transparent)}
+  .nav-btn,.cp-nav-btn{border-radius:9999px}
+  .nav-btn.on,.cp-nav-btn.on{background:var(--primary);color:var(--on-primary)}
+  html[data-theme="oled"] .topbar,html[data-theme="oled"] .cp-topbar{
+    background:rgba(0,0,0,.72)}
+  html[data-theme="oled"] nav.mobile-nav,html[data-theme="oled"] .cp-nav{
+    background:rgba(16,16,16,.66);
+    border-color:rgba(255,255,255,.14);
+    box-shadow:0 16px 40px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.10)}
+}
 </style>
 </head>
 <body>
@@ -1059,19 +1190,19 @@ function applyTheme(theme, accent){
     light: {
       bg:'#f5f7f6', sb:'#f5f7f6', sf:'#ffffff', sc:'#f5f7f6', sh:'#eef1f0', sx:'#e3e8e6',
       ln:'#e3e8e6', ls:'#eef1f0', tx:'#14201d', mu:'#5b6b66', cs:'light',
-      ok:'#0b5e57', okBg:'#d5efe9', bad:'#b91c1c', badBg:'#fee2e2', warn:'#7c2d12', warnBg:'#fff4e5', warnLn:'#d97706',
+      ok:'#047857', okBg:'#d1fae5', bad:'#dc2626', badBg:'#fee2e2', warn:'#b45309', warnBg:'#fef3c7', warnLn:'#f59e0b',
       shSm:'none', shMd:'0 10px 30px rgba(15, 23, 42, 0.12)'
     },
     oled: {
-      bg:'#000000', sb:'#000000', sf:'#0d1117', sc:'#0d1117', sh:'#161b22', sx:'#21262d',
-      ln:'#30363d', ls:'#21262d', tx:'#e6edf3', mu:'#8b949e', cs:'dark',
-      ok:'#56d364', okBg:'rgba(86,211,100,.14)', bad:'#ff7b72', badBg:'rgba(255,123,114,.14)', warn:'#e3b341', warnBg:'rgba(227,179,65,.14)', warnLn:'#9e6a03',
+      bg:'#000000', sb:'#000000', sf:'#0a0a0a', sc:'#050505', sh:'#171717', sx:'#262626',
+      ln:'#262626', ls:'#1a1a1a', tx:'#fafafa', mu:'#a3a3a3', cs:'dark',
+      ok:'#4ade80', okBg:'rgba(74,222,128,.16)', bad:'#f87171', badBg:'rgba(248,113,113,.16)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.16)', warnLn:'#f59e0b',
       shSm:'none', shMd:'0 16px 40px rgba(0,0,0,0.75)'
     },
     slate: {
       bg:'#0d1117', sb:'#0d1117', sf:'#161b22', sc:'#0d1117', sh:'#21262d', sx:'#30363d',
       ln:'#30363d', ls:'#21262d', tx:'#e6edf3', mu:'#8b949e', cs:'dark',
-      ok:'#56d364', okBg:'rgba(86,211,100,.14)', bad:'#ff7b72', badBg:'rgba(255,123,114,.14)', warn:'#e3b341', warnBg:'rgba(227,179,65,.14)', warnLn:'#9e6a03',
+      ok:'#4ade80', okBg:'rgba(74,222,128,.16)', bad:'#f87171', badBg:'rgba(248,113,113,.16)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.16)', warnLn:'#f59e0b',
       shSm:'none', shMd:'0 16px 40px rgba(0,0,0,0.55)'
     }
   };
@@ -1096,6 +1227,7 @@ function applyTheme(theme, accent){
   r.setProperty('--shadow-sm', pal.shSm);
   r.setProperty('--shadow-md', pal.shMd);
   r.setProperty('color-scheme', pal.cs);
+  document.documentElement.setAttribute('data-theme', t);
 
   /* Acento por defecto: azul marca #2563eb (decisión de Nando, no el verde
      de Claude); en oscuro manda el azul claro Material #a8c7fa con texto
@@ -1259,6 +1391,7 @@ function openAbout(){
   openS('<h2>'+ic('info')+' Acerca de Passly</h2>' +
     '<p><b>Versión ' + PASSLY_VERSION + '</b></p>' +
     '<p>Gestor de suscripciones y cobros. Esta versión incluye notificaciones push, cliente de prueba, avisos que se pueden borrar y envío automático de avisos.</p>' +
+    '<p style="margin-top:10px">Créditos: creado por Nando, con Muse en el diseño y el desarrollo.</p>' +
     '<div class="acts" style="flex-direction:column;align-items:stretch">' +
     '<a class="btn g" style="width:100%;display:flex" target="_blank" rel="noopener" href="legal/aviso-de-privacidad.html">Aviso de Privacidad</a>' +
     '<a class="btn g" style="width:100%;display:flex" target="_blank" rel="noopener" href="legal/terminos-y-condiciones.html">Términos y Condiciones</a>' +
@@ -5877,8 +6010,9 @@ function sets(){
   function row(icon, label, val, onclick, valCls){
     return '<button type="button" class="settings-row" onclick="' + onclick + '">' +
       '<span class="sr-ico">' + ic(icon) + '</span>' +
-      '<span class="sr-txt">' + label + '</span>' +
-      (val ? '<span class="sr-val' + (valCls ? ' ' + valCls : '') + '">' + val + '</span>' : '') +
+      '<span class="sr-txt"><b>' + label + '</b>' +
+      (val ? '<small class="sr-val' + (valCls ? ' ' + valCls : '') + '">' + val + '</small>' : '') +
+      '</span>' +
       '<span class="sr-chev">' + ic('chevron_right') + '</span></button>';
   }
   function group(label, rows){ return '<div class="settings-label">' + label + '</div><div class="settings-group">' + rows + '</div>'; }
