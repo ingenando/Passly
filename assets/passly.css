@@ -1212,3 +1212,9 @@ html[data-theme="oled"] body.client-mode,html[data-theme="oled"] .cp-detail{back
   .skeleton,.g-progress::after,.busy-pill,.g-btn{animation:none !important;transition:none !important}
   .spinner{animation-duration:1.6s !important}
 }
+
+/* Splash de arranque con sesión guardada (sin parpadeo de login) */
+.boot-splash{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--tx2,#9ca3af);text-align:center}
+.boot-splash img{width:84px;height:84px;border-radius:20px}
+.boot-splash .spinner{width:26px;height:26px;color:#2563eb}
+.boot-splash p{margin:0;font-size:15px}

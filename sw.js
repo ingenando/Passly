@@ -47,12 +47,19 @@ try {
   });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v8-login';
+const CACHE_NAME = 'passly-v9-modular';
 const ASSETS = [
   './',
   './index.html',
   './assets/passly.css',
-  './assets/passly.js',
+  './assets/js/01-core.js',
+  './assets/js/02-auth.js',
+  './assets/js/03-clientes.js',
+  './assets/js/04-portal.js',
+  './assets/js/05-correos.js',
+  './assets/js/06-estado.js',
+  './assets/js/07-seguridad.js',
+  './assets/js/08-ajustes.js',
   './manifest.json',
   './icon-192.png'
 ];
