@@ -47,7 +47,7 @@ try {
   });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v10-fase2';
+const CACHE_NAME = 'passly-v11-fase34';
 const ASSETS = [
   './',
   './index.html',
@@ -60,6 +60,7 @@ const ASSETS = [
   './assets/js/06-estado.js',
   './assets/js/07-seguridad.js',
   './assets/js/08-ajustes.js',
+  './assets/js/09-cobranza.js',
   './manifest.json',
   './icon-192.png'
 ];

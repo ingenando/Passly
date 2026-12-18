@@ -133,11 +133,11 @@ function openClientProfile(){
   window.scrollTo(0, 0);
 }
 
-function openSupportTicket(){
+function openSupportTicket(svcName){
   if(!CUR_USER || !db) return;
   openS('<h2>'+ic('support_agent')+' Soporte Passly</h2><p>Cuéntanos qué sucede para ayudarte.</p>' +
     '<label>Tipo de incidencia</label><select id="supportCat"><option>Contraseña incorrecta</option><option>Límite de pantallas</option><option>Problema con mi perfil</option><option>Duda con un pago</option><option>Otro</option></select>' +
-    '<label>Descripción</label><textarea id="supportDesc" maxlength="1500" placeholder="Describe lo que ocurre y el servicio afectado..."></textarea>' +
+    '<label>Descripción</label><textarea id="supportDesc" maxlength="1500" placeholder="Describe lo que ocurre y el servicio afectado...">' + (svcName ? esc('Servicio: ' + svcName + '. ') : '') + '</textarea>' +
     '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="submitSupportTicket()">Enviar ticket</button></div>');
 }
 async function submitSupportTicket(){
@@ -309,17 +309,19 @@ function renderClientPortal(){
         } else if (r.mode === 'fam') {
           credHtml = '<p class="cp-notice-msg">Acceso por grupo familiar.</p>';
         } else if (r.login || r.pw || r.pfl || r.pin) {
-          var lines = [];
-          if (r.login) lines.push('<span class="k">usuario</span>: ' + esc(r.login));
-          if (r.pw) lines.push('<span class="k">contraseña</span>: <span id="cpw-' + idx + '">••••••••</span><span id="cpwt-' + idx + '"></span>');
-          if (r.pfl) lines.push('<span class="k">perfil</span>: ' + esc(r.pfl));
-          if (r.pin) lines.push('<span class="k">pin</span>: ' + esc(r.pin));
-          credHtml = '<div class="tech-block">' + lines.join('\n') + '</div>' +
-            '<div class="cp-cred-links">' +
-              (r.pw ? '<button type="button" class="cp-link-btn" id="cpwbtn-' + idx + '" onclick="toggleClientPw(' + idx + ')">' + ic('visibility', 'font-size:18px') + '<span id="cpwbtnlabel-' + idx + '">Mostrar</span></button>' : '') +
-              (r.login ? '<button type="button" class="cp-link-btn" onclick="copyTxt(decodeURIComponent(\'' + encArg(r.login) + '\'))">' + ic('content_copy', 'font-size:18px') + 'Copiar usuario</button>' : '') +
-              (r.pw ? '<button type="button" class="cp-link-btn" onclick="copyClientPw(' + idx + ')">' + ic('content_copy', 'font-size:18px') + 'Copiar clave</button>' : '') +
-            '</div>';
+          var accRow = function(label, valHtml, btns){
+            return '<div class="cp-acc-row"><div class="cp-acc-main"><span class="cp-acc-label">' + label + '</span><span class="cp-acc-val">' + valHtml + '</span></div><div class="cp-acc-btns">' + btns + '</div></div>';
+          };
+          credHtml = '<div class="cp-acc">' +
+            (r.login ? accRow('Correo / usuario', esc(r.login), '<button type="button" class="mini" onclick="copyTxt(decodeURIComponent(\'' + encArg(r.login) + '\'))">' + ic('content_copy', 'font-size:16px') + ' Copiar</button>') : '') +
+            (r.pw ? accRow('Contraseña', '<span id="cpw-' + idx + '">••••••••</span><span id="cpwt-' + idx + '" class="cp-acc-hint"></span>',
+              '<button type="button" class="mini" id="cpwbtn-' + idx + '" onclick="toggleClientPw(' + idx + ')">' + ic('visibility', 'font-size:16px') + '<span id="cpwbtnlabel-' + idx + '">Ver</span></button>' +
+              '<button type="button" class="mini" onclick="copyClientPw(' + idx + ')">' + ic('content_copy', 'font-size:16px') + ' Copiar</button>') : '') +
+            (r.pfl ? accRow('Perfil', esc(r.pfl), '<button type="button" class="mini" onclick="copyTxt(decodeURIComponent(\'' + encArg(r.pfl) + '\'))">' + ic('content_copy', 'font-size:16px') + ' Copiar</button>') : '') +
+            (r.pin ? accRow('PIN', '<span id="cpin-' + idx + '">••••</span><span id="cpint-' + idx + '" class="cp-acc-hint"></span>',
+              '<button type="button" class="mini" onclick="toggleClientPin(' + idx + ')">' + ic('visibility', 'font-size:16px') + '<span id="cpinbtnlabel-' + idx + '">Ver</span></button>' +
+              '<button type="button" class="mini" onclick="copyClientPin(' + idx + ')">' + ic('content_copy', 'font-size:16px') + ' Copiar</button>') : '') +
+            '</div><p class="cp-acc-note">1 pantalla · No modificar correo, contraseña ni PIN.</p>';
         } else {
           credHtml = '<p class="cp-notice-msg">Sin credenciales publicadas para este servicio.</p>';
         }
@@ -340,6 +342,12 @@ function renderClientPortal(){
             '<div class="cp-kv"><span>Monto</span><b>' + money(nextAmt) + '</b></div>' +
             '<div class="cp-kv"><span>Ciclo</span><b>Mensual</b></div>' +
             ((+r.prorationDue > 0 || +r.prorationScheduled > 0) ? '<div class="cp-kv"><span>Prorrateo incluido</span><b>' + money((+r.prorationDue || 0) + (+r.prorationScheduled || 0)) + '</b></div>' : '') +
+            ((+r.creditBalance > 0) ? '<div class="cp-kv"><span>Saldo a favor</span><b>' + money(r.creditBalance) + '</b></div>' : '') +
+            (r.lastPayment ? '<div class="cp-kv"><span>Último pago aplicado</span><b>' + money(r.lastPayment.amount) + (r.lastPayment.date ? ' · ' + esc(r.lastPayment.date) : '') + '</b></div>' : '') +
+            '<div class="cp-detail-actions">' +
+              '<button type="button" class="btn g" onclick="openSupportTicket(decodeURIComponent(\'' + encArg(r.svc) + '\'))">' + ic('support_agent') + ' Reportar problema / Pedir código</button>' +
+              '<button type="button" class="btn" onclick="openReportPayment()">' + ic('check_circle') + ' Ya pagué</button>' +
+            '</div>' +
             (isCancelSched
               ? '<p class="cp-cancel-note">Acceso activo hasta el ' + esc(cancelEffText) + '. No se renovará el siguiente ciclo.</p>'
               : (!r.paused ? '<button type="button" class="cp-cancel" onclick="openCancelSubscription(' + idx + ')">' + ic('event_busy', 'font-size:18px') + ' Solicitar baja de este servicio</button>' : '')) +
@@ -553,7 +561,7 @@ function hideClientPw(idx){
   if (CLIENT_PW_TIMERS[idx + '_iv']) { clearInterval(CLIENT_PW_TIMERS[idx + '_iv']); delete CLIENT_PW_TIMERS[idx + '_iv']; }
   if (el) { el.textContent = '••••••••'; delete el.dataset.v; }
   var btnLabel = $('#cpwbtnlabel-' + idx);
-  if (btnLabel) btnLabel.textContent = 'Mostrar'; else if (btn) btn.textContent = 'Mostrar';
+  if (btnLabel) btnLabel.textContent = 'Ver'; else if (btn) btn.textContent = 'Ver';
   if (hint) hint.textContent = '';
 }
 
@@ -569,7 +577,7 @@ function toggleClientPw(idx){
   el.dataset.v = '1';
   var btnLabel2 = $('#cpwbtnlabel-' + idx);
   if (btnLabel2) btnLabel2.textContent = 'Ocultar'; else if (btn) btn.textContent = 'Ocultar';
-  var secsLeft = 10;
+  var secsLeft = 15;
   if (hint) hint.textContent = '(' + secsLeft + 's)';
   if (CLIENT_PW_TIMERS[idx]) clearTimeout(CLIENT_PW_TIMERS[idx]);
   if (CLIENT_PW_TIMERS[idx + '_iv']) clearInterval(CLIENT_PW_TIMERS[idx + '_iv']);
@@ -579,7 +587,7 @@ function toggleClientPw(idx){
     if (h) h.textContent = secsLeft > 0 ? '(' + secsLeft + 's)' : '';
     if (secsLeft <= 0) { clearInterval(CLIENT_PW_TIMERS[idx + '_iv']); delete CLIENT_PW_TIMERS[idx + '_iv']; }
   }, 1000);
-  CLIENT_PW_TIMERS[idx] = setTimeout(function(){ hideClientPw(idx); }, 10000);
+  CLIENT_PW_TIMERS[idx] = setTimeout(function(){ hideClientPw(idx); }, 15000);
   logCredentialAudit(r, 'reveal');
 }
 
@@ -590,6 +598,38 @@ function copyClientPw(idx){
   logCredentialAudit(r, 'copy');
 }
 
+function hideClientPin(idx){
+  var el = $('#cpin-' + idx), hint = $('#cpint-' + idx), lbl = $('#cpinbtnlabel-' + idx);
+  if (CLIENT_PW_TIMERS['pin' + idx]) { clearTimeout(CLIENT_PW_TIMERS['pin' + idx]); delete CLIENT_PW_TIMERS['pin' + idx]; }
+  if (CLIENT_PW_TIMERS['pin' + idx + '_iv']) { clearInterval(CLIENT_PW_TIMERS['pin' + idx + '_iv']); delete CLIENT_PW_TIMERS['pin' + idx + '_iv']; }
+  if (el) { el.textContent = '••••'; delete el.dataset.v; }
+  if (lbl) lbl.textContent = 'Ver';
+  if (hint) hint.textContent = '';
+}
+function toggleClientPin(idx){
+  var r = PORTAL_DATA && PORTAL_DATA.rows && PORTAL_DATA.rows[idx];
+  var el = $('#cpin-' + idx), hint = $('#cpint-' + idx), lbl = $('#cpinbtnlabel-' + idx);
+  if (!r || !r.pin || !el) return;
+  if (el.dataset.v) { hideClientPin(idx); return; }
+  el.textContent = r.pin; el.dataset.v = '1';
+  if (lbl) lbl.textContent = 'Ocultar';
+  var secsLeft = 15;
+  if (hint) hint.textContent = '(' + secsLeft + 's)';
+  CLIENT_PW_TIMERS['pin' + idx + '_iv'] = setInterval(function(){
+    secsLeft--;
+    var h = $('#cpint-' + idx);
+    if (h) h.textContent = secsLeft > 0 ? '(' + secsLeft + 's)' : '';
+    if (secsLeft <= 0) { clearInterval(CLIENT_PW_TIMERS['pin' + idx + '_iv']); delete CLIENT_PW_TIMERS['pin' + idx + '_iv']; }
+  }, 1000);
+  CLIENT_PW_TIMERS['pin' + idx] = setTimeout(function(){ hideClientPin(idx); }, 15000);
+  logCredentialAudit(r, 'reveal');
+}
+function copyClientPin(idx){
+  var r = PORTAL_DATA && PORTAL_DATA.rows && PORTAL_DATA.rows[idx];
+  if (!r || !r.pin) return;
+  copyTxt(r.pin);
+  logCredentialAudit(r, 'copy');
+}
 function showClientPayments(showReport){
   if (PORTAL_TAB !== 'payments') { PORTAL_TAB = 'payments'; histPush(); }
   renderClientPortal();

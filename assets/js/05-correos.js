@@ -139,7 +139,7 @@ function checkPaymentMailReminders(){
    Ojo: si solo el admin lee /logins, un cliente no puede consultar su
    historial para calcular newCity/newDevice y esos flags quedan en false;
    el cálculo fino para clientes debería hacerlo el Worker al registrar. */
-var PASSLY_VERSION = '15.2.2';
+var PASSLY_VERSION = '15.3.0';
 var FCM_VAPID_KEY = 'BPHmUs6CXRALhs-9hy0JikVOPfaA5MiLakuuUE8IKZDq6iz1Pq-gvUYF9OWLtw9GXjfhqtDWXXF8eNlhj8Oj7QY';
 var FCM_MESSAGING = null, FCM_TOKEN = null;
 function setupFCM(user, role){

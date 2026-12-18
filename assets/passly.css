@@ -1221,3 +1221,18 @@ html[data-theme="oled"] body.client-mode,html[data-theme="oled"] .cp-detail{back
 
 /* Fase 2 cobranza */
 .row-actions{flex-wrap:wrap;justify-content:flex-end}.grid-2 .btn{white-space:nowrap}.pay-month{accent-color:var(--primary)}
+
+/* Fase 3/4: Cobranza, ficha 360 y filas de acceso del portal */
+.cob-row{display:flex;align-items:center;gap:8px}
+.cob-row>.row{flex:1;min-width:0}
+.cp-acc{border-top:1px solid var(--line)}
+.cp-acc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.cp-acc-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cp-acc-label{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.cp-acc-val{font-size:15px;font-weight:600;color:var(--tx);word-break:break-all}
+.cp-acc-hint{font-size:12px;color:var(--mu);margin-left:6px}
+.cp-acc-btns{display:flex;gap:8px;flex:none}
+.cp-acc-btns .mini{min-height:44px;padding:0 14px}
+.cp-acc-note{font-size:12px;color:var(--mu);margin-top:8px}
+.cp-detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.cp-detail-actions .btn{flex:1;min-height:48px}

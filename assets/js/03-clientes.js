@@ -292,7 +292,10 @@ function renderReqCards(){
   }).join('');
 
   var activeSubReqs = ADMIN_SUB_REQS.filter(function(r){
-    return (r.type === 'add' && r.status === 'pending') || (r.type === 'cancel' && r.status === 'scheduled');
+    if (!((r.type === 'add' && r.status === 'pending') || (r.type === 'cancel' && r.status === 'scheduled'))) return false;
+    if (REQ_FILTER === 'altas') return r.type === 'add';
+    if (REQ_FILTER === 'bajas') return r.type === 'cancel';
+    return REQ_FILTER === 'all';
   });
 
   var subReqHtml = activeSubReqs.map(function(r){
@@ -335,7 +338,12 @@ function renderReqCards(){
     '</div>';
   }).join('');
 
-  var listHtml = ADMIN_REQS.map(function(r){
+  var listHtml = ADMIN_REQS.filter(function(r){
+    if (REQ_FILTER === 'pagos') return r.type === 'payment';
+    if (REQ_FILTER === 'tickets') return r.type === 'ticket';
+    if (REQ_FILTER === 'altas') return r.type === 'service';
+    return REQ_FILTER === 'all';
+  }).map(function(r){
     if (r.type === 'ticket') {
       return '<div class="card req-card" style="border-left:4px solid var(--primary)">' +
         '<div class="card-header"><div class="kpi-ico blue">'+ic('support_agent')+'</div><div class="grow"><b>' + esc(r.clientName || 'Cliente') + ' · ' + esc(r.category || 'Incidencia') + '</b><small>' + fmtDT(r.createdAt) + '</small></div><span class="chip info">Ticket</span></div>' +
@@ -409,7 +417,8 @@ function reqsView(){
     '<div class="subtabs">' +
       '<button class="subtab ' + (REQ_TAB === 'pending' ? 'on' : '') + '" onclick="REQ_TAB=\'pending\';render()">'+ic('inbox', 'font-size:14px')+' Pendientes (' + totalVisiblePending + ')</button>' +
       '<button class="subtab ' + (REQ_TAB === 'history' ? 'on' : '') + '" onclick="REQ_TAB=\'history\';render()">'+ic('history', 'font-size:14px')+' Historial</button>' +
-    '</div>';
+    '</div>' +
+    (REQ_TAB === 'pending' ? '<div class="filter-bar">' + [['all','Todos'],['pagos','Pagos'],['altas','Altas'],['bajas','Bajas'],['tickets','Tickets']].map(function(f){ return '<button class="f-pill ' + (REQ_FILTER === f[0] ? 'on' : '') + '" onclick="REQ_FILTER=\'' + f[0] + '\';render(true)">' + f[1] + '</button>'; }).join('') + '</div>' : '');
 
   if (REQ_TAB === 'history') return header + renderSubReqHistory();
   if (!totalVisiblePending && !RECENT_ACTIVATIONS.length) {
@@ -942,6 +951,7 @@ function openRegisterPayment(cid, uid){
       months.map(function(m, idx){ return '<label class="chk" style="border:1px solid var(--line);border-radius:12px;padding:10px"><input type="checkbox" class="pay-month" value="' + m + '"' + (idx === 0 ? ' checked' : '') + ' onchange="updatePayPreview(\'' + cid + '\',\'' + uid + '\')"> ' + esc(monthLabelFull(m)) + ' · ' + money(u.amount) + '</label>'; }).join('') + '</div>' +
     '<div class="grid-2"><div><label>Monto recibido</label><input id="payAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + suggested + '" oninput="updatePayPreview(\'' + cid + '\',\'' + uid + '\')"></div>' +
     '<div><label>Fecha</label><input id="payDate" type="date" value="' + toISODate(today()) + '"></div></div>' +
+    '<label>Descuento (opcional)</label><input id="payDisc" type="number" inputmode="decimal" min="0" step="0.01" value="0" oninput="updatePayPreview(\'' + cid + '\',\'' + uid + '\')">' +
     '<label>Método</label><select id="payMethod"><option>Transferencia</option><option>Efectivo</option><option>Somos Lank</option><option>Otro</option></select>' +
     '<p id="payPreview" style="margin-top:10px"></p>' +
     paymentCalendarHtml(u) +
@@ -954,11 +964,12 @@ function paySelection(cid, uid){
   var amount = Math.max(0, parseFloat(($('#payAmt') || {}).value) || 0);
   var credit = Math.max(0, +u.creditBalance || 0);
   var pror = (u.proration && +u.proration.amount > 0) ? +u.proration.amount : 0;
-  var available = Math.round((amount + credit) * 100) / 100;
+  var discount = Math.max(0, parseFloat((($('#payDisc') || {}).value)) || 0);
+  var available = Math.round((amount + credit + discount) * 100) / 100;
   var remaining = available, covered = [];
   if (pror > 0 && remaining >= pror) remaining = Math.round((remaining - pror) * 100) / 100; else if (pror > 0) { /* prorrateo se cubre primero si alcanza; si no, queda abono */ }
   selected.forEach(function(m){ if (remaining >= (+u.amount || 0)) { covered.push(m); remaining = Math.round((remaining - (+u.amount || 0)) * 100) / 100; } });
-  return { c: c, u: u, selected: selected, amount: amount, creditBefore: credit, pror: pror, covered: covered, creditAfter: Math.max(0, remaining), available: available };
+  return { c: c, u: u, selected: selected, amount: amount, discount: discount, creditBefore: credit, pror: pror, covered: covered, creditAfter: Math.max(0, Math.round((remaining - discount) * 100) / 100), available: available };
 }
 function updatePayPreview(cid, uid){
   var el = $('#payPreview'); if (!el) return;
@@ -977,7 +988,8 @@ function saveRegisterPayment(cid, uid){
   if (p.pror > 0 && p.available >= p.pror && p.covered.length) { u.lastClearedProration = { month: p.covered[0], data: u.proration }; delete u.proration; }
   u.creditBalance = p.creditAfter;
   if (!Array.isArray(u.paymentHistory)) u.paymentHistory = [];
-  u.paymentHistory.push({ date: ($('#payDate') || {}).value || toISODate(today()), amount: p.amount, method: ($('#payMethod') || {}).value || 'Transferencia', months: p.covered.slice(), selectedMonths: p.selected.slice(), creditBefore: p.creditBefore, creditAfter: p.creditAfter, at: Date.now() });
+  u.paymentHistory.push({ date: ($('#payDate') || {}).value || toISODate(today()), amount: p.amount, discount: p.discount || 0, method: ($('#payMethod') || {}).value || 'Transferencia', months: p.covered.slice(), selectedMonths: p.selected.slice(), creditBefore: p.creditBefore, creditAfter: p.creditAfter, at: Date.now() });
+  if (typeof ledgerAdd === 'function') ledgerAdd(u, { type: 'pago', amount: p.amount, discount: p.discount || 0, method: ($('#payMethod') || {}).value || 'Transferencia', date: ($('#payDate') || {}).value || toISODate(today()), months: p.covered.slice() });
   save();
   var key = u.name.trim().toLowerCase(), targetUid = (S.portalMap || {})[key];
   if (targetUid && !DEMO_MODE) refreshClientPortalSafe(key, targetUid);
@@ -1112,8 +1124,8 @@ function home(){
         '<div class="kpi-val">' + realClientsCount() + '</div>' +
         '<div class="kpi-sub">En ' + S.accounts.length + (S.accounts.length === 1 ? ' cuenta' : ' cuentas') + '</div>' +
       '</div>' +
-      '<div class="kpi-card">' +
-        '<div class="kpi-top"><div class="kpi-ico purple">'+ic('event_busy')+'</div><span class="kpi-label">Adeudo vencido</span></div>' +
+      '<div class="kpi-card" role="button" tabindex="0" onclick="COB_FILTER=\'vencido\';go(\'cobranza\')" style="cursor:pointer">' +
+        '<div class="kpi-top"><div class="kpi-ico purple">'+ic('event_busy')+'</div><span class="kpi-label">Adeudo vencido · Cobranza</span></div>' +
         '<div class="kpi-val" style="color:' + (totalDebt > 0 ? 'var(--bad)' : 'var(--tx)') + '">' + money(totalDebt) + '</div>' +
          '<div class="kpi-sub">' + (totalDebt > 0 ? 'Cortes ya pasados' : 'Sin atrasos') + '</div>' +
       '</div>' +
@@ -1125,7 +1137,7 @@ function home(){
     '</div>' +
     ownBlock(totMonth) +
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 12px">' +
-      '<h2 style="margin:0">'+ic('calendar_today', 'color:var(--primary)')+' Cobros y vencimientos</h2>' +
+      '<h2 style="margin:0">'+ic('calendar_today', 'color:var(--primary)')+' Cobros y vencimientos</h2><button class="mini primary" onclick="go(\'cobranza\')">Abrir Cobranza</button>' +
       '<div class="search-box" style="margin:0;min-width:220px;flex:1;max-width:300px">'+ic('search')+'<input type="search" data-search-id="home" autocomplete="off" placeholder="Filtrar cobros..." value="' + esc(HOME_SEARCH) + '" oninput="HOME_SEARCH=this.value;renderHomeChargesOnly()"></div>' +
     '</div>';
 
@@ -1733,7 +1745,8 @@ function renderClientsCards(q){
       }).join('') +
       auditMiniHtml +
       '<div class="grid-2" style="margin-top:10px"><button class="btn" onclick="editClient(' + gi + ')">'+ic('edit')+' Editar cliente</button><button class="btn g" style="white-space:nowrap" onclick="ticketCli(' + gi + ')">'+ic('receipt')+' Estado de cuenta</button></div>' +
-      '<button class="btn g" style="width:100%;margin-top:10px" onclick="openPortalPublish(' + gi + ')">'+ic('public')+' Portal / Código</button></div>';
+      '<button class="btn g" style="width:100%;margin-top:10px" onclick="openPortalPublish(' + gi + ')">'+ic('public')+' Portal / Código</button>' +
+      '<button class="btn" style="width:100%;margin-top:10px" onclick="openClient360(' + gi + ')">'+ic('person')+' Ficha 360 · Pagos y notas</button></div>';
     }
 
     var contactRows =
@@ -1793,6 +1806,7 @@ function cliData(g){
       cancelEffectiveText: effDt ? fmt(effDt) : (x.u.cancelEffectiveDate || ''),
       isUpToDate: b.isUpToDate,
       paused: !!x.u.paused,
+      lastPayment: (function(){ var ph = (x.u.paymentHistory || []).filter(function(pp){ return !pp.annulled; }); var lp = ph[ph.length - 1]; return lp ? { date: lp.date || '', amount: +lp.amount || 0, months: lp.months || [] } : null; })(),
       logo: x.c.logo || '',
       mode: x.c.mode || 'cred',
       login: x.u.paused ? '' : (x.c.login || ''),

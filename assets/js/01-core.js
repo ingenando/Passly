@@ -46,7 +46,8 @@ function busyPill(txt){
 }
 var PORTAL_DATA = null, PORTAL_TAB = 'home', CLIENT_SVC_IDX = -2, CATALOG_DATA = [], CLIENT_REQS = [], CLIENT_NOTICES = [], CLIENT_PORTAL_ACTIVE = false, CLIENT_NOTIF_STARTED = false;
 var CLIENT_SUB_REQS = [], ADMIN_SUB_REQS = [], ADMIN_AUDIT_LOGS = [], CLIENT_PW_TIMERS = {};
-var AUDIT_FILTER = 'today', AUDIT_SEARCH = '', AUDIT_PERSON = '', REQ_TAB = 'pending';
+var AUDIT_FILTER = 'today', AUDIT_SEARCH = '', AUDIT_PERSON = '', REQ_TAB = 'pending', REQ_FILTER = 'all';
+var COB_FILTER = 'all', COB_SEARCH = '', CLIENT360_KEY = '', CLIENT360_TAB = 'servicios', PENDING_RENDER = false;
 var AUDIT_SEL = '', AUDIT_DETAIL_OPEN = false, AUDIT_ACK = {}, AUDIT_DETAIL_TXT = ''; /* Fase 4: estado de presentación de Actividad */
 var PENDING_SUB_REQUEST_ID = null, PENDING_SUB_PRORRATEO = null;
 var unsubClientReqs = null;
@@ -224,6 +225,9 @@ function sanitizeState(obj){
   if (!obj.clientEmails || typeof obj.clientEmails !== 'object') obj.clientEmails = {};
   if (!obj.portalRevoked || typeof obj.portalRevoked !== 'object') obj.portalRevoked = {};
   if (!obj.pendingInvites || typeof obj.pendingInvites !== 'object') obj.pendingInvites = {};
+  if (!obj.clientNotes || typeof obj.clientNotes !== 'object') obj.clientNotes = {};
+  if (!obj.clientStatus || typeof obj.clientStatus !== 'object') obj.clientStatus = {};
+  if (!obj.clientBilling || typeof obj.clientBilling !== 'object') obj.clientBilling = {};
   /* EmailJS ya no se usa (correos por Resend/Worker): se limpian sus
      claves viejas para que no queden guardadas ni se vuelvan a pedir. */
   if (obj.settings) { delete obj.settings.ejsService; delete obj.settings.ejsTemplate; delete obj.settings.ejsKey; }
@@ -538,14 +542,17 @@ function calcularProrrateo(precioMensual, fechaCorteStr, fechaSolicitud){
   };
 }
 
-function render(){
+function render(force){
+  var __ae0 = document.activeElement;
+  if (!force && __ae0 && __ae0.dataset && __ae0.dataset.searchId && USER_ROLE === 'admin') { PENDING_RENDER = true; return; }
+  PENDING_RENDER = false;
   var __focusId = '', __focusVal = '', __focusPos = null;
   try { var __ae = document.activeElement; if (__ae && __ae.dataset && __ae.dataset.searchId) { __focusId = __ae.dataset.searchId; __focusVal = __ae.value; __focusPos = __ae.selectionStart; } } catch(e){}
   try {
     document.body.className = 'admin-mode';
     document.body.style.paddingBottom = '';
     var nav = $('#mainNav'); if (nav) nav.style.display = 'flex';
-    var views = { home: home, reqs: reqsView, accts: accts, clients: clients, audit: auditView, sets: sets, profile: profileView, security: securityView };
+    var views = { home: home, reqs: reqsView, accts: accts, clients: clients, audit: auditView, sets: sets, profile: profileView, security: securityView, cobranza: cobranzaView, cliente360: cliente360View };
     var viewHtml = (views[view] || home)();
     var reqCount = getTotalPendingReqsCount();
     var admName = adminDisplayName();
@@ -559,6 +566,7 @@ function render(){
             '<button class="sb-item ' + (view === 'reqs' ? 'on' : '') + '" onclick="go(\'reqs\')"><span class="sb-item-left">'+ic('notifications_active')+' Solicitudes</span>' + (reqCount ? '<span class="sb-pill-cnt">' + reqCount + '</span>' : '') + '</button>' +
             '<button class="sb-item ' + (view === 'accts' ? 'on' : '') + '" onclick="go(\'accts\')"><span class="sb-item-left">'+ic('dataset')+' Cuentas</span></button>' +
             '<button class="sb-item ' + (view === 'clients' ? 'on' : '') + '" onclick="go(\'clients\')"><span class="sb-item-left">'+ic('group')+' Clientes</span></button>' +
+            '<button class="sb-item ' + (view === 'cobranza' ? 'on' : '') + '" onclick="go(\'cobranza\')"><span class="sb-item-left">'+ic('payments')+' Cobranza</span></button>' +
             '<button class="sb-item ' + ((view === 'security' || view === 'audit') ? 'on' : '') + '" onclick="go(\'security\')"><span class="sb-item-left">'+ic('shield')+' Seguridad</span>' + (ADMIN_AUDIT_LOGS.length ? '<span class="sb-pill-cnt">' + ADMIN_AUDIT_LOGS.length + '</span>' : '') + '</button>' +
             '<button class="sb-item ' + (view === 'sets' ? 'on' : '') + '" onclick="go(\'sets\')"><span class="sb-item-left">'+ic('settings')+' Ajustes</span></button>' +
           '</div>' +
@@ -571,7 +579,7 @@ function render(){
     var topbarHtml =
       '<header class="topbar">' +
         '<div class="tb-brand-mob"><img src="logo.png" alt="Passly" onerror="this.style.display=\'none\'"><b>Passly</b></div>' +
-        '<div class="tb-search">'+ic('search')+'<input type="search" data-search-id="topbar" autocomplete="off" placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view!==\'clients\'){view=\'clients\';histPush();render();}else{renderClientsListOnly();}"></div>' +
+        '<div class="tb-search">'+ic('search')+'<input type="search" data-search-id="topbar" autocomplete="off" placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view===\'clients\'){renderClientsListOnly();}" onkeydown="if(event.key===\'Enter\'){event.preventDefault();go(\'clients\');}"></div>' +
         '<div class="tb-right">' + demoTopHtml() +
           '<button class="icon-circle" type="button" title="Cambiar tema" aria-label="Cambiar tema" onclick="cycleQuickTheme()">'+ic('contrast', 'font-size:18px')+'</button>' +
           '<button class="icon-circle' + ((view === 'security' || view === 'audit') ? ' on' : '') + '" type="button" title="Seguridad" aria-label="Seguridad" onclick="go(\'security\')">'+ic('shield', 'font-size:18px')+'</button>' +
@@ -607,7 +615,8 @@ function render(){
     $('#app').innerHTML = '<div class="content-area"><div class="card" style="text-align:center"><h2>Error al mostrar datos</h2><p>' + esc(err.message) + '</p><button class="btn" style="margin-top:16px" onclick="localStorage.removeItem(KEY);location.reload()">Restablecer vista local</button></div></div>';
   }
 }
-function go(v){ if (v !== view) { view = v; histPush(); } render(); window.scrollTo(0,0); }
+function go(v){ if (v !== view) { view = v; histPush(); } render(true); window.scrollTo(0,0); }
+document.addEventListener('focusout', function(e){ if (PENDING_RENDER && e.target && e.target.dataset && e.target.dataset.searchId) setTimeout(function(){ if (PENDING_RENDER && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.searchId)) render(true); }, 60); });
 /* Historial interno (18 dic 2026): atrás del navegador regresa dentro
    de Passly (sección admin, pestaña del portal, sheet/modal), no a la
    página anterior. Cada navegación empuja una entrada; popstate
@@ -645,7 +654,7 @@ document.addEventListener('keydown', function(e){
   }
 });
 function toast(t){ var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(function(){ e.remove(); }, 2300); }
-function copyTxt(t){ vib(30); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('Copiado'); }); else { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('Copiado'); } catch(e){} a.remove(); } }
+function copyTxt(t){ vib(30); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('¡Copiado!'); }); else { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('¡Copiado!'); } catch(e){} a.remove(); } }
 function pwGet(id, fn){ var c = findAcc(id); if (DEMO_MODE) { fn(c.pw || ''); return; } withKey(function(){ dec(c.pw).then(fn); }); }
 function pwView(id){ var e = $('#pw-' + id); if (e.dataset.v) { e.textContent = '••••••••'; delete e.dataset.v; return; } pwGet(id, function(t){ e.textContent = t; e.dataset.v = "1"; setTimeout(function(){ e.textContent = '••••••••'; delete e.dataset.v; }, 15000); }); }
 function pwCopy(id){ pwGet(id, copyTxt); }
