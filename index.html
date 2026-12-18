@@ -1076,16 +1076,16 @@ html[data-theme="oled"] .sidebar{background:#000}
 @media (max-width:899px){
   .topbar,.cp-topbar{
     background:color-mix(in srgb,var(--bg) 72%,transparent);
-    -webkit-backdrop-filter:blur(18px) saturate(160%);
-    backdrop-filter:blur(18px) saturate(160%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    backdrop-filter:blur(18px) saturate(140%);
     border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
   nav.mobile-nav,.cp-nav{
     left:14px;right:14px;
     bottom:calc(12px + env(safe-area-inset-bottom,0px));
     border-radius:30px;padding:6px;
     background:color-mix(in srgb,var(--surface) 68%,transparent);
-    -webkit-backdrop-filter:blur(22px) saturate(170%);
-    backdrop-filter:blur(22px) saturate(170%);
+    -webkit-backdrop-filter:blur(22px) saturate(150%);
+    backdrop-filter:blur(22px) saturate(150%);
     border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
     box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 1px 0 color-mix(in srgb,var(--tx) 14%,transparent)}
   .nav-btn,.cp-nav-btn{border-radius:9999px}
@@ -1098,22 +1098,20 @@ html[data-theme="oled"] .sidebar{background:#000}
     box-shadow:0 16px 40px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.10)}
 }
 
-/* AJUSTE 18 DIC (2): azul vivo, Seguridad en el escudo, perfil página
+/* AJUSTE 18 DIC (2): Seguridad en el escudo, perfil página
    completa y portal cliente con el mismo lenguaje visual que admin. */
-:root{--primary-vivid:#0066ff;--on-primary-vivid:#fff}
+:root{--primary-vivid:#2563eb;--on-primary-vivid:#fff}
 .btn:not(.g):not(.d):not(.w):not(.mp):not(.ok),.mini.primary,.demo-pill,
 .nav-btn.on,.cp-nav-btn.on,.sb-item.on,.sets-sub-item.on,.subtab.on,
 .f-pill.on,.c-pill.on,.q-pill.on,.cli-pick-pill.on,.chip-filter.on,
 .avatar-circle,.cp-avatar-btn .avatar-circle{
   background:var(--primary-vivid);color:var(--on-primary-vivid);font-weight:700;
-  box-shadow:0 8px 24px color-mix(in srgb,var(--primary-vivid) 42%,transparent)}
-.btn.d{background:#e11d48;border-color:#e11d48;color:#fff;font-weight:700;
-  box-shadow:0 8px 24px rgba(225,29,72,.35)}
-.btn.ok{background:#047857;border-color:#047857;color:#fff;font-weight:700;
-  box-shadow:0 8px 24px rgba(4,120,87,.32)}
-.chip.ok,.status-dot.ok,.chip-state.ok{background:color-mix(in srgb,var(--ok) 20%,transparent)}
-.chip.warn,.status-dot.warn,.chip-state.warn{background:color-mix(in srgb,var(--warn-line) 20%,transparent)}
-.chip.bad,.status-dot.bad,.chip-state.bad{background:color-mix(in srgb,var(--bad) 20%,transparent)}
+  box-shadow:0 6px 18px color-mix(in srgb,var(--primary-vivid) 26%,transparent)}
+.btn.d{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.chip.ok,.status-dot.ok,.chip-state.ok{background:var(--ok-bg)}
+.chip.warn,.status-dot.warn,.chip-state.warn{background:var(--warn-bg)}
+.chip.bad,.status-dot.bad,.chip-state.bad{background:var(--bad-bg)}
 .icon-circle.on{border-color:var(--primary-vivid);color:var(--primary-vivid);
   background:color-mix(in srgb,var(--primary-vivid) 16%,transparent)}
 /* Portal: negro real, bordes curvos y Cuenta Material 3 Expressive */
@@ -1149,13 +1147,13 @@ html[data-theme="oled"] body.client-mode,html[data-theme="oled"] .cp-detail{back
 @media (min-width:900px){
   .cp-topbar{position:sticky;top:0;z-index:41;
     background:color-mix(in srgb,var(--bg) 78%,transparent);
-    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+    -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
   .cp-nav{position:sticky;top:65px;z-index:40;height:64px;border-bottom:1px solid var(--line);
     background:color-mix(in srgb,var(--bg) 72%,transparent);
-    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+    -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
   .cp-nav-inner{height:64px;align-items:center}
   .cp-nav-btn{min-height:48px;border-radius:9999px}
-  .cp-nav-btn.on{box-shadow:0 8px 24px color-mix(in srgb,var(--primary-vivid) 42%,transparent)}
+  .cp-nav-btn.on{box-shadow:0 6px 18px color-mix(in srgb,var(--primary-vivid) 26%,transparent)}
 }
 /* Perfil admin como página y filas de Seguridad */
 .profile-hero{background:var(--surface);border:1px solid var(--line);border-radius:24px;
@@ -1305,13 +1303,13 @@ function applyTheme(theme, accent){
     oled: {
       bg:'#000000', sb:'#000000', sf:'#0a0a0a', sc:'#050505', sh:'#171717', sx:'#262626',
       ln:'#262626', ls:'#1a1a1a', tx:'#fafafa', mu:'#a3a3a3', cs:'dark',
-      ok:'#22c55e', okBg:'rgba(34,197,94,.18)', bad:'#fb7185', badBg:'rgba(251,113,133,.18)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.18)', warnLn:'#f59e0b',
+      ok:'#4ade80', okBg:'rgba(74,222,128,.16)', bad:'#f87171', badBg:'rgba(248,113,113,.16)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.16)', warnLn:'#f59e0b',
       shSm:'none', shMd:'0 16px 40px rgba(0,0,0,0.75)'
     },
     slate: {
       bg:'#0d1117', sb:'#0d1117', sf:'#161b22', sc:'#0d1117', sh:'#21262d', sx:'#30363d',
       ln:'#30363d', ls:'#21262d', tx:'#e6edf3', mu:'#8b949e', cs:'dark',
-      ok:'#22c55e', okBg:'rgba(34,197,94,.18)', bad:'#fb7185', badBg:'rgba(251,113,133,.18)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.18)', warnLn:'#f59e0b',
+      ok:'#4ade80', okBg:'rgba(74,222,128,.16)', bad:'#f87171', badBg:'rgba(248,113,113,.16)', warn:'#fbbf24', warnBg:'rgba(251,191,36,.16)', warnLn:'#f59e0b',
       shSm:'none', shMd:'0 16px 40px rgba(0,0,0,0.55)'
     }
   };
@@ -1342,15 +1340,16 @@ function applyTheme(theme, accent){
      de Claude); en oscuro manda el azul claro Material #a8c7fa con texto
      oscuro encima. Un acento elegido por el usuario sobrescribe --primary. */
   var isDefaultAccent = (a === '#2563eb');
-  var primary = isDefaultAccent ? (t === 'light' ? '#0066ff' : '#2f7bff') : a;
+  var primary = (isDefaultAccent && t !== 'light') ? '#a8c7fa' : a;
   var rgb = hexToRgb(primary);
   var lum = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b);
   r.setProperty('--primary', primary);
   r.setProperty('--primary-container', (isDefaultAccent && t === 'light') ? '#dbeafe' : 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + (t === 'light' ? '0.11' : '0.14') + ')');
-  r.setProperty('--on-primary', isDefaultAccent ? '#ffffff' : (lum > 165 ? '#000000' : '#ffffff'));
-  r.setProperty('--primary-ink', isDefaultAccent ? (t === 'light' ? '#0052cc' : '#5ea0ff') : primary);
-  r.setProperty('--primary-vivid', vividAccent(a));
-  r.setProperty('--on-primary-vivid', '#ffffff');
+  r.setProperty('--on-primary', (isDefaultAccent && t !== 'light') ? '#0d1117' : (lum > 165 ? '#000000' : '#ffffff'));
+  r.setProperty('--primary-ink', (t === 'light' && isDefaultAccent) ? '#1d4ed8' : primary);
+  /* Saturación original: sin impulso de viveza, el acento tal cual. */
+  r.setProperty('--primary-vivid', primary);
+  r.setProperty('--on-primary-vivid', (isDefaultAccent && t !== 'light') ? '#0d1117' : (lum > 165 ? '#000000' : '#ffffff'));
 
   var meta = document.getElementById('metaTheme');
   if (meta) meta.setAttribute('content', pal.bg);
@@ -1651,6 +1650,8 @@ var ICONS = {
   'content_copy': '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   'contrast': '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18V3z" fill="currentColor" stroke="none"/>',
   'credit_card': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/>',
+  'file_download': '<path d="M12 4v11M7.5 11L12 15.5 16.5 11"/><path d="M4.5 19.5h15"/>',
+  'file_upload': '<path d="M12 15.5v-11M7.5 9L12 4.5 16.5 9"/><path d="M4.5 19.5h15"/>',
   'dataset': '<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5V12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V5.5"/><path d="M4 12v6.5c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V12"/>',
   'delete': '<path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6.5 7l.9 12.2A1 1 0 0 0 8.4 20h7.2a1 1 0 0 0 1-.8L17.5 7"/><path d="M10 11v6M14 11v6"/>',
   'devices': '<rect x="2.5" y="4" width="14" height="11" rx="2"/><path d="M6 19h7"/><rect x="16.5" y="9" width="5" height="11" rx="1.5"/>',
@@ -6306,8 +6307,44 @@ function saveEmailJsOnly(){
   S.settings.ejsKey = $('#sEjsK').value.trim();
   save(); toast('Configuración de EmailJS guardada'); render();
 }
-function backup(){ openS('<h2>Respaldo JSON</h2><textarea id="bkText">' + esc(JSON.stringify(S)) + '</textarea><div class="acts"><button class="btn g" onclick="copyTxt($(\'#bkText\').value)">Copiar</button><button class="btn" onclick="imp()">Importar</button></div><p id="msg" style="margin-top:10px"></p>'); }
-function imp(){ try { var d = JSON.parse($('#bkText').value); if (!d || !Array.isArray(d.accounts)) throw 0; S = sanitizeState(d); S.lastBackup = Date.now(); applyTheme(); save(); closeS(); render(); toast('Datos restaurados'); } catch (e) { say('JSON inválido'); } }
+function backup(){
+  openS('<h2>' + ic('cloud_sync') + ' Respaldo y exportar</h2>' +
+    '<p>Descarga tu respaldo como archivo JSON o importa uno que hayas guardado antes. Importar reemplaza los datos actuales.</p>' +
+    '<div class="acts" style="flex-direction:column;align-items:stretch">' +
+    '<button type="button" class="btn" onclick="downloadBackup()">' + ic('file_download') + ' Descargar respaldo JSON</button>' +
+    '<button type="button" class="btn g" onclick="document.getElementById(\'bkFile\').click()">' + ic('file_upload') + ' Importar JSON</button>' +
+    '<input id="bkFile" type="file" accept=".json,application/json" style="display:none" onchange="impFile(this)">' +
+    '</div><p id="msg" style="margin-top:10px"></p>');
+}
+function downloadBackup(){
+  try {
+    var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'passly-respaldo-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    S.lastBackup = Date.now(); save();
+    toast('Respaldo descargado');
+  } catch (e) { say('No se pudo descargar el respaldo'); }
+}
+function impFile(inp){
+  var f = inp.files && inp.files[0];
+  inp.value = '';
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try {
+      var d = JSON.parse(String(r.result || ''));
+      if (!d || !Array.isArray(d.accounts)) throw 0;
+      if (!confirm('Importar este respaldo reemplaza tus datos actuales. ¿Continuar?')) return;
+      S = sanitizeState(d); S.lastBackup = Date.now(); applyTheme(); save(); closeS(); render(); toast('Datos restaurados');
+    } catch (e) { say('JSON inválido: el archivo no es un respaldo de Passly'); }
+  };
+  r.onerror = function(){ say('No se pudo leer el archivo'); };
+  r.readAsText(f);
+}
 
 var SEL = '';
 var PLAT = [['netflix','Netflix','#e50914','N'],['hbo','Max','#002be7','max'],['prime','Prime Video','#00a8e1','prime'],['disney','Disney+','#113ccf','D+'],['spotify','Spotify','#1db954','S'],['youtube','YouTube','#ff0033','▶'],['apple','Apple TV+','#2c2c31','tv+'],['paramount','Paramount+','#0064ff','P+'],['crunchy','Crunchyroll','#f47521','CR'],['vix','ViX','#ff6a00','ViX'],['canva','Canva','#00a7b0','C'],['google','Google One','#4285f4','1']];
