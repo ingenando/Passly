@@ -733,7 +733,7 @@ function auditView(){
     auditAlertHtml(alerts) +
     '<div class="audit-md"><div class="audit-main">' +
       '<select class="audit-person" onchange="AUDIT_PERSON=this.value;renderAuditListOnly()"><option value="">Todas las personas</option>' + persons.map(function(n){ return '<option value="' + esc(n) + '"' + (AUDIT_PERSON === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
-      '<div class="search-box">' + ic('search') + '<input type="search" autocomplete="off" placeholder="Buscar por cliente, plataforma, ciudad o IP..." value="' + esc(AUDIT_SEARCH) + '" oninput="AUDIT_SEARCH=this.value;renderAuditListOnly()"></div>' +
+      '<div class="search-box">' + ic('search') + '<input type="search" data-search-id="audit" autocomplete="off" placeholder="Buscar por cliente, plataforma, ciudad o IP..." value="' + esc(AUDIT_SEARCH) + '" oninput="AUDIT_SEARCH=this.value;renderAuditListOnly()"></div>' +
       '<div id="auditListWrap">' + auditListHtml(filtered, alerts, sel) + '</div>' +
       '<p style="font-size:12px;color:var(--mu);margin:10px 4px 0">Se registran ciudad (aprox. por IP) y dispositivo de cada acceso.</p>' +
     '</div>' +

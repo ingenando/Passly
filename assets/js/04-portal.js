@@ -227,7 +227,7 @@ function renderClientPortal(){
   }).join('');
 
   var hasBalance = +d.totalPay > 0;
-  var pastDue = +d.pastDebt > 0 || activeRows.some(function(r){ return !r.isUpToDate && r.shortStatus === 'Vencido'; });
+  var pastDue = (+d.overdueDebt || +d.pastDebt || 0) > 0 || activeRows.some(function(r){ return !r.isUpToDate && r.shortStatus === 'Vencido'; });
   var paymentStatus = pendingPayReq ? 'Pago en revisión' : (pastDue ? 'Pago vencido' : (hasBalance ? 'Pago pendiente' : 'Al corriente'));
   var paymentTone = pendingPayReq ? 'info' : (pastDue ? 'bad' : (hasBalance ? 'warn' : 'ok'));
   var paymentAction = pendingPayReq ? 'Ver reporte' : (hasBalance ? 'Ver opciones para pagar' : 'Ver pagos');
@@ -270,7 +270,7 @@ function renderClientPortal(){
 
     var pendingCount = activeRows.filter(function(r){ return !r.isUpToDate; }).length;
     var stateTxt = pendingPayReq ? 'Tu pago está en revisión'
-      : (d.pastDebt > 0 ? 'Tienes pagos vencidos'
+      : ((+d.overdueDebt || +d.pastDebt || 0) > 0 ? 'Tienes pagos vencidos'
       : (pendingCount > 0 ? ('Tienes ' + pendingCount + (pendingCount === 1 ? ' pago' : ' pagos') + ' por vencer')
       : 'Estás al corriente'));
 

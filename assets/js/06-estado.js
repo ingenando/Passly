@@ -52,8 +52,9 @@ async function shareOrDownloadStatementImage(){
   var nextTxt = nextRow ? ('Próximo corte ' + (nextRow.nextCycleText || ('día ' + (nextRow.day || ''))) + ' · ' + nextRow.svc) : '';
 
   var detailLines = [];
-  if ((+d.pastDebt || 0) > 0) detailLines.push(['Saldo vencido', money(d.pastDebt), '#f87171']);
-  if ((+d.curDue || 0) > 0) detailLines.push(['Ciclo actual', money(d.curDue), '#fafafa']);
+  if ((+d.overdueDebt || +d.pastDebt || 0) > 0) detailLines.push(['Saldo vencido', money(d.overdueDebt || d.pastDebt), '#f87171']);
+  if ((+d.upcomingDue || 0) > 0) detailLines.push(['Ciclo actual / próximo', money(d.upcomingDue), '#fafafa']);
+  if ((+d.creditBalance || 0) > 0) detailLines.push(['Saldo a favor aplicado', '-' + money(Math.min(d.creditBalance, (d.overdueDebt||0)+(d.upcomingDue||0)+(d.prorationTotal||0))), '#4ade80']);
   if ((+d.prorationTotal || 0) > 0) detailLines.push(['Prorrateo (cargo único)', money(d.prorationTotal), '#a8c7fa']);
 
   var W = 760, PAD = 48, rowH = 92;
@@ -266,15 +267,18 @@ function ticket(cid, id){
     name: u.name,
     date: new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }),
     pastDebt: bill.pastDebt,
+    overdueDebt: bill.overdueDebt,
+    upcomingDue: bill.upcomingDue,
+    creditBalance: bill.creditBalance || 0,
     curDue: bill.curDue,
     prorationTotal: bill.prorationDue || 0,
     totalPay: bill.totalPay,
     incPw: false,
     billing: (S.clientBilling && S.clientBilling[u.name.trim().toLowerCase()]) || 'propia',
-    rows: [{ cid: c.id, svc: c.name, pfl: u.pfl || '', pin: u.pin || '', day: u.day || 1, amt: +u.amount || 0, totalPay: bill.totalPay, statusText: bill.statusText, shortStatus: bill.shortStatus, badgeCls: bill.badgeCls, nextCycleText: bill.nextCycleText, nextDueISO: bill.nextDueISO || '', paused: !!u.paused, cancelScheduled: !!u.cancelScheduled, isUpToDate: bill.isUpToDate, logo: c.logo || '', mode: c.mode || 'cred', login: c.login || '', hasPw: !!c.pw, pw: '' }]
+    rows: [{ cid: c.id, svc: cleanSvcName(c.name), pfl: u.pfl || '', pin: u.pin || '', day: u.day || 1, amt: +u.amount || 0, totalPay: bill.totalPay, statusText: bill.statusText, shortStatus: bill.shortStatus, badgeCls: bill.badgeCls, nextCycleText: bill.nextCycleText, nextDueISO: bill.nextDueISO || '', paused: !!u.paused, cancelScheduled: !!u.cancelScheduled, isUpToDate: bill.isUpToDate, logo: c.logo || '', mode: c.mode || 'cred', login: c.login || '', hasPw: !!c.pw, pw: '' }]
   };
   var prorTxtLine = (bill.prorationDue > 0) ? ('\n• Prorrateo (cargo único' + (bill.prorationDays ? ' ' + bill.prorationDays + 'd' : '') + '): ' + money(bill.prorationDue)) : '';
-  TB = 'ESTADO DE CUENTA — Passly\nCliente: ' + u.name + '\nServicio: ' + c.name + (u.pfl ? ' (' + u.pfl + (u.pin ? ' • PIN ' + u.pin : '') + ')' : '') + '\nEstatus: ' + bill.statusText + '\n\n• Saldo vencido: ' + money(bill.pastDebt) + '\n• Ciclo actual: ' + money(bill.curDue) + prorTxtLine + '\n• Total a pagar: ' + (bill.isUpToDate ? '$0 (Al corriente)' : money(bill.totalPay)) + payInfo();
+  TB = 'ESTADO DE CUENTA — Passly\nCliente: ' + u.name + '\nServicio: ' + c.name + (u.pfl ? ' (' + u.pfl + (u.pin ? ' • PIN ' + u.pin : '') + ')' : '') + '\nEstatus: ' + bill.statusText + '\n\n• Saldo vencido: ' + money(bill.overdueDebt) + '\n• Ciclo actual/próximo: ' + money(bill.upcomingDue) + (bill.creditBalance > 0 ? '\n• Saldo a favor: ' + money(bill.creditBalance) : '') + prorTxtLine + '\n• Total a pagar: ' + (bill.isUpToDate ? '$0 (Al corriente)' : money(bill.totalPay)) + payInfo();
   TK = TB; PH = u.phone || '';
   var opt = (c.mode !== 'fam' && (c.login || c.pw)) ? (c.pw && !KEY_CRYPTO ? '<button class="mini" style="margin-top:14px" onclick="withKey(function(){ticket(\'' + cid + '\',\'' + id + '\')})">Desbloquear para adjuntar clave</button>' : '<label class="chk"><input type="checkbox" id="inc" onchange="tkPw(\'' + cid + '\')"> Incluir usuario y contraseña</label>') : '';
   openS('<h2>Estado de cuenta</h2><div class="tkc" style="white-space:pre-wrap;font-family:&quot;IBM Plex Mono&quot;,ui-monospace,Menlo,Consolas,monospace;font-size:13px" id="tk"></div>' + opt +
@@ -320,7 +324,8 @@ function pwdNotice(cid){
 function cliText(){
   var d = CT, lines = ['ESTADO DE CUENTA — Passly', 'Cliente: ' + d.name, 'Fecha: ' + d.date, '', 'Detalle de servicios:'];
   d.rows.forEach(function(r){ lines.push('• ' + r.svc + (r.pfl ? ' [' + r.pfl + ']' : '') + ': ' + (r.isUpToDate ? 'Al corriente — Próx: ' + r.nextCycleText : money(r.totalPay) + ' (' + r.statusText + ')')); });
-  lines.push('', 'Saldo vencido: ' + money(d.pastDebt), 'Ciclo actual: ' + money(d.curDue));
+  lines.push('', 'Saldo vencido: ' + money(d.overdueDebt || d.pastDebt), 'Ciclo actual/próximo: ' + money(d.upcomingDue || 0));
+  if (+d.creditBalance > 0) lines.push('Saldo a favor: ' + money(d.creditBalance));
   if (+d.prorationTotal > 0) lines.push('Prorrateo (cargo único): ' + money(d.prorationTotal));
   lines.push('TOTAL A PAGAR: ' + (d.totalPay > 0 ? money(d.totalPay) : '$0 (Al corriente)'));
   if (d.incPw) { var creds = d.rows.filter(function(r){ return !r.paused && r.mode !== 'fam' && (r.login || r.pw); }); if (creds.length) { lines.push('', 'Accesos:'); creds.forEach(function(r){ lines.push('— ' + r.svc + ': ' + (r.login || '-') + (r.pw ? ' / ' + r.pw : '')); }); } }
@@ -334,7 +339,7 @@ function ticketCli(i){
   var needsUnlock = d.rows.some(function(r){ return r.mode !== 'fam' && r.hasPw; }) && !KEY_CRYPTO;
   var optCred = hasAnyCred ? (needsUnlock ? '<button class="mini" style="margin-top:12px" onclick="withKey(function(){ticketCli(' + i + ')})">Desbloquear claves</button>' : '<label class="chk"><input type="checkbox" id="incCli" onchange="toggleCliPw()"> Incluir correos y contraseñas</label>') : '';
   var prorLineHtml = (+d.prorationTotal > 0) ? '<div class="tt"><span>Prorrateo (cargo único)</span><b style="color:var(--primary)">' + money(d.prorationTotal) + '</b></div>' : '';
-  openS('<h2>Estado de cuenta — ' + esc(d.name) + '</h2><div class="tkc">' + d.rows.map(function(r){ return '<div class="tr">' + badge({ logo: r.logo, name: r.svc }, 1) + '<div class="grow"><b>' + esc(r.svc) + '</b><small>' + esc(r.statusText) + '</small></div><div class="ta"><b>' + (r.isUpToDate ? '$0' : money(r.totalPay)) + '</b><span class="chip ' + r.badgeCls + '">' + esc(r.shortStatus) + '</span></div></div>'; }).join('') + '<div class="tt"><span>Saldo vencido</span><b>' + money(d.pastDebt) + '</b></div><div class="tt"><span>Ciclo actual</span><b>' + money(d.curDue) + '</b></div>' + prorLineHtml + '<div class="tt total"><span>Total a pagar</span><b style="color:' + (d.totalPay > 0 ? 'var(--primary)' : 'var(--ok)') + '">' + (d.totalPay > 0 ? money(d.totalPay) : '$0') + '</b></div></div>' + optCred +
+  openS('<h2>Estado de cuenta — ' + esc(d.name) + '</h2><div class="tkc">' + d.rows.map(function(r){ return '<div class="tr">' + badge({ logo: r.logo, name: r.svc }, 1) + '<div class="grow"><b>' + esc(r.svc) + '</b><small>' + esc(r.statusText) + '</small></div><div class="ta"><b>' + (r.isUpToDate ? '$0' : money(r.totalPay)) + '</b><span class="chip ' + r.badgeCls + '">' + esc(r.shortStatus) + '</span></div></div>'; }).join('') +  '<div class="tt"><span>Saldo vencido</span><b>' + money(d.overdueDebt || d.pastDebt) + '</b></div><div class="tt"><span>Ciclo actual/próximo</span><b>' + money(d.upcomingDue || 0) + '</b></div>' + ((+d.creditBalance > 0) ? '<div class="tt"><span>Saldo a favor</span><b style="color:var(--ok)">' + money(d.creditBalance) + '</b></div>' : '') + prorLineHtml + '<div class="tt total"><span>Total a pagar</span><b style="color:' + (d.totalPay > 0 ? 'var(--primary)' : 'var(--ok)') + '">' + (d.totalPay > 0 ? money(d.totalPay) : '$0') + '</b></div></div>' + optCred +
     '<div class="acts"><button class="btn" onclick="shareOrDownloadStatementImage()">'+ic('image')+' Enviar / Guardar Imagen</button></div>' +
     '<div class="acts" style="margin-top:10px"><button class="btn g" onclick="copyTxt(cliText())">'+ic('content_copy')+' Copiar texto</button>' + (g.phone ? '<a class="btn w" id="waCli" target="_blank" rel="noopener" href="' + waLink(g.phone, cliText()) + '">'+ic('chat')+' WhatsApp</a>' : '') + '</div>');
 }

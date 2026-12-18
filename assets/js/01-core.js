@@ -217,7 +217,7 @@ if (FIREBASE_CONFIG.apiKey && window.firebase) {
 function sanitizeState(obj){
   if (!obj || typeof obj !== 'object') obj = {};
   if (!Array.isArray(obj.accounts)) obj.accounts = [];
-  obj.accounts.forEach(function(c){ if (c && !Array.isArray(c.users)) c.users = []; });
+  obj.accounts.forEach(function(c){ if (!c) return; if (!Array.isArray(c.users)) c.users = []; if (c.name) c.name = cleanSvcName(c.name); });
   if (!obj.settings || typeof obj.settings !== 'object') obj.settings = {};
   if (!obj.portalMap || typeof obj.portalMap !== 'object') obj.portalMap = {};
   if (!obj.clientTags || typeof obj.clientTags !== 'object') obj.clientTags = {};
@@ -401,6 +401,9 @@ function fmt(d){ return d.toLocaleDateString('es-MX', { day: 'numeric', month: '
 function fmtDT(ts){ if (!ts) return ''; return new Date(ts).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
 function monthLabel(mStr){ if (!mStr) return ''; var p = mStr.split('-').map(Number); return new Date(p[0], p[1] - 1, 1).toLocaleDateString('es-MX', { month: 'short' }); }
 function monthLabelFull(mStr){ if (!mStr) return ''; var p = mStr.split('-').map(Number); return new Date(p[0], p[1] - 1, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }); }
+function cleanSvcName(n){ return String(n || '').replace(/Premiun/gi, 'Premium'); }
+function mesesTxt(n){ return n + (n === 1 ? ' mes' : ' meses'); }
+function addMonthKey(mStr, delta){ var p = String(mStr).split('-').map(Number), d = new Date(p[0], p[1] - 1 + (delta || 0), 1); return mk(d); }
 function dueDate(y, m, day){ var last = new Date(y, m + 1, 0).getDate(); return new Date(y, m, Math.min(day, last)); }
 function getMonthList(startM, endM){
   var res = []; if (!startM) return res;
@@ -536,6 +539,8 @@ function calcularProrrateo(precioMensual, fechaCorteStr, fechaSolicitud){
 }
 
 function render(){
+  var __focusId = '', __focusVal = '', __focusPos = null;
+  try { var __ae = document.activeElement; if (__ae && __ae.dataset && __ae.dataset.searchId) { __focusId = __ae.dataset.searchId; __focusVal = __ae.value; __focusPos = __ae.selectionStart; } } catch(e){}
   try {
     document.body.className = 'admin-mode';
     document.body.style.paddingBottom = '';
@@ -566,7 +571,7 @@ function render(){
     var topbarHtml =
       '<header class="topbar">' +
         '<div class="tb-brand-mob"><img src="logo.png" alt="Passly" onerror="this.style.display=\'none\'"><b>Passly</b></div>' +
-        '<div class="tb-search">'+ic('search')+'<input type="search" autocomplete="off" placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view!==\'clients\'){view=\'clients\';histPush();render();}else{renderClientsListOnly();}"></div>' +
+        '<div class="tb-search">'+ic('search')+'<input type="search" data-search-id="topbar" autocomplete="off" placeholder="Buscar clientes o servicios..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;if(view!==\'clients\'){view=\'clients\';histPush();render();}else{renderClientsListOnly();}"></div>' +
         '<div class="tb-right">' + demoTopHtml() +
           '<button class="icon-circle" type="button" title="Cambiar tema" aria-label="Cambiar tema" onclick="cycleQuickTheme()">'+ic('contrast', 'font-size:18px')+'</button>' +
           '<button class="icon-circle' + ((view === 'security' || view === 'audit') ? ' on' : '') + '" type="button" title="Seguridad" aria-label="Seguridad" onclick="go(\'security\')">'+ic('shield', 'font-size:18px')+'</button>' +
@@ -595,6 +600,7 @@ function render(){
       if (btn) btn.className = 'nav-btn' + (view === k ? ' on' : '');
     });
     var dot = $('#reqDot'); if (dot) dot.style.display = reqCount ? 'block' : 'none';
+    if (__focusId) { var __fi = document.querySelector('[data-search-id="' + __focusId + '"]'); if (__fi) { __fi.value = __focusVal; __fi.focus({ preventScroll: true }); try { var __pos = (__focusPos === null ? __fi.value.length : __focusPos); __fi.setSelectionRange(__pos, __pos); } catch(e){} } }
     if (view === 'audit') setTimeout(initAuditMap, 0);
   } catch (err) {
     console.error('Render error:', err);

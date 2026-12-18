@@ -1218,3 +1218,6 @@ html[data-theme="oled"] body.client-mode,html[data-theme="oled"] .cp-detail{back
 .boot-splash img{width:84px;height:84px;border-radius:20px}
 .boot-splash .spinner{width:26px;height:26px;color:#2563eb}
 .boot-splash p{margin:0;font-size:15px}
+
+/* Fase 2 cobranza */
+.row-actions{flex-wrap:wrap;justify-content:flex-end}.grid-2 .btn{white-space:nowrap}.pay-month{accent-color:var(--primary)}
