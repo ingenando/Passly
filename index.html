@@ -1191,7 +1191,7 @@ var FIREBASE_CONFIG = {
 var ADMIN_UID = "x4XlJ47x3Kbck9eSM6TQKCmU3zj2";
 /* ========================================================= */
 
-var KEY = 'subs-v1', S = { accounts: [], settings: {}, lastBackup: null, portalMap: {}, clientTags: {}, clientEmails: {} }, view = 'home';
+var KEY = 'subs-v1', S = { accounts: [], settings: {}, lastBackup: null, portalMap: {}, clientTags: {}, clientEmails: {}, portalRevoked: {} }, view = 'home';
 var ACC_EXP = {}, ACC_TAB = {}, CLI_EXP = {}, CLI_FILTER = 'all', CLI_SEARCH = '', HOME_SEARCH = '', EDIT_BILLING = false, SETS_SEC = 'cuenta', SETS_DETAIL = '';
 var FB_READY = false, auth = null, db = null, CUR_USER = null, USER_ROLE = null, ACTIVE_SESSION_UID = null;
 var DEMO_MODE = false; /* Modo demo offline (v15): datos locales de prueba, sin Firebase. Se activa solo con el correo demo en el login. */
@@ -1633,6 +1633,10 @@ function sanitizeState(obj){
   if (!obj.portalMap || typeof obj.portalMap !== 'object') obj.portalMap = {};
   if (!obj.clientTags || typeof obj.clientTags !== 'object') obj.clientTags = {};
   if (!obj.clientEmails || typeof obj.clientEmails !== 'object') obj.clientEmails = {};
+  if (!obj.portalRevoked || typeof obj.portalRevoked !== 'object') obj.portalRevoked = {};
+  /* EmailJS ya no se usa (correos por Resend/Worker): se limpian sus
+     claves viejas para que no queden guardadas ni se vuelvan a pedir. */
+  if (obj.settings) { delete obj.settings.ejsService; delete obj.settings.ejsTemplate; delete obj.settings.ejsKey; }
   return obj;
 }
 
@@ -1733,6 +1737,126 @@ async function deleteInvitesForClient(key, onlyUnused){
     }
   } catch (e) { res.failed++; console.error('deleteInvitesForClient:', e); }
   return res;
+}
+/* ===== Baja/eliminación sin resurrección (18 dic 2026) =====
+   Bug: al dar de baja a un cliente y volver a registrarlo con el
+   mismo nombre/número, el portal antiguo se resincronizaba. Causas:
+   portalMap quedaba vinculado al quitar el último servicio,
+   saveUser() buscaba un portal viejo por nombre y lo revinculaba, y
+   el listener de invitaciones usadas revinculaba códigos viejos.
+   Ahora la baja deja una "tumba" (portalRevoked) con el UID viejo:
+   ese UID nunca se vuelve a vincular solo; para que el cliente
+   regrese hay que generarle un código NUEVO y que lo active. */
+function portalRevokedFor(key, phone){
+  var map = (S && S.portalRevoked) || {};
+  if (key && map[key]) return map[key];
+  var ph = String(phone || '').replace(/\D/g, '');
+  if (ph) {
+    var ks = Object.keys(map);
+    for (var i = 0; i < ks.length; i++) {
+      if (map[ks[i]] && String(map[ks[i]].phone || '').replace(/\D/g, '') === ph) return map[ks[i]];
+    }
+  }
+  return null;
+}
+function isRevokedPortalUid(key, uid, phone){
+  if (!uid) return false;
+  var t = portalRevokedFor(key, phone);
+  return !!(t && t.uid && t.uid === uid);
+}
+function markPortalRevoked(key, phone, uid){
+  if (!key) return;
+  if (!S.portalRevoked) S.portalRevoked = {};
+  var prev = S.portalRevoked[key] || {};
+  S.portalRevoked[key] = {
+    uid: uid || prev.uid || '',
+    phone: String(phone || prev.phone || '').replace(/\D/g, ''),
+    at: Date.now()
+  };
+}
+function clientStillExists(key){
+  buildClientList();
+  return CL.some(function(g){ return g.key === key; });
+}
+function clientHasActiveService(key){
+  buildClientList();
+  var g = CL.find(function(x){ return x.key === key; });
+  return !!(g && (g.it || []).some(function(x){ return !x.u.paused; }));
+}
+/* Corta el vínculo con el portal: tumba + fuera portalMap, doc del
+   portal, TODAS las invitaciones (usadas y sin usar), tokens FCM,
+   avisos y solicitudes de ese UID. Con full=true también limpia los
+   datos por nombre (etiqueta/correo/forma de pago) para que un
+   re-registro con el mismo nombre/número arranque de cero. */
+async function purgeClientPortal(key, displayName, phone, uidHint, full){
+  var res = { uid: '', failures: 0 };
+  if (!key) return res;
+  var uids = {};
+  function addUid(u){ if (u) uids[u] = true; }
+  addUid(uidHint);
+  addUid((S.portalMap || {})[key]);
+  var tomb = portalRevokedFor(key, phone);
+  if (tomb) addUid(tomb.uid);
+  /* Tumba y desvínculo locales primero: aunque Firestore falle, el
+     UID viejo ya no se puede revincular desde esta app. */
+  markPortalRevoked(key, phone, Object.keys(uids)[0] || '');
+  if (S.portalMap) delete S.portalMap[key];
+  if (full) {
+    if (S.clientTags) delete S.clientTags[key];
+    if (S.clientEmails) delete S.clientEmails[key];
+    if (S.clientBilling) delete S.clientBilling[key];
+  }
+  save();
+  if (!db) return res;
+  try {
+    /* Portales huérfanos con el mismo nombre o el mismo número. */
+    var queries = [];
+    if (displayName) queries.push(db.collection('portal').where('name', '==', displayName).get());
+    var ph = String(phone || '').replace(/\D/g, '');
+    if (ph) queries.push(db.collection('portal').where('phone', '==', ph).get());
+    var invSnap = await db.collection('invites').where('clientKey', '==', key).get().catch(function(){ return null; });
+    if (invSnap) invSnap.docs.forEach(function(d){ var v = d.data() || {}; addUid(v.usedBy); });
+    var snaps = await Promise.all(queries.map(function(q){ return q.catch(function(){ return null; }); }));
+    buildClientList();
+    var linkedElsewhere = {};
+    Object.keys(S.portalMap || {}).forEach(function(k){ if (k !== key && S.portalMap[k]) linkedElsewhere[S.portalMap[k]] = true; });
+    snaps.forEach(function(snap){ if (snap) snap.docs.forEach(function(d){
+      var pd = d.data() || {};
+      var sameKey = String(pd.name || '').trim().toLowerCase() === key;
+      if (sameKey || !linkedElsewhere[d.id]) addUid(d.id);
+    }); });
+  } catch (e) { res.failures++; console.error('purgeClientPortal lookup:', e); }
+  /* La tumba guarda el UID principal ya localizado. */
+  var uidList = Object.keys(uids);
+  if (uidList.length) { markPortalRevoked(key, phone, uidList[0]); save(); }
+  res.uid = uidList[0] || '';
+  for (var ui = 0; ui < uidList.length; ui++) {
+    var uid = uidList[ui];
+    try { await db.collection('portal').doc(uid).delete(); } catch (e) { res.failures++; console.error('purge portal:', e); }
+    try {
+      var devSnap = await db.collection('fcmTokens').doc(uid).collection('devices').get();
+      for (var i = 0; i < devSnap.docs.length; i++) { try { await devSnap.docs[i].ref.delete(); } catch (e) { res.failures++; } }
+      await db.collection('fcmTokens').doc(uid).delete();
+    } catch (e) { res.failures++; console.error('purge fcm:', e); }
+    var cols = ['notices', 'requests', 'subscription_requests'];
+    for (var ci = 0; ci < cols.length; ci++) {
+      try {
+        var snap2 = await db.collection(cols[ci]).where('uid', '==', uid).get();
+        for (var j = 0; j < snap2.docs.length; j++) { try { await snap2.docs[j].ref.delete(); } catch (e) { res.failures++; } }
+      } catch (e) { res.failures++; console.error('purge ' + cols[ci] + ':', e); }
+    }
+  }
+  var invRes = await deleteInvitesForClient(key, false);
+  res.failures += invRes.failed;
+  return res;
+}
+/* Vencimiento de un código: expiresAt, o createdAt + 7 días en
+   códigos viejos sin expiresAt. Sin fechas = código antiguo, inválido. */
+function inviteExpiresAt(inv){
+  if (!inv) return 0;
+  if (inv.expiresAt) return Number(inv.expiresAt) || 0;
+  if (inv.createdAt) return (Number(inv.createdAt) || 0) + (7 * 864e5);
+  return 0;
 }
 /* Un servicio pausado no lleva credenciales en portal ni invitaciones. */
 function stripPausedCredentials(d){
@@ -2905,10 +3029,10 @@ async function doActivate(){
       LOGIN_LOADING = false; LOGIN_ERR = 'Código de activación no encontrado.'; renderLogin(false); return;
     }
     var inv = invDoc.data();
-    if (inv.used) {
-      LOGIN_LOADING = false; LOGIN_ERR = 'Este código ya fue utilizado.'; renderLogin(false); return;
+    if (inv.used || inv.revoked || !inv.portalData) {
+      LOGIN_LOADING = false; LOGIN_ERR = 'Este código ya fue utilizado o fue cancelado. Pide uno nuevo al administrador.'; renderLogin(false); return;
     }
-    if (inv.expiresAt && Date.now() > inv.expiresAt) {
+    if (!inviteExpiresAt(inv) || Date.now() > inviteExpiresAt(inv)) {
       LOGIN_LOADING = false; LOGIN_ERR = 'Este código ya venció. Pide uno nuevo al administrador.'; renderLogin(false); return;
     }
     var cred = await auth.createUserWithEmailAndPassword(email, pass);
@@ -3732,7 +3856,20 @@ function startAdminInviteListener(){
     var changed = false;
     snap.docChanges().forEach(function(chg){
       var inv = chg.doc.data();
-      if (inv.clientKey && inv.usedBy && S.portalMap[inv.clientKey] !== inv.usedBy) {
+      if (!inv.clientKey || !inv.usedBy) return;
+      /* Anti-resurrección: un código usado ANTES de la baja, o de un
+         cliente que ya no existe, nunca revincula su portal viejo.
+         Se borra la invitación huérfana para que no vuelva. Solo un
+         código nuevo, activado después de la baja y con el cliente
+         registrado, vincula (y limpia la tumba). */
+      var tomb = portalRevokedFor(inv.clientKey, '');
+      var usedAt = Number(inv.usedAt) || 0;
+      if ((tomb && (inv.usedBy === tomb.uid || usedAt <= (Number(tomb.at) || 0))) || !clientStillExists(inv.clientKey)) {
+        if (chg.type !== 'removed' && S.accounts && S.accounts.length) chg.doc.ref.delete().catch(function(){});
+        return;
+      }
+      if (tomb && usedAt > (Number(tomb.at) || 0) && S.portalRevoked) delete S.portalRevoked[inv.clientKey];
+      if (S.portalMap[inv.clientKey] !== inv.usedBy) {
         S.portalMap[inv.clientKey] = inv.usedBy;
         if (inv.usedEmail) S.clientEmails[inv.clientKey] = inv.usedEmail;
         changed = true;
@@ -4015,14 +4152,8 @@ async function sendNoticeToUid(targetUid, title, body, clientEmail){
       }).catch(function(){});
     }
   } catch (e) {}
-  var s = S.settings || {};
-  if (s.ejsService && s.ejsTemplate && s.ejsKey && clientEmail) {
-    fetch('https://api.emailjs.com/api/v1.0/email/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service_id: s.ejsService, template_id: s.ejsTemplate, user_id: s.ejsKey, template_params: { to_email: clientEmail, title: title, message: body } })
-    }).catch(function(){});
-  }
+  /* Correos: ya no EmailJS. Los avisos por correo salen por Resend
+     vía Worker en los eventos de Passly (alta, pagos, baja, etc.). */
 }
 
 function openSendNotice(mode, id){
@@ -4357,6 +4488,7 @@ async function finalizeSubAddRequest(reqId, key, targetUid, appliedProration){
   if (!r) return;
   try {
     var pwPublished = false;
+    if (targetUid && isRevokedPortalUid(key, targetUid)) targetUid = '';
     if (targetUid) {
       if (!S.portalMap) S.portalMap = {};
       if (!S.portalMap[key]) { S.portalMap[key] = targetUid; save(); }
@@ -4438,9 +4570,17 @@ async function executeSubCancelNow(reqId){
       completedAt: Date.now()
     });
     var targetUid = (S.portalMap && S.portalMap[key]) || r.uid;
-    if (targetUid) await refreshClientPortalSafe(key, targetUid);
-    await sendNoticeToUid(r.uid, 'Baja aplicada — ' + (r.platformName || ''), 'Tu servicio de ' + (r.platformName || '') + ' concluyó su ciclo y fue dado de baja sin afectar tus demás plataformas.', S.clientEmails[key]);
-    sendPasslyMail('baja', S.clientEmails[key], clientMailVars(r.clientName, r.platformName, '', '', 'Baja aplicada'), reqId+':aplicada');
+    var bajaEmail = S.clientEmails[key];
+    sendPasslyMail('baja', bajaEmail, clientMailVars(r.clientName, r.platformName, '', '', 'Baja aplicada'), reqId+':aplicada');
+    if (clientHasActiveService(key)) {
+      if (targetUid) await refreshClientPortalSafe(key, targetUid);
+      await sendNoticeToUid(r.uid, 'Baja aplicada — ' + (r.platformName || ''), 'Tu servicio de ' + (r.platformName || '') + ' concluyó su ciclo y fue dado de baja sin afectar tus demás plataformas.', bajaEmail);
+    } else {
+      /* Sin servicios activos: se corta el portal y se invalidan
+         códigos viejos. Si regresa, será con código nuevo. */
+      var gBaja = CL.find(function(x){ return x.key === key; });
+      await purgeClientPortal(key, r.clientName || key, gBaja ? gBaja.phone : '', targetUid, false);
+    }
     toast('Servicio pausado y baja completada');
     render();
   } catch (e) { console.error(e); toast('Error al aplicar baja'); }
@@ -4921,7 +5061,8 @@ async function finalizeServiceRequest(reqId, key, targetUid){
   var r = ADMIN_REQS.find(function(x){return x.id === reqId;});
   if(!r) return;
   try {
-    var pwPublished = await publishPortalWithPw(key, targetUid || r.uid, r.accountId);
+    if (isRevokedPortalUid(key, targetUid || r.uid)) targetUid = '';
+    var pwPublished = targetUid ? await publishPortalWithPw(key, targetUid, r.accountId) : false;
     await db.collection('requests').doc(reqId).update({status:'approved',resolvedAt:Date.now()});
     await sendNoticeToUid(r.uid, 'Servicio aprobado', 'Tu servicio ' + (r.serviceName || '') + ' fue aprobado y asignado. Ya puedes consultar tu portal.', null);
     sendPasslyMail('nuevo_servicio', (S.clientEmails||{})[key], clientMailVars(r.clientName, r.serviceName, '', r.price?money(r.price):''), reqId);
@@ -4931,34 +5072,27 @@ async function finalizeServiceRequest(reqId, key, targetUid){
   PENDING_SERVICE_REQUEST_ID = null;
 }
 
-/* Respaldo para localizar el UID del portal de un cliente cuando
-   S.portalMap no lo tiene (p. ej. el portal se publicó desde otro
-   dispositivo y el mapa no se sincronizó): busca el doc del portal
-   por el nombre del cliente. Devuelve '' si no lo encuentra o si
-   las reglas no permiten la consulta. */
-async function findPortalUidByName(displayName){
-  if (!db || !displayName) return '';
-  try {
-    var snap = await db.collection('portal').where('name', '==', displayName).limit(1).get();
-    if (snap && !snap.empty) return snap.docs[0].id;
-  } catch (e) { console.error('findPortalUidByName:', e); }
-  return '';
-}
-
+/* Nota: ya no se busca un portal por nombre para revincularlo;
+   eso resucitaba portales de clientes dados de baja. */
 /* Tras quitar un servicio de un cliente hay que actualizar su doc del
    portal de inmediato (bug 15.2.2): si no, el portal sigue mostrando
    la plataforma con sus credenciales. Si ya no le quedan servicios,
    se borra el doc del portal para que no vea nada. */
-async function syncPortalAfterRemoval(key, displayName){
-  if (!db || DEMO_MODE || !key) return;
+async function syncPortalAfterRemoval(key, displayName, phone){
+  if (!key) return;
   try {
     buildClientList();
     var g = CL.find(function(x){ return x.name.toLowerCase() === key; });
-    var targetUid = (S.portalMap || {})[key] || '';
-    if (!targetUid) targetUid = await findPortalUidByName(displayName || key);
-    if (!targetUid) return;
-    if (g) await refreshClientPortalSafe(key, targetUid);
-    else await db.collection('portal').doc(targetUid).delete();
+    if (g) {
+      var targetUid = (S.portalMap || {})[key] || '';
+      if (targetUid && !isRevokedPortalUid(key, targetUid, phone)) await refreshClientPortalSafe(key, targetUid);
+      await deleteInvitesForClient(key, true);
+    } else {
+      /* Ya no queda ningún servicio: purga completa, no solo el doc.
+         Antes portalMap quedaba vivo y al re-registrar el mismo
+         nombre/número el portal antiguo se resincronizaba. */
+      await purgeClientPortal(key, displayName || key, phone || '', '', true);
+    }
   } catch (e) { console.error('syncPortalAfterRemoval:', e); }
 }
 
@@ -4974,6 +5108,7 @@ function warnPwRotation(serviceName){
 
 async function refreshClientPortalSafe(clientKey, clientUid, updatedAccId, newPlainPw){
   if (!clientUid || !db) return;
+  if (isRevokedPortalUid(clientKey, clientUid)) return; /* UID de baja: nunca reescribir su portal */
   buildClientList();
   var g = CL.find(function(x){ return x.name.toLowerCase() === clientKey; });
   /* Guarda anti-resurrección (v15.2.2): si el cliente ya no está en
@@ -5301,14 +5436,14 @@ function quickDelAcc(btn, cid){
   vib(50);
   if (!btn.dataset.s) { btn.dataset.s = "1"; btn.textContent = '¿Eliminar?'; setTimeout(function(){ btn.dataset.s = ''; btn.textContent = 'Eliminar'; }, 3500); return; }
   var acc = findAcc(cid);
-  var affected = (acc && acc.users) ? acc.users.map(function(u){ return { key: u.name.trim().toLowerCase(), name: u.name.trim() }; }) : [];
+  var affected = (acc && acc.users) ? acc.users.map(function(u){ return { key: u.name.trim().toLowerCase(), name: u.name.trim(), phone: u.phone || '' }; }) : [];
   var accName = acc ? acc.name : '';
   S.accounts = S.accounts.filter(function(c){ return c.id !== cid; });
   save(); render(); toast('Cuenta eliminada');
   /* Bug 15.2.2: al borrar una cuenta, todos sus usuarios pierden el
      servicio: hay que actualizar sus portales igual que al quitar
      un servicio uno por uno. */
-  affected.forEach(function(a){ syncPortalAfterRemoval(a.key, a.name); deleteInvitesForClient(a.key, true); });
+  affected.forEach(function(a){ syncPortalAfterRemoval(a.key, a.name, a.phone); });
   if (affected.length) warnPwRotation(accName);
 }
 
@@ -5602,7 +5737,7 @@ function saveUser(cid, id){
       }
     }
   }
-  var u = id ? c.users.filter(function(x){ return x.id === id; })[0] : null, data = { name: n, amount: a, day: d, phone: phone, pfl: pfl, pin: pin, startMonth: startMonth, paused: paused };
+  var u = id ? c.users.filter(function(x){ return x.id === id; })[0] : null, wasPaused = u ? !!u.paused : false, data = { name: n, amount: a, day: d, phone: phone, pfl: pfl, pin: pin, startMonth: startMonth, paused: paused };
   if (applyProrEl) {
     if (appliedProration) data.proration = appliedProration;
     else if (u) delete u.proration;
@@ -5620,6 +5755,9 @@ function saveUser(cid, id){
   if (cliEmail) S.clientEmails[key] = cliEmail; else delete S.clientEmails[key];
   save(); render(); if (u) showUserSummary(cid, id); else closeS(); toast('Usuario guardado');
   var targetUid = (S.portalMap || {})[key];
+  if (targetUid && isRevokedPortalUid(key, targetUid, phone)) {
+    delete S.portalMap[key]; save(); targetUid = '';
+  }
   if (subReqId) {
     var subReq = ADMIN_SUB_REQS.find(function(r){ return r.id === subReqId; });
     if (subReq) {
@@ -5627,8 +5765,14 @@ function saveUser(cid, id){
       return;
     }
   }
-  if (targetUid) refreshClientPortalSafe(key, targetUid).then(function(){ toast('Portal del cliente sincronizado'); }).catch(function(){ toast('Cliente guardado; revisa la sincronización del portal'); });
-  else { findPortalUidByName(n).then(function(found){ if (found) { if (!S.portalMap) S.portalMap = {}; S.portalMap[key] = found; save(); refreshClientPortalSafe(key, found); } }).catch(function(){}); }
+  if (u && !wasPaused && paused && !clientHasActiveService(key)) {
+    /* Pausar el último servicio activo también corta el portal y
+       los códigos viejos, igual que una baja aplicada. */
+    purgeClientPortal(key, n, phone, targetUid || '', false);
+  } else if (targetUid) refreshClientPortalSafe(key, targetUid).then(function(){ toast('Portal del cliente sincronizado'); }).catch(function(){ toast('Cliente guardado; revisa la sincronización del portal'); });
+  /* Sin portalMap NO se busca un portal viejo por nombre: eso
+     resucitaba el portal de un cliente dado de baja al volver a
+     registrarlo. El vínculo nuevo solo nace de un código nuevo. */
   if (!id && !subReqId && !(PENDING_SERVICE_REQUEST_ID)) {
     buildClientList();
     var yaTenia = CL.some(function(g){ return g.key === key && (g.it||[]).length > 1; });
@@ -5642,6 +5786,7 @@ function delUser(cid, id){
   var u = c.users.filter(function(x){ return x.id === id; })[0];
   var key = u ? u.name.trim().toLowerCase() : '';
   var displayName = u ? u.name.trim() : key;
+  var delPhone = u ? (u.phone || '') : '';
   var svcName = c.name || '';
   c.users = c.users.filter(function(x){ return x.id !== id; });
   save(); closeS(); render(); toast('Usuario eliminado');
@@ -5649,7 +5794,7 @@ function delUser(cid, id){
      del portal del cliente quedaba con la plataforma y sus
      credenciales. Ahora se sincroniza (o se borra si ya no tiene
      servicios) y se advierte que conviene rotar la contraseña. */
-  if (key) { syncPortalAfterRemoval(key, displayName); deleteInvitesForClient(key, true); }
+  if (key) { syncPortalAfterRemoval(key, displayName, delPhone); }
   warnPwRotation(svcName);
 }
 
@@ -5674,43 +5819,17 @@ function askDelClient(gi){
 }
 async function delClientCompletely(gi){
   var g = CL[gi]; if (!g) return;
-  var key = g.key, uid = (S.portalMap && S.portalMap[key]) || '';
+  var key = g.key, uid = (S.portalMap && S.portalMap[key]) || '', phone = g.phone || '', name = g.name;
   closeS();
   try {
     S.accounts.forEach(function(c){ c.users = (c.users || []).filter(function(u){ return u.name.trim().toLowerCase() !== key; }); });
-    if (S.portalMap) delete S.portalMap[key];
-    if (S.clientTags) delete S.clientTags[key];
-    if (S.clientEmails) delete S.clientEmails[key];
-    if (S.clientBilling) delete S.clientBilling[key];
     save(); buildClientList();
-    /* Si S.portalMap no tenía el UID (portal publicado desde otro
-       dispositivo), se busca por nombre: sin UID las bajas de
-       Firestore de abajo no corrían y el portal sobrevivía. */
-    if (!uid && db) { try { uid = await findPortalUidByName(g.name); } catch (e) { console.error('findPortalUidByName:', e); uid = ''; } }
-    var deleteFailures = 0;
-    if (uid && db) {
-      try { await db.collection('portal').doc(uid).delete(); } catch (e) { deleteFailures++; console.error('delClientCompletely portal:', e); }
-      try {
-        var devSnap = await db.collection('fcmTokens').doc(uid).collection('devices').get();
-        for (var i = 0; i < devSnap.docs.length; i++) { try { await devSnap.docs[i].ref.delete(); } catch (e) { deleteFailures++; console.error('delClientCompletely fcm device:', e); } }
-        await db.collection('fcmTokens').doc(uid).delete();
-      } catch (e) { deleteFailures++; console.error('delClientCompletely fcm:', e); }
-      var cols = ['notices', 'requests', 'subscription_requests'];
-      for (var ci = 0; ci < cols.length; ci++) {
-        try {
-          var snap = await db.collection(cols[ci]).where('uid', '==', uid).get();
-          for (var j = 0; j < snap.docs.length; j++) { try { await snap.docs[j].ref.delete(); } catch (e) { deleteFailures++; console.error('delClientCompletely ' + cols[ci] + ':', e); } }
-        } catch (e) { deleteFailures++; console.error('delClientCompletely ' + cols[ci] + ':', e); }
-      }
-    }
-    /* Las invitaciones se borran siempre, haya activado o no: si el
-       bloque quedaba dentro de if (uid), un cliente que nunca activó
-       dejaba su código vivo con contraseñas. */
-    if (db) {
-      var invRes = await deleteInvitesForClient(key, false);
-      deleteFailures += invRes.failed;
-    }
-    toast('Cliente eliminado por completo' + (uid ? '' : ' (sin portal)') + (deleteFailures ? ' — algunos datos en la nube no se pudieron borrar, revisa la consola' : ''));
+    /* Purga completa con tumba anti-resurrección: portal, vínculo,
+       invitaciones viejas (usadas y sin usar), FCM, avisos y
+       solicitudes. Re-registrar el mismo nombre/número ya no
+       resincroniza el portal antiguo ni revive códigos viejos. */
+    var res = await purgeClientPortal(key, name, phone, uid, true);
+    toast('Cliente eliminado por completo' + (res.uid ? '' : ' (sin portal)') + (res.failures ? ' — algunos datos en la nube no se pudieron borrar, revisa la consola' : ''));
     render();
   } catch (e) { console.error(e); toast('Error al eliminar al cliente'); }
 }
@@ -5786,8 +5905,9 @@ async function generateInviteCode(gi){
   }
   var code = genInviteCode();
   try {
-    await deleteInvitesForClient(key, true);
-    await db.collection('invites').doc(code).set({ code: code, clientKey: key, clientName: g.name, portalData: d, used: false, createdAt: Date.now(), expiresAt: Date.now() + (7 * 864e5) });
+    /* Código nuevo = códigos viejos muertos, usados y sin usar. */
+    await deleteInvitesForClient(key, false);
+    await db.collection('invites').doc(code).set({ code: code, clientKey: key, clientName: g.name, clientPhone: g.phone || '', portalData: d, used: false, createdAt: Date.now(), expiresAt: Date.now() + (7 * 864e5) });
     var url = location.href.split('?')[0];
     var msg = '¡Hola ' + g.name + '! Ya tienes listo tu portal de Passly para ver tus accesos y pagos.\n\n1. Entra aquí: ' + url + '\n2. Toca "Activar con código"\n3. Usa este código: ' + code + '\n\nCrea tu correo y contraseña y listo. El código vence en 7 días.';
     openS('<h2>Código generado</h2><p>Envía este código a <b>' + esc(g.name) + '</b> para que active su cuenta:</p><div class="code-box">' + code + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(msg) + '\'))">'+ic('content_copy')+' Copiar mensaje</button></div>' + (g.phone ? '<a class="btn w" style="margin-top:10px;display:flex" target="_blank" rel="noopener" href="' + waLink(g.phone, msg) + '">'+ic('chat')+' Enviar por WhatsApp</a>' : '') + '<div class="acts"><button class="btn g" onclick="closeS()">Listo</button></div>');
@@ -5806,6 +5926,7 @@ async function publishPortal(gi){
     for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
     stripPausedCredentials(d);
   }
+  if (S.portalRevoked && S.portalRevoked[key] && S.portalRevoked[key].uid === clientUid) delete S.portalRevoked[key];
   S.portalMap[key] = clientUid; save();
   try {
     await db.collection('portal').doc(clientUid).set(Object.assign({}, d, { updatedAt: Date.now() }));
@@ -6445,7 +6566,7 @@ function sets(){
       '</div>';
   }
 
-  var emailOk = !!(s.ejsService && s.ejsTemplate && s.ejsKey);
+  var emailOk = true; /* Correos por Resend vía Worker, sin claves en la app */
   var themeVal = curTheme === 'light' ? 'Claro' : 'Oscuro';
   var vaultVal = S.vault ? 'Cifrada' : 'Bloqueada';
   var alertCount = 0;
@@ -6483,13 +6604,9 @@ function sets(){
 
   var correoHtml = '<div class="card sets-form">' +
     '<h2 style="margin:0 0 8px">Correo automático</h2>' +
-    '<p>' + (emailOk ? 'Conectado. Los correos automáticos están configurados.' : 'Sin configurar. Agrega los datos de EmailJS en la configuración avanzada.') + '</p>' +
-    '<details class="sets-adv"><summary>' + ic('settings') + ' Configuración avanzada</summary>' +
-      '<label>Service ID</label><input id="sEjsS" value="' + esc(s.ejsService || '') + '" placeholder="service_...">' +
-      '<label>Template ID</label><input id="sEjsT" value="' + esc(s.ejsTemplate || '') + '" placeholder="template_...">' +
-      '<label>Public Key</label><input id="sEjsK" value="' + esc(s.ejsKey || '') + '" placeholder="Tu Public Key">' +
-    '</details>' +
-    '<div class="acts"><button class="btn" onclick="saveEmailJsOnly()">' + ic('mail') + ' Guardar configuración de correo</button></div>' +
+    '<p><span class="chip ok">Resend conectado</span></p>' +
+    '<p>Los avisos por correo salen solos desde Passly: registro, alta y baja de servicio, pagos y cambio de contraseña. El aviso de nuevo inicio de sesión está pausado.</p>' +
+    '<p style="color:var(--mu);font-size:13px">No hay que pegar ninguna clave aquí: el envío vive en el Worker de Cloudflare.</p>' +
   '</div>';
 
   if (!LOGIN_LOGS && !LOGIN_LOGS_LOADING) setTimeout(loadLoginLogs, 0);
@@ -6558,13 +6675,6 @@ function saveBillingOnly(){
   S.settings.adminWa = $('#sWa').value.replace(/\D/g, '');
   EDIT_BILLING = false;
   save(); toast('Datos de cobro guardados y bloqueados'); render();
-}
-function saveEmailJsOnly(){
-  if (!S.settings) S.settings = {};
-  S.settings.ejsService = $('#sEjsS').value.trim();
-  S.settings.ejsTemplate = $('#sEjsT').value.trim();
-  S.settings.ejsKey = $('#sEjsK').value.trim();
-  save(); toast('Configuración de EmailJS guardada'); render();
 }
 function backup(){
   openS('<h2>' + ic('cloud_sync') + ' Respaldo y exportar</h2>' +
