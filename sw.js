@@ -47,10 +47,12 @@ try {
   });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v6-notif';
+const CACHE_NAME = 'passly-v7-modular';
 const ASSETS = [
   './',
   './index.html',
+  './assets/passly.css',
+  './assets/passly.js',
   './manifest.json',
   './icon-192.png'
 ];
