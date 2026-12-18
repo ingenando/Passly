@@ -5276,7 +5276,7 @@ function showUserSummary(cid, id){
     : '';
   openS('<div style="text-align:center;margin:10px 0 20px"><h2 style="margin:0;font-size:24px">' + esc(u.name) + '</h2><p style="margin-top:4px">' + (u.pfl ? 'Perfil: ' + esc(u.pfl) : 'Sin perfil') + (u.pin ? ' (PIN ' + esc(u.pin) + ')' : '') + '</p></div>' +
   '<div class="card"><div class="tt"><span>Monto mensual</span><b>' + money(u.amount) + '</b></div>' + prorRow + '<div class="tt"><span>Día de cobro</span><b>Día ' + u.day + '</b></div>' + cancelRow + '<div class="tt"><span>Estado</span><b style="color:' + (deb.count > 0 ? 'var(--bad)' : 'var(--ok)') + '">' + (deb.count > 0 ? 'Debe ' + deb.count + ' meses' : 'Al corriente') + '</b></div></div>' +
-  '<button class="btn g" style="width:100%;margin-bottom:12px" onclick="showUserForm(\'' + cid + '\',\'' + id + '\')">'+ic('edit')+' Editar datos</button>' +
+  '<button class="btn g" style="width:100%;margin-bottom:12px" onclick="showUserForm(\'' + cid + '\',\'' + id + '\')">'+ic('edit')+' Editar servicio / perfil</button>' +
   '<div style="display:flex;gap:8px;flex-direction:column"><button class="btn" style="justify-content:flex-start" onclick="ticket(\'' + cid + '\',\'' + id + '\')">'+ic('receipt_long')+' Estado de cuenta de este servicio</button><button class="btn g" style="justify-content:flex-start" onclick="ticketCliFor(\'' + cid + '\',\'' + id + '\')">'+ic('account_balance_wallet')+' Estado de cuenta consolidado</button><button class="btn g" style="justify-content:flex-start" onclick="welcomeCard(\'' + cid + '\',\'' + id + '\')">'+ic('celebration')+' Tarjeta de bienvenida</button></div>' +
   '<div class="acts"><button class="btn g" onclick="closeS()">Cerrar</button></div>');
 }
@@ -5376,14 +5376,20 @@ function showUserForm(cid, id){
       '</div>' +
     '</div>' +
     existingHtml +
-    '<div class="form-sec">' +
-      '<div class="form-sec-title">'+ic('person', 'font-size:14px')+' Datos del cliente</div>' +
-      '<label style="margin-top:8px">Nombre completo</label><input id="uf1" placeholder="Ej. Carlos Méndez" value="' + esc(u ? u.name : '') + '">' +
-      '<label>WhatsApp (10 dígitos)</label><input id="uf9" type="tel" inputmode="numeric" placeholder="Ej. 7221234567" value="' + esc(u && u.phone || '') + '">' +
-      '<label>Correo del cliente (opcional)</label><input id="ufEmail" type="email" inputmode="email" autocomplete="email" placeholder="Ej. cliente@correo.com" value="' + esc(curEmail0) + '">' +
-      '<label>Forma de pago del cliente</label><select id="ufBilling"><option value="propia"' + (curBilling0 !== 'externa' && curBilling0 !== 'efectivo' ? ' selected' : '') + '>Transferencia</option><option value="efectivo"' + (curBilling0 === 'efectivo' ? ' selected' : '') + '>Efectivo</option><option value="externa"' + (curBilling0 === 'externa' ? ' selected' : '') + '>Somos Lank</option></select>' +
-      '<p style="font-size:12px;margin-top:6px">Se configura aquí, al crear o editar el cliente; no al activar su portal.</p>' +
-    '</div>' +
+    (u
+      ? '<div class="form-sec"><div class="form-sec-title">'+ic('person', 'font-size:14px')+' Cliente</div>' +
+          '<div style="font-size:16px;font-weight:700;margin-top:8px">' + esc(u.name) + '</div>' +
+          '<p style="font-size:12px;margin-top:6px">Nombre, WhatsApp, correo y forma de pago se editan desde la sección <b>Clientes</b>. Aquí solo cambias este servicio: perfil, monto y corte.</p>' +
+          '<input type="hidden" id="uf1" value="' + esc(u.name) + '"><input type="hidden" id="uf9" value="' + esc(u.phone || '') + '"><input type="hidden" id="ufEmail" value="' + esc(curEmail0) + '"><input type="hidden" id="ufBilling" value="' + esc(curBilling0) + '">' +
+        '</div>'
+      : '<div class="form-sec">' +
+          '<div class="form-sec-title">'+ic('person', 'font-size:14px')+' Datos del cliente</div>' +
+          '<label style="margin-top:8px">Nombre completo</label><input id="uf1" placeholder="Ej. Carlos Méndez" value="">' +
+          '<label>WhatsApp (10 dígitos)</label><input id="uf9" type="tel" inputmode="numeric" placeholder="Ej. 7221234567" value="">' +
+          '<label>Correo del cliente (opcional)</label><input id="ufEmail" type="email" inputmode="email" autocomplete="email" placeholder="Ej. cliente@correo.com" value="">' +
+          '<label>Forma de pago del cliente</label><select id="ufBilling"><option value="propia" selected>Transferencia</option><option value="efectivo">Efectivo</option><option value="externa">Somos Lank</option></select>' +
+          '<p style="font-size:12px;margin-top:6px">Se configura al crear el cliente; después se edita desde la sección Clientes, no al activar su portal.</p>' +
+        '</div>') +
     '<div class="form-sec" style="' + (c.mode === 'fam' ? 'display:none' : '') + '">' +
       '<div class="form-sec-title">'+ic('tv', 'font-size:14px')+' Perfil asignado</div>' +
       '<div class="grid-2"><div><label style="margin-top:8px">Nombre de perfil</label><input id="uf10" placeholder="Ej. Perfil 2" value="' + esc(u && u.pfl || '') + '"></div><div><label style="margin-top:8px">PIN (opcional)</label><input id="uf11" inputmode="numeric" placeholder="Ej. 1234" value="' + esc(u && u.pin || '') + '"></div></div>' +
@@ -5398,7 +5404,7 @@ function showUserForm(cid, id){
       (!u ? '<label class="chk"><input type="checkbox" id="ufCurPaid" checked> Arranca al corriente este mes</label>' : '') +
     '</div>' +
     prorHtml +
-    '<div class="acts"><button class="btn g" onclick="' + (u ? 'showUserSummary(\'' + cid + '\',\'' + id + '\')' : 'closeS()') + '">Cancelar</button><button class="btn" onclick="saveUser(\'' + cid + '\',\'' + id + '\')">'+ic('check')+' Guardar cliente</button></div>'
+    '<div class="acts"><button class="btn g" onclick="' + (u ? 'showUserSummary(\'' + cid + '\',\'' + id + '\')' : 'closeS()') + '">Cancelar</button><button class="btn" onclick="saveUser(\'' + cid + '\',\'' + id + '\')">'+ic('check')+' ' + (u ? 'Guardar servicio' : 'Guardar cliente') + '</button></div>'
   );
   setTimeout(updateChipNav, 60);
 }
@@ -5646,6 +5652,49 @@ function buildClientList(){
 
 function toggleCli(k){ CLI_EXP[k] = !CLI_EXP[k]; render(); }
 
+/* Editar cliente (solo desde Clientes): datos de la persona, no del
+   servicio. Propaga nombre/WhatsApp a todas sus asignaciones y mueve
+   las claves por nombre (portal, etiqueta, correo, forma de pago)
+   para no perder portal ni asignaciones. */
+function editClient(gi){
+  buildClientList();
+  var g = CL[gi]; if (!g) return;
+  openS('<h2>Editar cliente</h2><p>Datos de la persona. El monto, perfil y corte de cada servicio se editan en Cuentas.</p>' +
+    '<div class="form-sec"><div class="form-sec-title">'+ic('person', 'font-size:14px')+' Datos del cliente</div>' +
+      '<label style="margin-top:8px">Nombre completo</label><input id="ecName" value="' + esc(g.name) + '">' +
+      '<label>WhatsApp (10 dígitos)</label><input id="ecPhone" type="tel" inputmode="numeric" value="' + esc(g.phone || '') + '">' +
+      '<label>Correo del cliente (opcional)</label><input id="ecEmail" type="email" inputmode="email" autocomplete="email" value="' + esc(g.email || '') + '">' +
+      '<label>Forma de pago</label><select id="ecBilling"><option value="propia"' + (g.billing !== 'externa' && g.billing !== 'efectivo' ? ' selected' : '') + '>Transferencia</option><option value="efectivo"' + (g.billing === 'efectivo' ? ' selected' : '') + '>Efectivo</option><option value="externa"' + (g.billing === 'externa' ? ' selected' : '') + '>Somos Lank</option></select>' +
+    '</div>' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="saveClientEdit(' + gi + ')">'+ic('check')+' Guardar cliente</button></div>');
+}
+function saveClientEdit(gi){
+  buildClientList();
+  var g = CL[gi]; if (!g) return;
+  var oldKey = g.key;
+  var name = ($('#ecName').value || '').trim();
+  if (!name) { toast('Escribe el nombre del cliente'); return; }
+  var newKey = name.toLowerCase();
+  var phone = ($('#ecPhone').value || '').replace(/\D/g, '');
+  var email = ($('#ecEmail').value || '').trim();
+  var billing = $('#ecBilling').value || 'propia';
+  if (newKey !== oldKey && CL.some(function(x){ return x.key === newKey; })) { toast('Ya existe un cliente con ese nombre'); return; }
+  S.accounts.forEach(function(c){ (c.users || []).forEach(function(u){ if (u.name.trim().toLowerCase() === oldKey) { u.name = name; u.phone = phone; } }); });
+  ['portalMap','clientTags'].forEach(function(map){
+    if (!S[map]) S[map] = {};
+    if (newKey !== oldKey && S[map][oldKey] !== undefined) { S[map][newKey] = S[map][oldKey]; delete S[map][oldKey]; }
+  });
+  if (!S.clientEmails) S.clientEmails = {};
+  if (!S.clientBilling) S.clientBilling = {};
+  delete S.clientEmails[oldKey]; delete S.clientBilling[oldKey];
+  if (email) S.clientEmails[newKey] = email;
+  S.clientBilling[newKey] = billing;
+  if (typeof CLI_EXP !== 'undefined' && CLI_EXP[oldKey]) { CLI_EXP[newKey] = true; delete CLI_EXP[oldKey]; }
+  save(); buildClientList(); closeS(); render(); toast('Cliente actualizado');
+  var targetUid = (S.portalMap || {})[newKey];
+  if (targetUid && !DEMO_MODE) refreshClientPortalSafe(newKey, targetUid);
+}
+
 function clients(){
   buildClientList();
   var filters = [['all','Todos'],['late','Atrasados'],['pending','Pendientes'],['ok','Al corriente'],['prueba','Prueba'],['vip','VIP']];
@@ -5716,7 +5765,8 @@ function renderClientsCards(q){
           userChip(x.deb, x.u) + '<button class="mini" onclick="ticket(\'' + x.c.id + '\',\'' + x.u.id + '\')">Ticket</button></div>';
       }).join('') +
       auditMiniHtml +
-      '<div class="grid-2" style="margin-top:10px"><button class="btn" onclick="ticketCli(' + gi + ')">'+ic('receipt')+' Estado de cuenta</button><button class="btn g" onclick="openPortalPublish(' + gi + ')">'+ic('public')+' Portal / Código</button></div>' +
+      '<div class="grid-2" style="margin-top:10px"><button class="btn" onclick="editClient(' + gi + ')">'+ic('edit')+' Editar cliente</button><button class="btn g" onclick="ticketCli(' + gi + ')">'+ic('receipt')+' Estado de cuenta</button></div>' +
+      '<button class="btn g" style="width:100%;margin-top:10px" onclick="openPortalPublish(' + gi + ')">'+ic('public')+' Portal / Código</button>' +
       '<button class="btn d" style="width:100%;margin-top:10px" onclick="askDelClient(' + gi + ')">'+ic('delete')+' Eliminar cliente por completo</button></div>';
     }
 
@@ -5825,11 +5875,18 @@ async function shareOrDownloadStatementImage(){
   if (!d) return;
   toast('Generando imagen...');
   var s = S.settings || {};
+  var billing = d.billing || 'propia';
+  var owner = d.owner !== undefined ? d.owner : (billing === 'efectivo' ? '' : (s.owner || ''));
+  var bank = d.bank !== undefined ? d.bank : (billing === 'efectivo' ? '' : (s.bank || ''));
+  var clabe = d.clabe !== undefined ? d.clabe : (billing === 'efectivo' ? '' : (s.clabe || ''));
+  var mpLink = d.mpLink !== undefined ? d.mpLink : (billing === 'efectivo' ? '' : (s.mpLink || ''));
   var payLines = [];
-  if (s.owner) payLines.push('Titular: ' + s.owner);
-  if (s.bank) payLines.push('Banco: ' + s.bank);
-  if (s.clabe) payLines.push('CLABE / Cuenta: ' + s.clabe);
-  if (s.mpLink) payLines.push('Mercado Pago: ' + s.mpLink);
+  if (billing === 'efectivo') payLines.push('Forma de pago: Efectivo');
+  else if (billing === 'externa') payLines.push('Forma de pago: Somos Lank');
+  if (owner) payLines.push('Titular: ' + owner);
+  if (bank) payLines.push('Banco: ' + bank);
+  if (clabe) payLines.push('CLABE / Cuenta: ' + clabe);
+  if (mpLink) payLines.push('Mercado Pago: ' + mpLink);
 
   var credLines = [];
   if (d.incPw) {
@@ -5840,177 +5897,194 @@ async function shareOrDownloadStatementImage(){
     });
   }
 
-  var rowH = 74;
-  var hasProrLine = (+d.prorationTotal || 0) > 0;
-  var baseH = 380 + (hasProrLine ? 30 : 0) + (d.rows.length * rowH) + (payLines.length ? (56 + payLines.length * 24) : 0) + (credLines.length ? (56 + credLines.length * 24) : 0);
-  var W = 760, H = Math.max(520, baseH), dpr = 2;
+  /* Próximo corte: la fecha más cercana entre los servicios activos */
+  var nextRow = null;
+  d.rows.forEach(function(r){
+    if (r.paused || !r.nextDueISO) return;
+    if (!nextRow || r.nextDueISO < nextRow.nextDueISO) nextRow = r;
+  });
+  var nextTxt = nextRow ? ('Próximo corte ' + (nextRow.nextCycleText || ('día ' + (nextRow.day || ''))) + ' · ' + nextRow.svc) : '';
 
+  var detailLines = [];
+  if ((+d.pastDebt || 0) > 0) detailLines.push(['Saldo vencido', money(d.pastDebt), '#f87171']);
+  if ((+d.curDue || 0) > 0) detailLines.push(['Ciclo actual', money(d.curDue), '#fafafa']);
+  if ((+d.prorationTotal || 0) > 0) detailLines.push(['Prorrateo (cargo único)', money(d.prorationTotal), '#a8c7fa']);
+
+  var W = 760, PAD = 48, rowH = 92;
+  var H = 64 + 34 + 30 + 92 + (nextTxt ? 30 : 0) + detailLines.length * 28 + 28
+        + d.rows.length * rowH + 84
+        + (payLines.length ? (44 + payLines.length * 26 + 16) : 0)
+        + (credLines.length ? (44 + credLines.length * 26 + 16) : 0)
+        + 104;
+  var dpr = 2;
   var canvas = document.createElement('canvas');
   canvas.width = W * dpr;
   canvas.height = H * dpr;
   var ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
+  try { ctx.fontVariantNumeric = 'tabular-nums'; } catch (e) {}
 
-  // Fondo principal oscuro elegante Passly
-  ctx.fillStyle = '#090d16';
+  function fit(txt, maxW){
+    txt = String(txt || '');
+    if (ctx.measureText(txt).width <= maxW) return txt;
+    while (txt.length > 1 && ctx.measureText(txt + '…').width > maxW) txt = txt.slice(0, -1);
+    return txt + '…';
+  }
+  function statusOf(r){
+    if (r.paused) return ['Pausado', '#fbbf24'];
+    if (r.cancelScheduled) return ['Baja programada', '#fbbf24'];
+    if (r.isUpToDate) return ['Al corriente', '#4ade80'];
+    if (r.badgeCls === 'bad') return ['Vencido', '#f87171'];
+    return ['Pendiente', '#fbbf24'];
+  }
+
+  /* Negro OLED, sin degradados ni brillo */
+  ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, W, H);
 
-  // Tarjeta contenedora
-  roundRectPath(ctx, 24, 24, W - 48, H - 48, 28);
-  ctx.fillStyle = '#111827';
-  ctx.fill();
-  ctx.strokeStyle = '#1f2937';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Encabezado con degradado
-  var grad = ctx.createLinearGradient(24, 24, W - 24, 150);
-  grad.addColorStop(0, 'rgba(37, 99, 235, 0.25)');
-  grad.addColorStop(1, 'rgba(124, 58, 237, 0.18)');
-  roundRectPath(ctx, 24, 24, W - 48, 122, 28);
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  // Badge Passly
-  roundRectPath(ctx, 50, 48, 46, 46, 14);
-  ctx.fillStyle = '#2563eb';
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 24px Inter, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('P', 73, 80);
-
+  var y = 64;
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 22px Inter, system-ui, sans-serif';
-  ctx.fillText('Estado de cuenta', 110, 70);
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 14px Inter, system-ui, sans-serif';
-  ctx.fillText('Passly • ' + (d.date || ''), 110, 93);
-
-  // Nombre del cliente
+  ctx.fillStyle = '#fafafa';
+  ctx.font = '800 26px Inter, system-ui, sans-serif';
+  ctx.fillText('Passly', PAD, y);
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = '700 20px Inter, system-ui, sans-serif';
-  ctx.fillText(d.name || 'Cliente', W - 50, 74);
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 13px Inter, system-ui, sans-serif';
-  ctx.fillText(d.rows.length + (d.rows.length === 1 ? ' servicio' : ' servicios'), W - 50, 95);
+  ctx.fillStyle = '#a8c7fa';
+  ctx.font = '600 17px Inter, system-ui, sans-serif';
+  ctx.fillText('Estado de cuenta', W - PAD, y);
 
-  // Lista de servicios
-  var y = 172;
+  y += 52;
   ctx.textAlign = 'left';
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = '500 18px Inter, system-ui, sans-serif';
+  ctx.fillText(fit('Hola, ' + (d.name || 'Cliente'), W - PAD * 2), PAD, y);
+
+  y += 44;
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = '500 17px Inter, system-ui, sans-serif';
+  ctx.fillText('Saldo pendiente', PAD, y);
+
+  y += 72;
+  ctx.fillStyle = '#fafafa';
+  ctx.font = '800 64px Inter, system-ui, sans-serif';
+  var amountTxt = money(d.totalPay || 0);
+  ctx.fillText(amountTxt, PAD, y);
+  var amountW = ctx.measureText(amountTxt).width;
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = '600 18px Inter, system-ui, sans-serif';
+  ctx.fillText('MXN', PAD + amountW + 14, y);
+
+  if (nextTxt) {
+    y += 36;
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '500 17px Inter, system-ui, sans-serif';
+    ctx.fillText(fit(nextTxt, W - PAD * 2), PAD, y);
+  }
+
+  detailLines.forEach(function(ln){
+    y += 30;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '500 16px Inter, system-ui, sans-serif';
+    ctx.fillText(ln[0], PAD, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = ln[2];
+    ctx.font = '700 16px Inter, system-ui, sans-serif';
+    ctx.fillText(ln[1], W - PAD, y);
+    ctx.textAlign = 'left';
+  });
+
+  /* Servicios como filas separadas por líneas, sin tarjetas */
+  y += 28;
   d.rows.forEach(function(r){
-    roundRectPath(ctx, 48, y, W - 96, 62, 16);
-    ctx.fillStyle = '#182234';
-    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(PAD, y);
+    ctx.lineTo(W - PAD, y);
+    ctx.strokeStyle = '#262626';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
     var b = brand(r.logo, r.svc);
-    roundRectPath(ctx, 62, y + 11, 40, 40, 11);
+    roundRectPath(ctx, PAD, y + 22, 52, 52, 14);
     ctx.fillStyle = b.c;
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = '700 14px Inter, system-ui, sans-serif';
+    ctx.font = '700 17px Inter, system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(b.t, 82, y + 36);
+    ctx.fillText(b.t, PAD + 26, y + 55);
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 16px Inter, system-ui, sans-serif';
-    var titleTxt = r.svc + (r.pfl ? ' (' + r.pfl + ')' : '');
-    ctx.fillText(titleTxt.slice(0, 34), 114, y + 28);
-
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '500 13px Inter, system-ui, sans-serif';
-    ctx.fillText((r.statusText || '').slice(0, 46), 114, y + 48);
+    ctx.fillStyle = '#fafafa';
+    ctx.font = '700 21px Inter, system-ui, sans-serif';
+    ctx.fillText(fit(r.svc, 360), PAD + 72, y + 44);
+    var profileTxt = r.mode === 'fam' ? 'Grupo familiar' : (r.pfl ? r.pfl : 'Acceso individual');
+    var cutTxt = r.paused ? 'Pausado' : ('Corte ' + (r.nextCycleText || ('día ' + (r.day || ''))));
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = '500 16px Inter, system-ui, sans-serif';
+    ctx.fillText(fit(cutTxt + ' · ' + profileTxt, 360), PAD + 72, y + 70);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = r.isUpToDate ? '#34d399' : '#f8fafc';
-    ctx.font = '700 17px Inter, system-ui, sans-serif';
-    ctx.fillText(r.isUpToDate ? '$0' : money(r.totalPay), W - 64, y + 30);
-
-    ctx.fillStyle = r.badgeCls === 'bad' ? '#f87171' : (r.badgeCls === 'warn' ? '#fbbf24' : '#34d399');
-    ctx.font = '700 12px Inter, system-ui, sans-serif';
-    ctx.fillText(r.shortStatus || '', W - 64, y + 48);
-
+    ctx.fillStyle = '#fafafa';
+    ctx.font = '700 21px Inter, system-ui, sans-serif';
+    ctx.fillText(money(r.amt || 0), W - PAD, y + 44);
+    var st = statusOf(r);
+    ctx.font = '600 15px Inter, system-ui, sans-serif';
+    var stW = ctx.measureText(st[0]).width;
+    ctx.fillStyle = st[1];
+    ctx.fillText(st[0], W - PAD, y + 70);
+    ctx.beginPath();
+    ctx.arc(W - PAD - stW - 14, y + 65, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.textAlign = 'left';
     y += rowH;
   });
 
-  // Resumen de totales
-  y += 8;
-  var totBoxH = hasProrLine ? 156 : 126;
-  roundRectPath(ctx, 48, y, W - 96, totBoxH, 18);
-  ctx.fillStyle = '#0f172a';
-  ctx.fill();
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 15px Inter, system-ui, sans-serif';
-  ctx.fillText('Saldo vencido anterior', 68, y + 32);
-  ctx.fillText('Ciclo actual', 68, y + 62);
-  if (hasProrLine) ctx.fillText('Prorrateo (cargo único)', 68, y + 92);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = d.pastDebt > 0 ? '#f87171' : '#f8fafc';
-  ctx.font = '700 16px Inter, system-ui, sans-serif';
-  ctx.fillText(money(d.pastDebt), W - 68, y + 32);
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillText(money(d.curDue), W - 68, y + 62);
-  if (hasProrLine) {
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillText(money(d.prorationTotal), W - 68, y + 92);
-  }
-
-  var divY = hasProrLine ? (y + 108) : (y + 78);
-  ctx.beginPath();
-  ctx.moveTo(68, divY);
-  ctx.lineTo(W - 68, divY);
-  ctx.strokeStyle = '#1e293b';
-  ctx.stroke();
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '700 18px Inter, system-ui, sans-serif';
-  ctx.fillText('TOTAL A PAGAR', 68, divY + 30);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = d.totalPay > 0 ? '#38bdf8' : '#34d399';
-  ctx.font = '700 22px Inter, system-ui, sans-serif';
-  ctx.fillText(d.totalPay > 0 ? money(d.totalPay) : '$0 (Al corriente)', W - 68, divY + 31);
-
-  y += totBoxH + 16;
-
-  if (credLines.length) {
-    var ch = 40 + credLines.length * 24;
-    roundRectPath(ctx, 48, y, W - 96, ch, 16);
-    ctx.fillStyle = 'rgba(37, 99, 235, 0.12)';
+  /* Botón visual */
+  y += 20;
+  roundRectPath(ctx, PAD, y, W - PAD * 2, 64, 16);
+  if ((+d.totalPay || 0) > 0) {
+    ctx.fillStyle = '#2563eb';
     ctx.fill();
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '700 13px Inter, system-ui, sans-serif';
-    ctx.fillText('ACCESOS INCLUIDOS', 66, y + 24);
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '600 13px monospace';
-    credLines.forEach(function(ln, idx){ ctx.fillText(ln.slice(0, 62), 66, y + 46 + idx * 24); });
-    y += ch + 12;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 20px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Pagar ahora', W / 2, y + 41);
+  } else {
+    ctx.strokeStyle = '#262626';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#4ade80';
+    ctx.font = '700 20px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Al corriente', W / 2, y + 41);
   }
+  y += 64;
 
-  if (payLines.length) {
-    var ph = 40 + payLines.length * 24;
-    roundRectPath(ctx, 48, y, W - 96, ph, 16);
-    ctx.fillStyle = '#182234';
+  function infoBox(title, lines, mono){
+    y += 16;
+    var bh = 44 + lines.length * 26;
+    roundRectPath(ctx, PAD, y, W - PAD * 2, bh, 16);
+    ctx.fillStyle = '#0a0a0a';
     ctx.fill();
+    ctx.strokeStyle = '#262626';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 13px Inter, system-ui, sans-serif';
-    ctx.fillText('DATOS PARA REALIZAR TU PAGO', 66, y + 24);
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '600 13px Inter, system-ui, sans-serif';
-    payLines.forEach(function(ln, idx){ ctx.fillText(ln.slice(0, 66), 66, y + 46 + idx * 24); });
+    ctx.fillStyle = '#a8c7fa';
+    ctx.font = '700 14px Inter, system-ui, sans-serif';
+    ctx.fillText(title, PAD + 20, y + 28);
+    ctx.fillStyle = '#fafafa';
+    ctx.font = mono ? '600 15px "IBM Plex Mono", monospace' : '600 16px Inter, system-ui, sans-serif';
+    lines.forEach(function(ln, idx){ ctx.fillText(fit(ln, W - PAD * 2 - 40), PAD + 20, y + 56 + idx * 26); });
+    y += bh;
   }
+  if (payLines.length) infoBox('DATOS PARA REALIZAR TU PAGO', payLines, false);
+  if (credLines.length) infoBox('ACCESOS INCLUIDOS', credLines, true);
+
+  y += 44;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '500 15px Inter, system-ui, sans-serif';
+  ctx.fillText('Passly · Cloud NX', W / 2, y);
 
   canvas.toBlob(async function(blob){
     if (!blob) { toast('No se pudo generar la imagen'); return; }
@@ -6050,7 +6124,8 @@ function ticket(cid, id){
     prorationTotal: bill.prorationDue || 0,
     totalPay: bill.totalPay,
     incPw: false,
-    rows: [{ cid: c.id, svc: c.name, pfl: u.pfl || '', pin: u.pin || '', amt: +u.amount || 0, totalPay: bill.totalPay, statusText: bill.statusText, shortStatus: bill.shortStatus, badgeCls: bill.badgeCls, isUpToDate: bill.isUpToDate, logo: c.logo || '', mode: c.mode || 'cred', login: c.login || '', hasPw: !!c.pw, pw: '' }]
+    billing: (S.clientBilling && S.clientBilling[u.name.trim().toLowerCase()]) || 'propia',
+    rows: [{ cid: c.id, svc: c.name, pfl: u.pfl || '', pin: u.pin || '', day: u.day || 1, amt: +u.amount || 0, totalPay: bill.totalPay, statusText: bill.statusText, shortStatus: bill.shortStatus, badgeCls: bill.badgeCls, nextCycleText: bill.nextCycleText, nextDueISO: bill.nextDueISO || '', paused: !!u.paused, cancelScheduled: !!u.cancelScheduled, isUpToDate: bill.isUpToDate, logo: c.logo || '', mode: c.mode || 'cred', login: c.login || '', hasPw: !!c.pw, pw: '' }]
   };
   var prorTxtLine = (bill.prorationDue > 0) ? ('\n• Prorrateo (cargo único' + (bill.prorationDays ? ' ' + bill.prorationDays + 'd' : '') + '): ' + money(bill.prorationDue)) : '';
   TB = 'ESTADO DE CUENTA — Passly\nCliente: ' + u.name + '\nServicio: ' + c.name + (u.pfl ? ' (' + u.pfl + (u.pin ? ' • PIN ' + u.pin : '') + ')' : '') + '\nEstatus: ' + bill.statusText + '\n\n• Saldo vencido: ' + money(bill.pastDebt) + '\n• Ciclo actual: ' + money(bill.curDue) + prorTxtLine + '\n• Total a pagar: ' + (bill.isUpToDate ? '$0 (Al corriente)' : money(bill.totalPay)) + payInfo();
