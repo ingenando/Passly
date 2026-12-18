@@ -1606,7 +1606,7 @@ function syncCatalog(){
   });
   db.collection('catalog').doc('public').set({
     items: items,
-    mpLink: (S.settings && S.settings.mpLink) || '',
+    mpLink: safeHttpsUrl(S.settings && S.settings.mpLink),
     adminWa: (S.settings && S.settings.adminWa) || '',
     updatedAt: Date.now()
   }).catch(function(e){ console.error('Catalog sync error:', e); });
@@ -1620,6 +1620,55 @@ function esc(s){
   return String(s||'').replace(/[&<>"']/g, function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
+}
+/* Seguridad (18 dic 2026): esc() no basta dentro de onclick="fn('...')",
+   porque el navegador convierte &#39; de vuelta a ' antes de ejecutar
+   el JS, y encodeURIComponent() no codifica la comilla simple.
+   encArg() protege el argumento completo; se lee con decodeURIComponent. */
+function encArg(v){
+  return encodeURIComponent(String(v == null ? '' : v)).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29');
+}
+function isSafeDataImage(v){
+  return /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=\s]+$/.test(String(v || ''));
+}
+function safeHttpsUrl(v){
+  v = String(v || '').trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(v) ? v : '';
+}
+/* Codigo de invitacion criptografico (antes Math.random). */
+function genInviteCode(){
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+  while (out.length < 8) {
+    var bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    for (var i = 0; i < bytes.length && out.length < 8; i++) {
+      if (bytes[i] < 248) out += chars[bytes[i] % chars.length];
+    }
+  }
+  return 'PASS-' + out;
+}
+/* Borra invitaciones de un cliente. onlyUnused=true deja las ya usadas
+   (el listener del admin las necesita para vincular el portal). */
+async function deleteInvitesForClient(key, onlyUnused){
+  var res = { deleted: 0, failed: 0 };
+  if (!db || !key) return res;
+  try {
+    var q = db.collection('invites').where('clientKey', '==', key);
+    if (onlyUnused) q = q.where('used', '==', false);
+    var snap = await q.get();
+    for (var i = 0; i < snap.docs.length; i++) {
+      try { await snap.docs[i].ref.delete(); res.deleted++; }
+      catch (e) { res.failed++; console.error('deleteInvitesForClient:', e); }
+    }
+  } catch (e) { res.failed++; console.error('deleteInvitesForClient:', e); }
+  return res;
+}
+/* Un servicio pausado no lleva credenciales en portal ni invitaciones. */
+function stripPausedCredentials(d){
+  if (d && Array.isArray(d.rows)) d.rows.forEach(function(r){
+    if (r && r.paused) { r.pw = ''; r.login = ''; r.hasPw = false; }
+  });
+  return d;
 }
 
 function money(n){ return '$' + (+n||0).toLocaleString('es-MX', { maximumFractionDigits: 2 }); }
@@ -2031,8 +2080,8 @@ function adminDisplayName(){
 function adminAvatarHtml(extraCls){
   var s = S.settings || {};
   var cls = 'avatar-circle' + (extraCls ? ' ' + extraCls : '');
-  if (s.adminAvatar && s.adminAvatar.indexOf('data:') === 0) {
-    return '<span class="' + cls + '"><img src="' + s.adminAvatar + '" alt="Perfil"></span>';
+  if (isSafeDataImage(s.adminAvatar)) {
+    return '<span class="' + cls + '"><img src="' + esc(s.adminAvatar) + '" alt="Perfil"></span>';
   }
   return '<span class="' + cls + '">' + esc(initials(adminDisplayName())) + '</span>';
 }
@@ -2417,8 +2466,13 @@ function makeDemoDb(){
         return Promise.resolve();
       },
       update: function(data){
-        var cur = colData(path)[id] || {};
-        colData(path)[id] = Object.assign({}, cur, JSON.parse(JSON.stringify(data)));
+        var cur = Object.assign({}, colData(path)[id] || {});
+        Object.keys(data || {}).forEach(function(k){
+          var v = data[k];
+          if (v && v.__passlyDelete) delete cur[k];
+          else cur[k] = JSON.parse(JSON.stringify(v === undefined ? null : v));
+        });
+        colData(path)[id] = cur;
         notify(path);
         return Promise.resolve();
       },
@@ -2561,7 +2615,7 @@ function seedDemoCollections(seed){
     var g = CL.find(function(x){ return x.key === key; });
     if (!g) return;
     var d = cliData(g);
-    d.rows.forEach(function(row){ var c = findAcc(row.cid); if (c && c.pw) row.pw = c.pw; });
+    d.rows.forEach(function(row){ var c = findAcc(row.cid); if (!row.paused && c && c.pw) row.pw = c.pw; }); stripPausedCredentials(d);
     d.incPw = true;
     db.collection('portal').doc(S.portalMap[key]).set(Object.assign({}, d, { updatedAt: now }));
   });
@@ -2579,7 +2633,7 @@ async function enterDemoMode(startAsClient){
   /* Sin Firebase cargado (offline), el código que usa serverTimestamp
      necesita este mínimo para no fallar; en demo el valor real lo da
      timestampMs / createdAtMs. */
-  if (!window.firebase) window.firebase = { firestore: { FieldValue: { serverTimestamp: function(){ return null; } } } };
+  if (!window.firebase) window.firebase = { firestore: { FieldValue: { serverTimestamp: function(){ return null; }, delete: function(){ return { __passlyDelete: true }; } } } };
   var seed = buildDemoSeed();
   S = sanitizeState(seed.state);
   applyTheme();
@@ -2777,10 +2831,13 @@ async function doActivate(){
     if (inv.used) {
       LOGIN_LOADING = false; LOGIN_ERR = 'Este código ya fue utilizado.'; renderLogin(false); return;
     }
+    if (inv.expiresAt && Date.now() > inv.expiresAt) {
+      LOGIN_LOADING = false; LOGIN_ERR = 'Este código ya venció. Pide uno nuevo al administrador.'; renderLogin(false); return;
+    }
     var cred = await auth.createUserWithEmailAndPassword(email, pass);
     var newUid = cred.user.uid;
-    await db.collection('portal').doc(newUid).set(Object.assign({}, inv.portalData, { email: email, updatedAt: Date.now() }));
-    await db.collection('invites').doc(code).update({ used: true, usedBy: newUid, usedEmail: email, usedAt: Date.now() });
+    await db.collection('portal').doc(newUid).set(Object.assign({}, stripPausedCredentials(inv.portalData || {}), { email: email, updatedAt: Date.now() }));
+    await db.collection('invites').doc(code).update({ used: true, usedBy: newUid, usedEmail: email, usedAt: Date.now(), portalData: firebase.firestore.FieldValue.delete() });
     LOGIN_ERR = '';
     toast('¡Cuenta activada con éxito!');
     await handleUserSession(cred.user);
@@ -2943,7 +3000,7 @@ async function openClientNotifications(){
     var snap = await db.collection('notices').where('uid','==',CUR_USER.uid).get();
     var notices = snap.docs.map(function(doc){return Object.assign({id:doc.id},doc.data());}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0);});
     openS('<h2>'+ic('notifications')+' Notificaciones</h2><p>Historial de avisos y resoluciones</p>' +
-      (notices.length ? notices.map(function(n){return '<div class="cp-notice"><span class="cp-notice-ico">' + ic('notifications', 'font-size:20px') + '</span><div class="cp-notice-main"><div class="cp-notice-title">' + esc(n.title || 'Aviso') + '</div><p class="cp-notice-msg">' + esc(n.body || '') + '</p><p class="cp-notice-msg">' + esc(fmtDT(n.createdAt)) + (n.read ? ' · Leído' : '') + '</p><div style="display:flex;gap:4px;flex-wrap:wrap">' + (!n.read ? '<button class="cp-link-btn" onclick="dismissNotice(' + "'" + esc(n.id) + "'" + ');openClientNotifications()">Marcar leído</button>' : '') + '<button class="cp-link-btn" style="color:var(--bad)" onclick="deleteNotice(' + "'" + esc(n.id) + "'" + ')">Eliminar</button></div></div></div>';}).join('') : emptyState('notifications_off', 'Sin notificaciones', 'Por ahora no tienes avisos.')) + '<div class="acts">' + (notices.some(function(n){return n.read;}) ? '<button class="btn d" onclick="deleteReadNotices()">Borrar leídas</button>' : '') + '<button class="btn g" onclick="closeS()">Cerrar</button></div>');
+      (notices.length ? notices.map(function(n){return '<div class="cp-notice"><span class="cp-notice-ico">' + ic('notifications', 'font-size:20px') + '</span><div class="cp-notice-main"><div class="cp-notice-title">' + esc(n.title || 'Aviso') + '</div><p class="cp-notice-msg">' + esc(n.body || '') + '</p><p class="cp-notice-msg">' + esc(fmtDT(n.createdAt)) + (n.read ? ' · Leído' : '') + '</p><div style="display:flex;gap:4px;flex-wrap:wrap">' + (!n.read ? '<button class="cp-link-btn" onclick="dismissNotice(decodeURIComponent(' + "'" + encArg(n.id) + "'" + '));openClientNotifications()">Marcar leído</button>' : '') + '<button class="cp-link-btn" style="color:var(--bad)" onclick="deleteNotice(decodeURIComponent(' + "'" + encArg(n.id) + "'" + '))">Eliminar</button></div></div></div>';}).join('') : emptyState('notifications_off', 'Sin notificaciones', 'Por ahora no tienes avisos.')) + '<div class="acts">' + (notices.some(function(n){return n.read;}) ? '<button class="btn d" onclick="deleteReadNotices()">Borrar leídas</button>' : '') + '<button class="btn g" onclick="closeS()">Cerrar</button></div>');
   } catch(e){console.error(e);openS('<h2>Notificaciones</h2><p>No se pudo cargar el historial. Revisa las reglas de Firestore.</p><button class="btn g" onclick="closeS()">Cerrar</button>');}
 }
 function openClientProfile(){
@@ -3042,7 +3099,7 @@ function renderClientPortal(){
       '<span class="cp-notice-ico">' + ic('notifications_active', 'font-size:20px') + '</span>' +
       '<div class="cp-notice-main"><div class="cp-notice-title">' + esc(n.title) + '</div>' +
       '<p class="cp-notice-msg">' + esc(n.body) + '</p></div>' +
-      '<button class="cp-link-btn" type="button" onclick="dismissNotice(\'' + esc(n.id) + '\')">Entendido</button>' +
+      '<button class="cp-link-btn" type="button" onclick="dismissNotice(decodeURIComponent(\'' + encArg(n.id) + '\'))">Entendido</button>' +
     '</div>';
   }).join('');
 
@@ -3137,7 +3194,7 @@ function renderClientPortal(){
           credHtml = '<div class="tech-block">' + lines.join('\n') + '</div>' +
             '<div class="cp-cred-links">' +
               (r.pw ? '<button type="button" class="cp-link-btn" id="cpwbtn-' + idx + '" onclick="toggleClientPw(' + idx + ')">' + ic('visibility', 'font-size:18px') + '<span id="cpwbtnlabel-' + idx + '">Mostrar</span></button>' : '') +
-              (r.login ? '<button type="button" class="cp-link-btn" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(r.login) + '\'))">' + ic('content_copy', 'font-size:18px') + 'Copiar usuario</button>' : '') +
+              (r.login ? '<button type="button" class="cp-link-btn" onclick="copyTxt(decodeURIComponent(\'' + encArg(r.login) + '\'))">' + ic('content_copy', 'font-size:18px') + 'Copiar usuario</button>' : '') +
               (r.pw ? '<button type="button" class="cp-link-btn" onclick="copyClientPw(' + idx + ')">' + ic('content_copy', 'font-size:18px') + 'Copiar clave</button>' : '') +
             '</div>';
         } else {
@@ -3200,10 +3257,10 @@ function renderClientPortal(){
       bodyHtml += '<div class="cp-action-row"><span class="cp-action-ico">' + ic('payments', 'font-size:20px') + '</span>' +
         '<div class="cp-row-main"><div class="cp-row-name">Efectivo</div><div class="cp-row-sub">Tu forma de pago es en efectivo; entrégalo como acordaste y reporta tu pago aquí.</div></div></div>';
     }
-    if (d.mpLink) {
+    if (safeHttpsUrl(d.mpLink)) {
       bodyHtml += '<div class="cp-action-row"><span class="cp-action-ico">' + ic('credit_card', 'font-size:20px') + '</span>' +
         '<div class="cp-row-main"><div class="cp-row-name">Mercado Pago</div><div class="cp-row-sub">Paga en línea con tarjeta o saldo</div></div>' +
-        '<a class="btn mp" target="_blank" rel="noopener" href="' + esc(d.mpLink) + '">Pagar</a></div>';
+        '<a class="btn mp" target="_blank" rel="noopener" href="' + esc(safeHttpsUrl(d.mpLink)) + '">Pagar</a></div>';
     }
     if (d.owner || d.bank || d.clabe) {
       bodyHtml += '<div class="cp-action-row"><span class="cp-action-ico">' + ic('account_balance_wallet', 'font-size:20px') + '</span>' +
@@ -3211,7 +3268,7 @@ function renderClientPortal(){
         (d.owner ? '<div class="cp-kv"><span>Titular</span><b>' + esc(d.owner) + '</b></div>' : '') +
         (d.bank ? '<div class="cp-kv"><span>Banco</span><b>' + esc(d.bank) + '</b></div>' : '') +
         (d.clabe ? '<div class="cp-kv"><span>CLABE / Cuenta</span><b>' + esc(d.clabe) + '</b></div>' +
-          '<div style="display:flex;justify-content:flex-end"><button type="button" class="cp-link-btn" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(d.clabe) + '\'))">' + ic('content_copy', 'font-size:18px') + 'Copiar CLABE</button></div>' : '');
+          '<div style="display:flex;justify-content:flex-end"><button type="button" class="cp-link-btn" onclick="copyTxt(decodeURIComponent(\'' + encArg(d.clabe) + '\'))">' + ic('content_copy', 'font-size:18px') + 'Copiar CLABE</button></div>' : '');
     }
     bodyHtml += '<div class="cp-action-row"><span class="cp-action-ico">' + ic('check_circle', 'font-size:20px') + '</span>' +
       '<div class="cp-row-main"><div class="cp-row-name">Ya pagué</div><div class="cp-row-sub">Envía tu referencia para verificarlo</div></div>' +
@@ -3253,7 +3310,7 @@ function renderClientPortal(){
           '<span class="cp-row-main"><span class="cp-row-name">' + esc(it.name) + '</span>' +
           '<span class="cp-row-sub" style="display:block">' + it.free + ' ' + (it.free === 1 ? 'lugar libre' : 'lugares libres') + '</span></span>' +
           '<span class="cp-row-side"><span class="cp-row-price">' + money(it.price) + '/mes</span></span>' +
-          '<button type="button" class="btn g" onclick="openRequestService(\'' + esc(it.id) + '\',decodeURIComponent(\'' + encodeURIComponent(it.name) + '\'),' + (+it.price || 0) + ')">Pedir</button>' +
+          '<button type="button" class="btn g" onclick="openRequestService(decodeURIComponent(\'' + encArg(it.id) + '\'),decodeURIComponent(\'' + encArg(it.name) + '\'),' + (+it.price || 0) + ')">Pedir</button>' +
         '</div></div>';
       }).join('') + '</div>';
     }
@@ -3766,8 +3823,8 @@ function sessCardHtml(l, opts){
   var acts = '';
   if (!opts.current && l.result !== 'failed') {
     acts = '<div class="sess-acts">' +
-      (review ? '<button type="button" class="btn g" onclick="ackSession(decodeURIComponent(\'' + encodeURIComponent(sessKey(l)) + '\'))">' + ic('check') + ' Fui yo</button>' : '') +
-      '<button type="button" class="btn d" onclick="revokeSession(decodeURIComponent(\'' + encodeURIComponent(l.uid || '') + '\'),decodeURIComponent(\'' + encodeURIComponent(l.sessionId || '') + '\'),false)">' + ic('logout') + ' Cerrar sesión</button>' +
+      (review ? '<button type="button" class="btn g" onclick="ackSession(decodeURIComponent(\'' + encArg(sessKey(l)) + '\'))">' + ic('check') + ' Fui yo</button>' : '') +
+      '<button type="button" class="btn d" onclick="revokeSession(decodeURIComponent(\'' + encArg(l.uid || '') + '\'),decodeURIComponent(\'' + encArg(l.sessionId || '') + '\'),false)">' + ic('logout') + ' Cerrar sesión</button>' +
     '</div>';
   }
   return '<div class="sess-card' + (review ? ' warn' : '') + '">' +
@@ -4014,8 +4071,8 @@ function renderReqCards(){
         '</div>' +
         (r.note ? '<p style="font-size:13px;color:var(--tx);margin:6px 0 0"><b>Nota:</b> ' + esc(r.note) + '</p>' : '') +
         '<div class="acts" style="margin-top:14px">' +
-          '<button class="btn d" onclick="rejectSubReq(\'' + esc(r.id) + '\')">'+ic('close')+' Rechazar</button>' +
-          '<button class="btn" onclick="approveSubAddReq(\'' + esc(r.id) + '\')">'+ic('person_add')+' Aprobar y asignar</button>' +
+          '<button class="btn d" onclick="rejectSubReq(decodeURIComponent(\'' + encArg(r.id) + '\'))">'+ic('close')+' Rechazar</button>' +
+          '<button class="btn" onclick="approveSubAddReq(decodeURIComponent(\'' + encArg(r.id) + '\'))">'+ic('person_add')+' Aprobar y asignar</button>' +
         '</div>' +
       '</div>';
     }
@@ -4029,9 +4086,9 @@ function renderReqCards(){
       '</div>' +
       (r.reason ? '<p style="font-size:13px;color:var(--tx);margin:10px 0 0"><b>Motivo:</b> ' + esc(r.reason) + '</p>' : '') +
       '<div class="acts" style="margin-top:14px;flex-wrap:wrap">' +
-        '<button class="btn g" onclick="revertSubCancel(\'' + esc(r.id) + '\')">'+ic('undo')+' Anular</button>' +
-        (!r.adminConfirmed ? '<button class="btn" onclick="confirmSubCancel(\'' + esc(r.id) + '\')">'+ic('event_available')+' Confirmar al corte</button>' : '') +
-        '<button class="btn d" onclick="executeSubCancelNow(\'' + esc(r.id) + '\')">'+ic('pause_circle')+' Pausar ahora</button>' +
+        '<button class="btn g" onclick="revertSubCancel(decodeURIComponent(\'' + encArg(r.id) + '\'))">'+ic('undo')+' Anular</button>' +
+        (!r.adminConfirmed ? '<button class="btn" onclick="confirmSubCancel(decodeURIComponent(\'' + encArg(r.id) + '\'))">'+ic('event_available')+' Confirmar al corte</button>' : '') +
+        '<button class="btn d" onclick="executeSubCancelNow(decodeURIComponent(\'' + encArg(r.id) + '\'))">'+ic('pause_circle')+' Pausar ahora</button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -4155,7 +4212,8 @@ async function approveSubAddReq(reqId){
    incluida, y muestra el mensaje de activación aquí mismo. */
 async function publishPortalWithPw(key, targetUid, platformId){
   var acc = platformId ? findAcc(platformId) : null;
-  if (acc && acc.pw) {
+  var hasActive = acc && (acc.users || []).some(function(u){ return u.name.trim().toLowerCase() === key && !u.paused; });
+  if (acc && acc.pw && hasActive) {
     if (DEMO_MODE) { await refreshClientPortalSafe(key, targetUid, platformId, acc.pw); return true; }
     if (KEY_CRYPTO) {
       try { var plain = await dec(acc.pw); await refreshClientPortalSafe(key, targetUid, platformId, plain); return true; } catch (e) {}
@@ -4184,7 +4242,7 @@ function showApprovalPortalMsg(opts){
       ? '<p style="color:var(--ok);font-weight:600">Portal actualizado: el cliente ya puede ver el correo y la contraseña en su portal.</p>'
       : '<p style="color:var(--warn);font-weight:600">El portal se actualizó, pero la contraseña aún no aparece: la bóveda está bloqueada.</p><p>Desbloquéala para publicar la contraseña en el portal del cliente.</p>') +
     '<div class="acts">' +
-      (withPw ? '' : '<button class="btn" onclick="closeS();unlockAndRepublishPw(\'' + esc(opts.key) + '\',\'' + esc(opts.uid) + '\',\'' + esc(opts.platformId || '') + '\')">Desbloquear bóveda y publicar contraseña</button>') +
+      (withPw ? '' : '<button class="btn" onclick="closeS();unlockAndRepublishPw(decodeURIComponent(\'' + encArg(opts.key) + '\'),decodeURIComponent(\'' + encArg(opts.uid) + '\'),decodeURIComponent(\'' + encArg(opts.platformId || '') + '\'))">Desbloquear bóveda y publicar contraseña</button>') +
       '<button class="btn g" onclick="closeS()">Listo</button>' +
     '</div>';
   openS(h);
@@ -4384,7 +4442,7 @@ function renderAuditLogRow(l, alerts, selId, isStatic){
   var isAlert = auditIsAlert(l, alerts);
   var ts = auditTs(l);
   var sub = [auditAgo(ts), auditCity(l), auditDevice(l)].filter(Boolean).join(' · ');
-  var openTag = isStatic ? '<div class="audit-row' + (isAlert ? ' alert' : '') + '">' : '<button type="button" class="audit-row' + (isAlert ? ' alert' : '') + (String(l.id || '') === String(selId) ? ' on' : '') + '" onclick="openAuditDetail(decodeURIComponent(\'' + encodeURIComponent(String(l.id || '')) + '\'))">';
+  var openTag = isStatic ? '<div class="audit-row' + (isAlert ? ' alert' : '') + '">' : '<button type="button" class="audit-row' + (isAlert ? ' alert' : '') + (String(l.id || '') === String(selId) ? ' on' : '') + '" onclick="openAuditDetail(decodeURIComponent(\'' + encArg(String(l.id || '')) + '\'))">';
   return openTag +
     '<span class="avatar" aria-hidden="true">' + esc(initials(l.clientName || 'Cliente')) + '</span>' +
     '<span class="audit-row-main"><b>' + esc(auditPhrase(l)) + (isAlert ? ' · alerta' : '') + '</b>' +
@@ -4427,8 +4485,8 @@ function auditDetailHtml(l, alerts){
     '<div class="audit-tech-label">Detalle técnico</div>' +
     '<div class="tech-block">' + pairs.map(function(p){ return '<span class="k">' + esc(p[0]) + '</span>: ' + esc(p[1]); }).join('\n') + '</div>' +
     '<div class="audit-detail-acts">' +
-      '<button type="button" class="btn g" onclick="auditAck(decodeURIComponent(\'' + encodeURIComponent(l.clientName || 'Cliente') + '\'))">' + ic('check') + ' Fue él</button>' +
-      '<button type="button" class="btn d" onclick="auditRevoke(decodeURIComponent(\'' + encodeURIComponent(l.uid || '') + '\'))">' + ic('block') + ' Revocar sesión</button>' +
+      '<button type="button" class="btn g" onclick="auditAck(decodeURIComponent(\'' + encArg(l.clientName || 'Cliente') + '\'))">' + ic('check') + ' Fue él</button>' +
+      '<button type="button" class="btn d" onclick="auditRevoke(decodeURIComponent(\'' + encArg(l.uid || '') + '\'))">' + ic('block') + ' Revocar sesión</button>' +
     '</div>' +
     '<button type="button" class="audit-copy" onclick="copyAuditEvent()">' + ic('content_copy') + ' Copiar evento</button>' +
   '</div>';
@@ -4436,7 +4494,7 @@ function auditDetailHtml(l, alerts){
 function openAuditDetail(id){ AUDIT_SEL = String(id || ''); AUDIT_DETAIL_OPEN = true; render(); window.scrollTo(0, 0); }
 function closeAuditDetail(){ AUDIT_DETAIL_OPEN = false; render(); }
 function auditAck(name){ AUDIT_ACK[name] = true; AUDIT_DETAIL_OPEN = false; toast('Marcado como revisado'); render(); }
-function auditRevoke(uid){ revokeSession(encodeURIComponent(uid || ''), '', false); }
+function auditRevoke(uid){ revokeSession(uid || '', '', false); }
 function copyAuditEvent(){ if (AUDIT_DETAIL_TXT) copyTxt(AUDIT_DETAIL_TXT); }
 function setAuditFilter(f){ AUDIT_FILTER = f; AUDIT_DETAIL_OPEN = false; render(); }
 
@@ -4582,7 +4640,7 @@ function auditAlertHtml(alerts){
   var sub = worst + (last ? ' · ' + auditCity(last) + ' · ' + auditAgo(auditTs(last)) : '');
   return '<div class="audit-alert-card">' + ic('warning', 'font-size:20px') +
     '<div style="flex:1;min-width:0"><b>Acceso desde una ciudad nueva</b><small>' + esc(sub) + '</small></div>' +
-    '<button type="button" class="mini" onclick="setAuditPerson(decodeURIComponent(\'' + encodeURIComponent(worst) + '\'))">Revisar</button></div>';
+    '<button type="button" class="mini" onclick="setAuditPerson(decodeURIComponent(\'' + encArg(worst) + '\'))">Revisar</button></div>';
 }
 function setAuditPerson(name){ AUDIT_PERSON = name || ''; render(); }
 
@@ -4822,11 +4880,12 @@ async function refreshClientPortalSafe(clientKey, clientUid, updatedAccId, newPl
     if (prev.exists && prev.data().rows) {
       var prevRows = prev.data().rows;
       d.rows.forEach(function(row){
+        if (row.paused) { row.pw = ''; row.login = ''; row.hasPw = false; return; }
         if (updatedAccId && row.cid === updatedAccId && newPlainPw) { row.pw = newPlainPw; }
-        else { var match = prevRows.find(function(pr){ return pr.cid === row.cid && pr.pw; }); if (match) row.pw = match.pw; }
+        else { var match = prevRows.find(function(pr){ return pr.cid === row.cid && !pr.paused && pr.pw; }); if (match) row.pw = match.pw; }
       });
     }
-    await db.collection('portal').doc(clientUid).set(Object.assign({}, d, { updatedAt: Date.now() }));
+    await db.collection('portal').doc(clientUid).set(Object.assign({}, stripPausedCredentials(d), { updatedAt: Date.now() }));
   } catch (e) { console.error(e); }
 }
 
@@ -5140,7 +5199,7 @@ function quickDelAcc(btn, cid){
   /* Bug 15.2.2: al borrar una cuenta, todos sus usuarios pierden el
      servicio: hay que actualizar sus portales igual que al quitar
      un servicio uno por uno. */
-  affected.forEach(function(a){ syncPortalAfterRemoval(a.key, a.name); });
+  affected.forEach(function(a){ syncPortalAfterRemoval(a.key, a.name); deleteInvitesForClient(a.key, true); });
   if (affected.length) warnPwRotation(accName);
 }
 
@@ -5252,14 +5311,17 @@ function saveAcc(id){
     if (p) c.pw = p;
     save(); closeS(); render(); toast('Cuenta guardada');
     if (isEdit && v.pw && c.users && c.users.length) {
+      var notified = 0;
       c.users.forEach(function(u){
+        if (u.paused) return;
         var k = u.name.trim().toLowerCase(), uUid = S.portalMap[k];
         if (uUid) {
+          notified++;
           refreshClientPortalSafe(k, uUid, c.id, v.pw);
           sendNoticeToUid(uUid, 'Nueva contraseña — ' + c.name, 'Se actualizó la contraseña de ' + c.name + '. Ya puedes verla en tu pestaña de Inicio.', S.clientEmails[k]);
         }
       });
-      toast('Aviso automático enviado a portales activos');
+      if (notified) toast('Aviso automático enviado a portales activos');
     }
   }
   if (v.pw) withKey(function(){ enc(v.pw).then(done); }); else done(null);
@@ -5325,7 +5387,7 @@ function showUserForm(cid, id){
     if (CL.length) {
       var chips = '<button type="button" class="cli-pick-pill on" onclick="pickClientPill(this,\'\',\'\',\'\',\'propia\')"><span class="avatar-circle" style="width:24px;height:24px;font-size:12px">+</span>Nuevo</button>' +
         CL.map(function(g){
-          return '<button type="button" class="cli-pick-pill" onclick="pickClientPill(this,decodeURIComponent(\'' + encodeURIComponent(g.name) + '\'),\'' + esc(g.phone || '') + '\',decodeURIComponent(\'' + encodeURIComponent(g.email || '') + '\'),\'' + esc(g.billing || 'propia') + '\')">' +
+          return '<button type="button" class="cli-pick-pill" onclick="pickClientPill(this,decodeURIComponent(\'' + encArg(g.name) + '\'),decodeURIComponent(\'' + encArg(g.phone || '') + '\'),decodeURIComponent(\'' + encArg(g.email || '') + '\'),decodeURIComponent(\'' + encArg(g.billing || 'propia') + '\'))">' +
             '<span class="avatar-circle" style="width:24px;height:24px;font-size:12px">' + esc(initials(g.name)) + '</span>' +
             esc(g.name) +
           '</button>';
@@ -5472,7 +5534,7 @@ function delUser(cid, id){
      del portal del cliente quedaba con la plataforma y sus
      credenciales. Ahora se sincroniza (o se borra si ya no tiene
      servicios) y se advierte que conviene rotar la contraseña. */
-  if (key) syncPortalAfterRemoval(key, displayName);
+  if (key) { syncPortalAfterRemoval(key, displayName); deleteInvitesForClient(key, true); }
   warnPwRotation(svcName);
 }
 
@@ -5509,27 +5571,31 @@ async function delClientCompletely(gi){
     /* Si S.portalMap no tenía el UID (portal publicado desde otro
        dispositivo), se busca por nombre: sin UID las bajas de
        Firestore de abajo no corrían y el portal sobrevivía. */
-    if (!uid && db) { try { uid = await findPortalUidByName(g.name); } catch (e) { uid = ''; } }
+    if (!uid && db) { try { uid = await findPortalUidByName(g.name); } catch (e) { console.error('findPortalUidByName:', e); uid = ''; } }
+    var deleteFailures = 0;
     if (uid && db) {
-      try { await db.collection('portal').doc(uid).delete(); } catch (e) {}
+      try { await db.collection('portal').doc(uid).delete(); } catch (e) { deleteFailures++; console.error('delClientCompletely portal:', e); }
       try {
         var devSnap = await db.collection('fcmTokens').doc(uid).collection('devices').get();
-        for (var i = 0; i < devSnap.docs.length; i++) { try { await devSnap.docs[i].ref.delete(); } catch (e) {} }
+        for (var i = 0; i < devSnap.docs.length; i++) { try { await devSnap.docs[i].ref.delete(); } catch (e) { deleteFailures++; console.error('delClientCompletely fcm device:', e); } }
         await db.collection('fcmTokens').doc(uid).delete();
-      } catch (e) {}
+      } catch (e) { deleteFailures++; console.error('delClientCompletely fcm:', e); }
       var cols = ['notices', 'requests', 'subscription_requests'];
       for (var ci = 0; ci < cols.length; ci++) {
         try {
           var snap = await db.collection(cols[ci]).where('uid', '==', uid).get();
-          for (var j = 0; j < snap.docs.length; j++) { try { await snap.docs[j].ref.delete(); } catch (e) {} }
-        } catch (e) {}
+          for (var j = 0; j < snap.docs.length; j++) { try { await snap.docs[j].ref.delete(); } catch (e) { deleteFailures++; console.error('delClientCompletely ' + cols[ci] + ':', e); } }
+        } catch (e) { deleteFailures++; console.error('delClientCompletely ' + cols[ci] + ':', e); }
       }
-      try {
-        var invSnap = await db.collection('invites').where('clientKey', '==', key).get();
-        for (var k = 0; k < invSnap.docs.length; k++) { try { await invSnap.docs[k].ref.delete(); } catch (e) {} }
-      } catch (e) {}
     }
-    toast('Cliente eliminado por completo' + (uid ? '' : ' (sin portal)'));
+    /* Las invitaciones se borran siempre, haya activado o no: si el
+       bloque quedaba dentro de if (uid), un cliente que nunca activó
+       dejaba su código vivo con contraseñas. */
+    if (db) {
+      var invRes = await deleteInvitesForClient(key, false);
+      deleteFailures += invRes.failed;
+    }
+    toast('Cliente eliminado por completo' + (uid ? '' : ' (sin portal)') + (deleteFailures ? ' — algunos datos en la nube no se pudieron borrar, revisa la consola' : ''));
     render();
   } catch (e) { console.error(e); toast('Error al eliminar al cliente'); }
 }
@@ -5541,7 +5607,7 @@ function openVault(){
     var accs = S.accounts.filter(function(c){ return c.mode !== 'fam' && (c.login || c.pw); }), secLeft = 30;
     var h = '<h2>'+ic('lock_open', 'color:var(--primary)')+' Bóveda de contraseñas</h2><p style="display:flex;justify-content:space-between;align-items:center"><span>Credenciales protegidas</span><b id="vCountdown" class="chip warn">Se cerrará en 30s</b></p><div style="height:12px"></div>';
     h += !accs.length ? emptyState('lock', 'Sin contraseñas guardadas', 'Las contraseñas de tus cuentas aparecerán aquí.', '<button class="btn" onclick="closeS();go(\'accts\')">' + ic('dataset') + ' Ir a cuentas</button>') : accs.map(function(c){
-      return '<div class="vault"><div class="vr"><span style="display:flex;align-items:center;gap:10px">' + badge(c, 1) + '<b>' + esc(c.name) + '</b></span>' + (c.login ? '<button class="mini" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(c.login) + '\'))">Copiar usuario</button>' : '') + '</div>' + (c.login ? '<div class="vr"><span>Usuario: <code>' + esc(c.login) + '</code></span></div>' : '') + (c.pw ? '<div class="vr"><span>Clave: <code id="pwv-' + c.id + '">••••••••</code></span><span><button class="mini" onclick="toggleVaultPw(\'' + c.id + '\')">Ver</button> <button class="mini" onclick="pwCopy(\'' + c.id + '\')">Copiar</button></span></div>' : '') + '</div>';
+      return '<div class="vault"><div class="vr"><span style="display:flex;align-items:center;gap:10px">' + badge(c, 1) + '<b>' + esc(c.name) + '</b></span>' + (c.login ? '<button class="mini" onclick="copyTxt(decodeURIComponent(\'' + encArg(c.login) + '\'))">Copiar usuario</button>' : '') + '</div>' + (c.login ? '<div class="vr"><span>Usuario: <code>' + esc(c.login) + '</code></span></div>' : '') + (c.pw ? '<div class="vr"><span>Clave: <code id="pwv-' + c.id + '">••••••••</code></span><span><button class="mini" onclick="toggleVaultPw(\'' + c.id + '\')">Ver</button> <button class="mini" onclick="pwCopy(\'' + c.id + '\')">Copiar</button></span></div>' : '') + '</div>';
     }).join('');
     h += '<div class="acts"><button class="btn" onclick="closeS()">Cerrar bóveda</button></div>';
     openS(h);
@@ -5572,7 +5638,7 @@ async function doUnlock(){
 }
 function showPw(id){ var fill = function(){ dec(findAcc(id).pw).then(function(t){ var e = $('#f5'); e.value = t; e.type = 'text'; }); }; if (DEMO_MODE) { var e = $('#f5'); if (e) { e.value = findAcc(id).pw || ''; e.type = 'text'; } return; } if (KEY_CRYPTO) fill(); else withKey(function(){ editAcc(id); fill(); }); }
 function orow(c, nm){ if (!c.payDay) return ''; var t = today(), paid = c.paidFor === mk(t), d = dueDate(t.getFullYear(), t.getMonth() + (paid ? 1 : 0), c.payDay), diff = Math.round((d - t) / 864e5); var ochip = paid ? '<span class="chip ok">Al corriente</span>' : (diff < 0 ? '<span class="chip bad">Vencida</span>' : '<span class="chip ok">Activa</span>'); return '<div class="row" style="border-left:3px solid var(--primary)">' + (nm ? badge(c, 1) : '') + '<div class="grow" onclick="editAcc(\'' + c.id + '\')"><b>' + (nm ? esc(c.name) : 'Mi pago del servicio') + '</b><small><span>' + money(c.cost) + '</span><span>' + (paid ? 'Próximo ' : 'Vence ') + fmt(d) + '</span></small></div>' + ochip + '<button class="mini" onclick="payOwn(\'' + c.id + '\')">' + (paid ? 'Deshacer' : 'Ya pagué') + '</button></div>'; }
-function cinfo(c){ if ((c.login || c.pw) && c.mode !== 'fam') return '<div class="vault">' + (c.login ? '<div class="vr"><span>👤 <code>' + esc(c.login) + '</code></span><button class="mini" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(c.login) + '\'))">Copiar</button></div>' : '') + (c.pw ? '<div class="vr"><span>🔑 <code id="pw-' + c.id + '">••••••••</code></span><span><button class="mini" onclick="pwView(\'' + c.id + '\')">Ver</button> <button class="mini" onclick="pwCopy(\'' + c.id + '\')">Copiar</button></span></div>' : '') + '</div>'; return ''; }
+function cinfo(c){ if ((c.login || c.pw) && c.mode !== 'fam') return '<div class="vault">' + (c.login ? '<div class="vr"><span>👤 <code>' + esc(c.login) + '</code></span><button class="mini" onclick="copyTxt(decodeURIComponent(\'' + encArg(c.login) + '\'))">Copiar</button></div>' : '') + (c.pw ? '<div class="vr"><span>🔑 <code id="pw-' + c.id + '">••••••••</code></span><span><button class="mini" onclick="pwView(\'' + c.id + '\')">Ver</button> <button class="mini" onclick="pwCopy(\'' + c.id + '\')">Copiar</button></span></div>' : '') + '</div>'; return ''; }
 function payOwn(id){ vib(40); var c = findAcc(id); c.paidFor = c.paidFor === mk(today()) ? null : mk(today()); save(); render(); }
 function ownBlock(tot){ var cost = 0; S.accounts.forEach(function(c){ cost += +c.cost || 0; }); if (!cost) return ''; return '<div class="strip" style="grid-template-columns:1fr 1fr"><div><b>' + money(cost) + '</b><small>Mi costo al mes</small></div><div><b style="color:var(--ok)">' + money(tot - cost) + '</b><small>Ganancia neta</small></div></div>'; }
 
@@ -5598,16 +5664,18 @@ async function generateInviteCode(gi){
   save();
   var d = cliData(g);
   if (incPw) {
-    var needsKey = d.rows.some(function(r){ return r.mode !== 'fam' && r.hasPw; });
+    var needsKey = d.rows.some(function(r){ return !r.paused && r.mode !== 'fam' && r.hasPw; });
     if (needsKey && !KEY_CRYPTO && !DEMO_MODE) { withKey(function(){ openPortalPublish(gi); }); return; }
-    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
+    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
+    stripPausedCredentials(d);
   }
-  var code = 'PASS-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+  var code = genInviteCode();
   try {
-    await db.collection('invites').doc(code).set({ code: code, clientKey: key, clientName: g.name, portalData: d, used: false, createdAt: Date.now() });
+    await deleteInvitesForClient(key, true);
+    await db.collection('invites').doc(code).set({ code: code, clientKey: key, clientName: g.name, portalData: d, used: false, createdAt: Date.now(), expiresAt: Date.now() + (7 * 864e5) });
     var url = location.href.split('?')[0];
-    var msg = '¡Hola ' + g.name + '! Ya tienes listo tu portal de Passly para ver tus accesos y pagos.\n\n1. Entra aquí: ' + url + '\n2. Toca "Activar con código"\n3. Usa este código: ' + code + '\n\nCrea tu correo y contraseña y listo.';
-    openS('<h2>Código generado</h2><p>Envía este código a <b>' + esc(g.name) + '</b> para que active su cuenta:</p><div class="code-box">' + code + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(msg) + '\'))">'+ic('content_copy')+' Copiar mensaje</button></div>' + (g.phone ? '<a class="btn w" style="margin-top:10px;display:flex" target="_blank" rel="noopener" href="' + waLink(g.phone, msg) + '">'+ic('chat')+' Enviar por WhatsApp</a>' : '') + '<div class="acts"><button class="btn g" onclick="closeS()">Listo</button></div>');
+    var msg = '¡Hola ' + g.name + '! Ya tienes listo tu portal de Passly para ver tus accesos y pagos.\n\n1. Entra aquí: ' + url + '\n2. Toca "Activar con código"\n3. Usa este código: ' + code + '\n\nCrea tu correo y contraseña y listo. El código vence en 7 días.';
+    openS('<h2>Código generado</h2><p>Envía este código a <b>' + esc(g.name) + '</b> para que active su cuenta:</p><div class="code-box">' + code + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(msg) + '\'))">'+ic('content_copy')+' Copiar mensaje</button></div>' + (g.phone ? '<a class="btn w" style="margin-top:10px;display:flex" target="_blank" rel="noopener" href="' + waLink(g.phone, msg) + '">'+ic('chat')+' Enviar por WhatsApp</a>' : '') + '<div class="acts"><button class="btn g" onclick="closeS()">Listo</button></div>');
   } catch (e) { toast('Error al generar código: revisa tus reglas de Firestore'); }
 }
 
@@ -5618,9 +5686,10 @@ async function publishPortal(gi){
   if (!clientUid) { save(); closeS(); render(); toast('Etiqueta guardada'); return; }
   var d = cliData(g);
   if (incPw) {
-    var needsKey = d.rows.some(function(r){ return r.mode !== 'fam' && r.hasPw; });
+    var needsKey = d.rows.some(function(r){ return !r.paused && r.mode !== 'fam' && r.hasPw; });
     if (needsKey && !KEY_CRYPTO && !DEMO_MODE) { withKey(function(){ openPortalPublish(gi); }); return; }
-    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
+    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
+    stripPausedCredentials(d);
   }
   S.portalMap[key] = clientUid; save();
   try {
@@ -5735,7 +5804,7 @@ function renderClientsCards(q){
     var tChip = g.tag === 'prueba' ? '<span class="chip info">Prueba</span>' : (g.tag === 'vip' ? '<span class="chip ok">VIP</span>' : '');
     var hasPortal = !!(S.portalMap && S.portalMap[g.key]);
 
-    var miniLogos = '<div class="logo-strip" role="button" tabindex="0" aria-label="Ver servicios del cliente" onclick="toggleCli(\'' + esc(g.key) + '\')" style="cursor:pointer">' +
+    var miniLogos = '<div class="logo-strip" role="button" tabindex="0" aria-label="Ver servicios del cliente" onclick="toggleCli(decodeURIComponent(\'' + encArg(g.key) + '\'))" style="cursor:pointer">' +
       g.it.map(function(x){ return badge(x.c, 2); }).join('') +
       '<span style="color:var(--mu);font-size:12px;margin-left:4px">' + g.it.length + (g.it.length === 1 ? ' servicio' : ' servicios') + (hasPortal ? ' • Portal activo' : '') + '</span>' +
     '</div>';
@@ -5776,12 +5845,12 @@ function renderClientsCards(q){
       (g.email ? '<div class="client-contact-row"><span class="client-contact-ico">' + ic('mail') + '</span><span>' + esc(g.email) + '</span></div>' : '');
     return '<div class="card">' +
       '<div class="card-header client-card-head">' +
-        '<div class="client-main" role="button" tabindex="0" onclick="toggleCli(\'' + esc(g.key) + '\')">' +
+        '<div class="client-main" role="button" tabindex="0" onclick="toggleCli(decodeURIComponent(\'' + encArg(g.key) + '\'))">' +
           '<b class="client-name">' + esc(g.name) + '</b>' +
           '<div class="client-contact">' + contactRows + '</div>' +
           '<div class="client-chip-row">' + stChip + bChip + tChip + '</div>' +
         '</div>' +
-        '<button class="mini" style="width:44px;height:44px;padding:0;flex:0 0 44px" aria-label="Expandir o contraer cliente" onclick="toggleCli(\'' + esc(g.key) + '\')">' + ic(exp ? 'expand_less' : 'expand_more') + '</button>' +
+        '<button class="mini" style="width:44px;height:44px;padding:0;flex:0 0 44px" aria-label="Expandir o contraer cliente" onclick="toggleCli(decodeURIComponent(\'' + encArg(g.key) + '\'))">' + ic(exp ? 'expand_less' : 'expand_more') + '</button>' +
       '</div>' + (exp ? body : miniLogos) + '</div>';
   }).join('');
 }
@@ -5822,8 +5891,8 @@ function cliData(g){
       paused: !!x.u.paused,
       logo: x.c.logo || '',
       mode: x.c.mode || 'cred',
-      login: x.c.login || '',
-      hasPw: !!x.c.pw,
+      login: x.u.paused ? '' : (x.c.login || ''),
+      hasPw: !x.u.paused && !!x.c.pw,
       pw: ''
     };
   });
@@ -5848,7 +5917,7 @@ function cliData(g){
     owner: g.billing === 'efectivo' ? '' : (s.owner || ''),
     bank: g.billing === 'efectivo' ? '' : (s.bank || ''),
     clabe: g.billing === 'efectivo' ? '' : (s.clabe || ''),
-    mpLink: g.billing === 'efectivo' ? '' : (s.mpLink || ''),
+    mpLink: g.billing === 'efectivo' ? '' : safeHttpsUrl(s.mpLink),
     adminWa: s.adminWa || ''
   };
 }
@@ -5891,7 +5960,7 @@ async function shareOrDownloadStatementImage(){
   var credLines = [];
   if (d.incPw) {
     d.rows.forEach(function(r){
-      if (r.mode !== 'fam' && (r.login || r.pw)) {
+      if (!r.paused && r.mode !== 'fam' && (r.login || r.pw)) {
         credLines.push(r.svc + ': ' + (r.login || '-') + (r.pw ? '  |  Clave: ' + r.pw : ''));
       }
     });
@@ -6164,7 +6233,7 @@ function welcomeCard(cid, id){
   var c = findAcc(cid), u = c.users.filter(function(x){ return x.id === id; })[0];
   var showModal = function(pwText){
     var text = '🎉 ¡Bienvenido a tu suscripción!\nHola ' + u.name + ', ya está listo tu acceso:\n\n• Servicio: ' + c.name + '\n' + (u.pfl ? '• Perfil: ' + u.pfl + (u.pin ? ' (PIN ' + u.pin + ')\n' : '\n') : '') + (c.mode !== 'fam' ? '• Usuario: ' + (c.login || '-') + '\n• Contraseña: ' + (pwText || '••••••••') + '\n' : '') + '• Mensualidad: ' + money(u.amount) + '\n• Día de cobro: ' + u.day + ' de cada mes' + payInfo();
-    openS('<h2>Tarjeta de bienvenida</h2><div class="tkc" style="white-space:pre-wrap;font-family:&quot;IBM Plex Mono&quot;,ui-monospace,Menlo,Consolas,monospace;font-size:13px">' + esc(text) + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(text) + '\'))">Copiar</button></div>' + (u.phone ? '<a class="btn w" target="_blank" rel="noopener" style="margin-top:10px;display:flex" href="' + waLink(u.phone, text) + '">'+ic('chat')+' WhatsApp</a>' : ''));
+    openS('<h2>Tarjeta de bienvenida</h2><div class="tkc" style="white-space:pre-wrap;font-family:&quot;IBM Plex Mono&quot;,ui-monospace,Menlo,Consolas,monospace;font-size:13px">' + esc(text) + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(text) + '\'))">Copiar</button></div>' + (u.phone ? '<a class="btn w" target="_blank" rel="noopener" style="margin-top:10px;display:flex" href="' + waLink(u.phone, text) + '">'+ic('chat')+' WhatsApp</a>' : ''));
   };
   if (c.mode !== 'fam' && c.pw) { if (DEMO_MODE) showModal(c.pw || ''); else if (KEY_CRYPTO) dec(c.pw).then(showModal); else withKey(function(){ dec(c.pw).then(showModal); }); } else showModal('');
 }
@@ -6172,7 +6241,7 @@ function pwdNotice(cid){
   var c = findAcc(cid);
   var showModal = function(pwText){
     var text = '📢 AVISO DE ACTUALIZACIÓN DE ACCESO\nServicio: ' + c.name + '\n\n👤 Usuario: ' + (c.login || '-') + '\n🔑 Nueva contraseña: ' + (pwText || '-');
-    openS('<h2>Aviso de nueva contraseña</h2><div class="tkc" style="white-space:pre-wrap;font-family:&quot;IBM Plex Mono&quot;,ui-monospace,Menlo,Consolas,monospace;font-size:13px">' + esc(text) + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encodeURIComponent(text) + '\'))">Copiar</button></div>');
+    openS('<h2>Aviso de nueva contraseña</h2><div class="tkc" style="white-space:pre-wrap;font-family:&quot;IBM Plex Mono&quot;,ui-monospace,Menlo,Consolas,monospace;font-size:13px">' + esc(text) + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(text) + '\'))">Copiar</button></div>');
   };
   if (c.pw) { if (KEY_CRYPTO) dec(c.pw).then(showModal); else withKey(function(){ dec(c.pw).then(showModal); }); } else showModal('');
 }
@@ -6183,10 +6252,10 @@ function cliText(){
   lines.push('', 'Saldo vencido: ' + money(d.pastDebt), 'Ciclo actual: ' + money(d.curDue));
   if (+d.prorationTotal > 0) lines.push('Prorrateo (cargo único): ' + money(d.prorationTotal));
   lines.push('TOTAL A PAGAR: ' + (d.totalPay > 0 ? money(d.totalPay) : '$0 (Al corriente)'));
-  if (d.incPw) { var creds = d.rows.filter(function(r){ return r.mode !== 'fam' && (r.login || r.pw); }); if (creds.length) { lines.push('', 'Accesos:'); creds.forEach(function(r){ lines.push('— ' + r.svc + ': ' + (r.login || '-') + (r.pw ? ' / ' + r.pw : '')); }); } }
+  if (d.incPw) { var creds = d.rows.filter(function(r){ return !r.paused && r.mode !== 'fam' && (r.login || r.pw); }); if (creds.length) { lines.push('', 'Accesos:'); creds.forEach(function(r){ lines.push('— ' + r.svc + ': ' + (r.login || '-') + (r.pw ? ' / ' + r.pw : '')); }); } }
   return lines.join('\n') + payInfo();
 }
-async function toggleCliPw(){ var chk = $('#incCli'); if (!chk || !chk.checked) { CT.incPw = false; updateCliUI(); return; } for (var i = 0; i < CT.rows.length; i++) { var r = CT.rows[i]; if (r.mode !== 'fam' && r.hasPw && !r.pw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = await dec(c.pw); } } CT.incPw = true; updateCliUI(); }
+async function toggleCliPw(){ var chk = $('#incCli'); if (!chk || !chk.checked) { CT.incPw = false; updateCliUI(); return; } for (var i = 0; i < CT.rows.length; i++) { var r = CT.rows[i]; if (!r.paused && r.mode !== 'fam' && r.hasPw && !r.pw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = await dec(c.pw); } } CT.incPw = true; updateCliUI(); }
 function updateCliUI(){ var a = $('#waCli'); if (a && CT.phone) a.href = waLink(CT.phone, cliText()); }
 function ticketCli(i){
   var g = CL[i]; if (!g) return; CT = cliData(g); TK_IMG = CT; var d = CT;
@@ -6239,7 +6308,7 @@ function sets(){
         '<div class="tkc" style="margin:8px 0 14px">' +
           (s.owner ? '<div class="tt"><span>Titular</span><b>' + esc(s.owner) + '</b></div>' : '') +
           (s.bank ? '<div class="tt"><span>Banco receptor</span><b>' + esc(s.bank) + '</b></div>' : '') +
-          (s.clabe ? '<div class="tt"><span>CLABE / tarjeta</span><span style="display:flex;align-items:center;gap:8px"><b>' + esc(s.clabe) + '</b><button type="button" class="mini" onclick="copyTxt(\'' + esc(s.clabe) + '\')">Copiar</button></span></div>' : '') +
+          (s.clabe ? '<div class="tt"><span>CLABE / tarjeta</span><span style="display:flex;align-items:center;gap:8px"><b>' + esc(s.clabe) + '</b><button type="button" class="mini" onclick="copyTxt(decodeURIComponent(\'' + encArg(s.clabe) + '\'))">Copiar</button></span></div>' : '') +
           (s.mpLink ? '<div class="tt"><span>Mercado Pago</span><b style="font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis">' + esc(s.mpLink) + '</b></div>' : '') +
           (s.adminWa ? '<div class="tt"><span>WhatsApp soporte</span><b>' + esc(s.adminWa) + '</b></div>' : '') +
         '</div>' +
@@ -6427,7 +6496,7 @@ function brand(l, n){ for (var i = 0; i < PLAT.length; i++) if (PLAT[i][0] === l
 function badge(c, sz){
   var cls = sz === 2 ? 'lg xs' : (sz === 1 ? 'lg sm' : 'lg');
   var l = c.logo || '';
-  if (l.indexOf('data:') === 0) return '<img class="' + cls + '" src="' + l + '" alt="">';
+  if (isSafeDataImage(l)) return '<img class="' + cls + '" src="' + esc(l) + '" alt="">';
   var b = brand(l, c.name);
   return '<span class="' + cls + '" style="background:' + b.c + '">' + esc(b.t) + '</span>';
 }
