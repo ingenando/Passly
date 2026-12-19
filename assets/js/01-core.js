@@ -305,6 +305,12 @@ function safeHttpsUrl(v){
   v = String(v || '').trim();
   return /^https:\/\/[^\s"'<>]+$/i.test(v) ? v : '';
 }
+/* Modos de acceso: credenciales, grupo familiar o miembro extra.
+   Familiar/extra no llevan correo+contraseña de la cuenta: el cliente
+   activa su lugar con un enlace de invitación (de la cuenta o uno
+   único pegado en su servicio). */
+function isInviteMode(mode){ return mode === 'fam' || mode === 'extra'; }
+function accessModeLabel(mode){ return mode === 'extra' ? 'Miembro extra' : (mode === 'fam' ? 'Grupo familiar' : 'Acceso individual'); }
 function money(n){ return '$' + (+n||0).toLocaleString('es-MX', { maximumFractionDigits: 2 }); }
 /* ICONOS SVG EN LINEA (v15): reemplazo de la fuente de iconos.
    AdGuard bloquea la fuente y se veia el nombre del icono como texto.
@@ -672,7 +678,7 @@ function badge(c, sz){
 function platPicker(){ var h = '<div class="plat">'; PLAT.forEach(function(p){ h += '<button type="button" class="pb' + (SEL === p[0] ? ' on' : '') + '" onclick="pickP(\'' + p[0] + '\')"><span class="lg sm" style="background:' + p[2] + '">' + esc(p[3]) + '</span>' + esc(p[1]) + '</button>'; }); return h + '</div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="mini" onclick="document.getElementById(\'lf\').click()">Subir logo</button><button type="button" class="mini" onclick="pickP(\'\')">Quitar</button><input id="lf" type="file" accept="image/*" style="display:none" onchange="upLogo(this)"></div>'; }
 function pickP(k){ SEL = k; var btns = document.querySelectorAll('.plat .pb'); for (var i = 0; i < btns.length; i++) btns[i].className = 'pb' + (PLAT[i][0] === k ? ' on' : ''); }
 function upLogo(inp){ var f = inp.files && inp.files[0]; if (!f) return; var r = new FileReader(); r.onload = function(){ var im = new Image(); im.onload = function(){ var c = document.createElement('canvas'); c.width = c.height = 96; var x = c.getContext('2d'), m = Math.min(im.width, im.height); x.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 96, 96); pickP(c.toDataURL('image/png')); toast('Logo listo'); }; im.src = r.result; }; r.readAsDataURL(f); }
-function modeSw(){ var c = $('#cred'); if (c) c.style.display = $('#f12').value === 'fam' ? 'none' : ''; }
+function modeSw(){ var inv = isInviteMode($('#f12').value); var c = $('#cred'); if (c) c.style.display = inv ? 'none' : ''; var i = $('#inviteBox'); if (i) i.style.display = inv ? '' : 'none'; }
 
 /* =========================================================
    ARRANQUE Y MANEJO DE SESIÓN SIN BLOQUEO EN MÓVIL

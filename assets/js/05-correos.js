@@ -53,6 +53,36 @@ function mailServicesRows(rows){
 function clientMailVars(name, svc, vence, monto, detalle, servicios, rows){
   return { CLIENTE:name||'Cliente', SERVICIO:svc||'', VENCE:vence||'', MONTO:monto||'', FECHA:mailFecha(), DETALLE:detalle||'', SERVICIOS:servicios||'', SERVICIOS_ROWS:rows||[] };
 }
+/* Invitación grupo familiar / miembro extra por correo (Resend vía
+   Worker, tipo 'invitacion_miembro' con HTML propio): solo viaja el
+   enlace de invitación de la plataforma, nunca contraseñas. */
+function inviteMailVars(name, svc, mode, link){
+  var vars = clientMailVars(name, svc, '', '', accessModeLabel(mode));
+  vars.ENLACE = link;
+  return vars;
+}
+async function sendInviteEmail(cid, id){
+  var c = findAcc(cid), u = c && c.users.filter(function(x){ return x.id === id; })[0];
+  if (!c || !u) return;
+  var link = safeHttpsUrl(u.inviteLink || c.inviteLink);
+  var email = (S.clientEmails || {})[u.name.trim().toLowerCase()] || '';
+  if (!link) { toast('Primero pega el enlace de invitación'); return; }
+  if (!email) { toast('Este cliente no tiene correo registrado'); return; }
+  if (DEMO_MODE) { toast('Demo: la invitación no se envía de verdad'); return; }
+  var ok = await sendPasslyMail('invitacion_miembro', email, inviteMailVars(u.name, cleanSvcName(c.name), c.mode, link), cid + ':' + id + ':inv:' + Date.now());
+  toast(ok ? 'Invitación enviada a ' + email : 'No se pudo enviar la invitación; revisa el correo e inténtalo otra vez');
+}
+async function sendMyInviteEmail(idx){
+  var r = PORTAL_DATA && (PORTAL_DATA.rows || [])[idx];
+  if (!r) return;
+  var link = safeHttpsUrl(r.inviteLink);
+  var email = (CUR_USER && CUR_USER.email) || (PORTAL_DATA && PORTAL_DATA.email) || '';
+  if (!link) { toast('Tu administrador aún no publica tu enlace'); return; }
+  if (!email) { toast('No hay correo en tu cuenta para enviarla'); return; }
+  if (DEMO_MODE) { toast('Demo: la invitación no se envía de verdad'); return; }
+  var ok = await sendPasslyMail('invitacion_miembro', email, inviteMailVars(PORTAL_DATA.name, r.svc, r.mode, link), 'self:' + (r.cid || idx) + ':inv:' + Date.now());
+  toast(ok ? 'Invitación enviada a ' + email : 'No se pudo enviar; inténtalo otra vez en un momento');
+}
 /* Aviso AL ADMIN cuando un cliente solicita algo (servicio, baja, pago
    o soporte). Antes solo se guardaba el documento en Firestore y el admin
    solo se enteraba si tenia la app abierta: por eso no llegaba aviso.
@@ -139,7 +169,7 @@ function checkPaymentMailReminders(){
    Ojo: si solo el admin lee /logins, un cliente no puede consultar su
    historial para calcular newCity/newDevice y esos flags quedan en false;
    el cálculo fino para clientes debería hacerlo el Worker al registrar. */
-var PASSLY_VERSION = '15.3.0';
+var PASSLY_VERSION = '15.4.0';
 var FCM_VAPID_KEY = 'BPHmUs6CXRALhs-9hy0JikVOPfaA5MiLakuuUE8IKZDq6iz1Pq-gvUYF9OWLtw9GXjfhqtDWXXF8eNlhj8Oj7QY';
 var FCM_MESSAGING = null, FCM_TOKEN = null;
 function setupFCM(user, role){

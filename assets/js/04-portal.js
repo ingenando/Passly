@@ -296,7 +296,7 @@ function renderClientPortal(){
       var stCls = r.paused ? 'warn' : (isCancelSched ? 'warn' : (r.badgeCls === 'bad' ? 'bad' : (r.badgeCls === 'warn' ? 'warn' : 'ok')));
       var stTxt = r.paused ? 'Pausado' : (isCancelSched ? 'Baja programada' : (r.isUpToDate ? 'Al corriente' : (stCls === 'bad' ? 'Vencido' : 'Pendiente')));
       var pflTxt = r.pfl ? (/^perfil\b/i.test(r.pfl) ? r.pfl : 'Perfil ' + r.pfl) : '';
-      var subTxt = 'Corte ' + (r.nextCycleText || '—') + ' · ' + (r.mode === 'fam' ? 'Grupo familiar' : (pflTxt || 'Acceso individual'));
+      var subTxt = 'Corte ' + (r.nextCycleText || '—') + ' · ' + (isInviteMode(r.mode) ? accessModeLabel(r.mode) : (pflTxt || 'Acceso individual'));
       var open = (CLIENT_SVC_IDX === idx);
 
       var detailHtml = '';
@@ -306,8 +306,17 @@ function renderClientPortal(){
         var credHtml = '';
         if (r.paused) {
           credHtml = '<p class="cp-notice-msg">Servicio pausado: el acceso no está disponible.</p>';
-        } else if (r.mode === 'fam') {
-          credHtml = '<p class="cp-notice-msg">Acceso por grupo familiar.</p>';
+        } else if (isInviteMode(r.mode)) {
+          var invLink = safeHttpsUrl(r.inviteLink);
+          credHtml = invLink
+            ? '<p class="cp-notice-msg">Tu lugar es por <b>' + accessModeLabel(r.mode).toLowerCase() + '</b>. Abre tu enlace de invitación y acepta con tu propia cuenta de la plataforma para activar tu acceso.</p>' +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+                '<a class="btn" target="_blank" rel="noopener" href="' + esc(invLink) + '">' + ic('group') + ' ' + (r.mode === 'extra' ? 'Activar mi miembro extra' : 'Abrir invitación') + '</a>' +
+                '<button type="button" class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(invLink) + '\'))">' + ic('content_copy') + ' Copiar enlace</button>' +
+                '<button type="button" class="btn g" onclick="sendMyInviteEmail(' + idx + ')">' + ic('mail') + ' Enviarme la invitación por correo</button>' +
+              '</div>' +
+              '<p class="cp-acc-note">El enlace es personal: no lo compartas. Si la plataforma dice que ya venció o ya se usó, pide uno nuevo con Reportar problema.</p>'
+            : '<p class="cp-notice-msg">Tu acceso es por ' + accessModeLabel(r.mode).toLowerCase() + ', pero tu administrador aún no publica tu enlace de invitación. En cuanto lo pegue, aparecerá aquí.</p>';
         } else if (r.login || r.pw || r.pfl || r.pin) {
           var accRow = function(label, valHtml, btns){
             return '<div class="cp-acc-row"><div class="cp-acc-main"><span class="cp-acc-label">' + label + '</span><span class="cp-acc-val">' + valHtml + '</span></div><div class="cp-acc-btns">' + btns + '</div></div>';
@@ -331,7 +340,7 @@ function renderClientPortal(){
             '<button type="button" class="cp-back" onclick="closeClientSvc()">' + ic('chevron_right', 'font-size:18px;transform:rotate(180deg)') + ' Inicio</button>' +
             '<div class="cp-detail-head">' + badge({ logo: r.logo, name: r.svc }) +
               '<div><div class="cp-detail-name">' + esc(r.svc) + '</div>' +
-              '<div class="cp-detail-meta">' + money(r.amt) + ' al mes · ' + (r.mode === 'fam' ? 'Grupo familiar' : esc(pflTxt || 'Acceso individual')) + '</div></div>' +
+              '<div class="cp-detail-meta">' + money(r.amt) + ' al mes · ' + (isInviteMode(r.mode) ? accessModeLabel(r.mode) : esc(pflTxt || 'Acceso individual')) + '</div></div>' +
             '</div>' +
             '<div class="cp-detail-state">' + clientStatusHtml(stCls, stTxt) +
               ((+r.totalPay > 0) ? '<button type="button" class="btn" onclick="showClientPayments()">' + ic('payments') + ' Pagar ' + money(r.totalPay) + '</button>' : '') +

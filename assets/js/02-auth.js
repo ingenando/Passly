@@ -385,6 +385,9 @@ function buildDemoSeed(){
     ]},
     { id: 'demo-acc-max', name: 'Max', login: 'max@demo.local', pw: 'DemoMax123', cost: 149, payDay: 25, slots: 5, catalogPrice: 55, mode: 'cred', logo: 'hbo', users: [
       du('Cliente Prueba', 55, 25, 'Prueba', '9753')
+    ]},
+    { id: 'demo-acc-extra', name: 'Netflix Miembro extra', login: '', pw: '', inviteLink: 'https://example.com/invitacion-miembro-extra-demo', cost: 119, payDay: 15, slots: 2, catalogPrice: 119, mode: 'extra', logo: 'netflix', users: [
+      du('Cliente Prueba', 119, 15, '', '')
     ]}
   ];
   var state = {
@@ -429,7 +432,8 @@ function buildDemoSeed(){
       { id: 'demo-acc-disney', name: 'Disney+', logo: '', price: 75, free: 2, mode: 'cred' },
       { id: 'demo-acc-spotify', name: 'Spotify', logo: '', price: 45, free: 4, mode: 'cred' },
       { id: 'demo-acc-youtube', name: 'YouTube Premium', logo: 'youtube', price: 60, free: 4, mode: 'cred' },
-      { id: 'demo-acc-max', name: 'Max', logo: 'hbo', price: 55, free: 4, mode: 'cred' }
+      { id: 'demo-acc-max', name: 'Max', logo: 'hbo', price: 55, free: 4, mode: 'cred' },
+      { id: 'demo-acc-extra', name: 'Netflix Miembro extra', logo: 'netflix', price: 119, free: 1, mode: 'extra' }
     ]
   };
 }
@@ -450,7 +454,7 @@ function seedDemoCollections(seed){
     var g = CL.find(function(x){ return x.key === key; });
     if (!g) return;
     var d = cliData(g);
-    d.rows.forEach(function(row){ var c = findAcc(row.cid); if (!row.paused && c && c.pw) row.pw = c.pw; }); stripPausedCredentials(d);
+    d.rows.forEach(function(row){ var c = findAcc(row.cid); if (!row.paused && !isInviteMode(row.mode) && c && c.pw) row.pw = c.pw; }); stripPausedCredentials(d);
     d.incPw = true;
     db.collection('portal').doc(S.portalMap[key]).set(Object.assign({}, d, { updatedAt: now }));
   });

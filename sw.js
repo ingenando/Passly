@@ -47,7 +47,7 @@ try {
   });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v11-fase34';
+const CACHE_NAME = 'passly-v12-miembro-extra';
 const ASSETS = [
   './',
   './index.html',

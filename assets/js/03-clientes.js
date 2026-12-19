@@ -151,7 +151,7 @@ function inviteExpiresAt(inv){
 /* Un servicio pausado no lleva credenciales en portal ni invitaciones. */
 function stripPausedCredentials(d){
   if (d && Array.isArray(d.rows)) d.rows.forEach(function(r){
-    if (r && r.paused) { r.pw = ''; r.login = ''; r.hasPw = false; }
+    if (r && r.paused) { r.pw = ''; r.login = ''; r.hasPw = false; r.inviteLink = ''; }
   });
   return d;
 }
@@ -1176,8 +1176,11 @@ function accts(){
       } else if (tab === 'pay') {
         inner += '<div class="strip" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><div><b>' + money(c.cost) + '</b><small>Mi costo al mes</small></div><div><b style="color:var(--ok)">' + money(t - (+c.cost || 0)) + '</b><small>Ganancia neta</small></div></div>' + orow(c, false);
       } else if (tab === 'cred') {
-        inner += (c.mode === 'fam' ? '<div style="padding:12px;text-align:center;color:var(--mu);font-size:13px">Esta cuenta es <b>Grupo familiar</b>.</div>' : cinfo(c)) +
-          '<div class="grid-2" style="margin-top:8px"><button class="btn g" onclick="pwdNotice(\'' + c.id + '\')">'+ic('content_copy')+' Texto clave</button><button class="btn" onclick="openSendNotice(\'acc\',\'' + c.id + '\')">'+ic('campaign')+' Enviar aviso</button></div>';
+        inner += (isInviteMode(c.mode) ? '<div style="padding:12px;text-align:center;color:var(--mu);font-size:13px">Esta cuenta es <b>' + accessModeLabel(c.mode) + '</b>.' + (safeHttpsUrl(c.inviteLink) ? '<br>Enlace de invitación de la cuenta listo; cada cliente lo ve en su portal (o el enlace único de su servicio).' : '<br>Aún no hay enlace de invitación de la cuenta: pégalo en Editar cuenta o en el servicio de cada cliente.') + '</div>' : cinfo(c)) +
+          '<div class="grid-2" style="margin-top:8px">' + (isInviteMode(c.mode)
+            ? (safeHttpsUrl(c.inviteLink) ? '<button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(safeHttpsUrl(c.inviteLink)) + '\'))">'+ic('content_copy')+' Copiar invitación</button>' : '<button class="btn g" onclick="editAcc(\'' + c.id + '\')">'+ic('edit')+' Pegar enlace</button>')
+            : '<button class="btn g" onclick="pwdNotice(\'' + c.id + '\')">'+ic('content_copy')+' Texto clave</button>') +
+          '<button class="btn" onclick="openSendNotice(\'acc\',\'' + c.id + '\')">'+ic('campaign')+' Enviar aviso</button></div>';
       }
     }
     return '<div class="card"><div class="card-header">' + badge(c) + '<div class="grow" role="button" tabindex="0" onclick="toggleAcc(\'' + c.id + '\')"><b>' + esc(c.name) + '</b><small><span>' + c.users.length + '/' + (c.slots || 4) + ' perfiles</span><span>' + money(t) + ' al mes</span></small></div><button class="mini" onclick="editAcc(\'' + c.id + '\')">Editar</button><button class="mini d" onclick="quickDelAcc(this,\'' + c.id + '\')">Eliminar</button><button class="mini" style="width:34px;height:34px;padding:0" onclick="toggleAcc(\'' + c.id + '\')">' + ic(exp ? 'expand_less' : 'expand_more') + '</button></div>' + inner + '</div>';
@@ -1204,11 +1207,15 @@ function quickDelAcc(btn, cid){
 function findAcc(id){ return S.accounts.filter(function(c){ return c.id === id; })[0]; }
 
 function editAcc(id){
-  var c = findAcc(id), fam = c && c.mode === 'fam'; SEL = c && c.logo || '';
+  var c = findAcc(id), fam = c && isInviteMode(c.mode); SEL = c && c.logo || '';
   openS('<h2>' + (c ? 'Editar cuenta' : 'Nueva cuenta') + '</h2>' +
     '<label>Nombre de la cuenta</label><input id="f1" value="' + esc(c ? c.name : '') + '" placeholder="Ej. Netflix 4K">' +
     '<label>Plataforma / Icono</label>' + platPicker() +
-    '<label>Modo de acceso</label><select id="f12" onchange="modeSw()"><option value="cred"' + (fam ? '' : ' selected') + '>Con correo y contraseña</option><option value="fam"' + (fam ? ' selected' : '') + '>Grupo familiar</option></select>' +
+    '<label>Modo de acceso</label><select id="f12" onchange="modeSw()"><option value="cred"' + (!fam ? ' selected' : '') + '>Con correo y contraseña</option><option value="fam"' + (c && c.mode === 'fam' ? ' selected' : '') + '>Grupo familiar</option><option value="extra"' + (c && c.mode === 'extra' ? ' selected' : '') + '>Miembro extra</option></select>' +
+    '<div id="inviteBox"' + (fam ? '' : ' style="display:none"') + '>' +
+      '<label>Enlace de invitación (grupo familiar / miembro extra)</label><input id="fInvite" type="url" inputmode="url" autocapitalize="none" placeholder="https://..." value="' + esc(c && c.inviteLink || '') + '">' +
+      '<p style="font-size:12px;margin-top:6px">Este enlace lo verán en su portal los clientes de esta cuenta para activar su lugar. Si la plataforma te da un enlace único por persona, déjalo vacío aquí y pega el de cada cliente en su servicio.</p>' +
+    '</div>' +
     '<div id="cred"' + (fam ? ' style="display:none"' : '') + '>' +
       '<label>Correo o usuario maestro</label><input id="f4" autocapitalize="none" value="' + esc(c && c.login || '') + '">' +
       '<label>Contraseña de la cuenta</label><div class="inp-eye"><input id="f5" type="password" autocomplete="off" placeholder="' + (c && c.pw ? 'Guardada. Escribe para cambiarla' : 'Se almacena cifrada') + '"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'f5\', this)">'+ic('visibility', 'font-size:18px')+'</button>' + (c && c.pw ? '<button class="mini" type="button" onclick="showPw(\'' + id + '\')">Ver guardada</button>' : '') + '</div>' +
@@ -1219,13 +1226,24 @@ function editAcc(id){
     '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="saveAcc(\'' + id + '\')">Guardar</button></div>');
 }
 function saveAcc(id){
-  var v = { name: $('#f1').value.trim() || 'Cuenta', login: $('#f4') ? $('#f4').value.trim() : '', pw: $('#f12').value === 'fam' ? '' : ($('#f5') ? $('#f5').value : ''), cost: parseFloat($('#f6').value) || 0, payDay: Math.min(31, Math.max(0, parseInt($('#f7').value) || 0)), slots: Math.min(10, Math.max(1, parseInt($('#f9').value) || 4)), catalogPrice: parseFloat($('#fCatPrice').value) || 0, hideCatalog: !$('#fShowCat').checked, mode: $('#f12').value, logo: SEL };
+  var mode = $('#f12').value, inviteRaw = ($('#fInvite') ? $('#fInvite').value.trim() : ''), inviteLink = isInviteMode(mode) ? safeHttpsUrl(inviteRaw) : '';
+  if (isInviteMode(mode) && inviteRaw && !inviteLink) { toast('El enlace de invitación debe empezar con https://'); return; }
+  var v = { name: $('#f1').value.trim() || 'Cuenta', login: isInviteMode(mode) ? '' : ($('#f4') ? $('#f4').value.trim() : ''), pw: isInviteMode(mode) ? '' : ($('#f5') ? $('#f5').value : ''), cost: parseFloat($('#f6').value) || 0, payDay: Math.min(31, Math.max(0, parseInt($('#f7').value) || 0)), slots: Math.min(10, Math.max(1, parseInt($('#f9').value) || 4)), catalogPrice: parseFloat($('#fCatPrice').value) || 0, hideCatalog: !$('#fShowCat').checked, mode: mode, inviteLink: inviteLink, logo: SEL };
   function done(p){
     var c = findAcc(id), isEdit = !!c;
     if (!c) { c = { id: uid(), users: [] }; S.accounts.push(c); }
-    Object.assign(c, { name: v.name, login: v.login, cost: v.cost, payDay: v.payDay, slots: v.slots, catalogPrice: v.catalogPrice, hideCatalog: v.hideCatalog, mode: v.mode, logo: v.logo });
+    Object.assign(c, { name: v.name, login: v.login, cost: v.cost, payDay: v.payDay, slots: v.slots, catalogPrice: v.catalogPrice, hideCatalog: v.hideCatalog, mode: v.mode, inviteLink: v.inviteLink, logo: v.logo });
+    if (isInviteMode(v.mode)) c.pw = '';
     if (p) c.pw = p;
     save(); closeS(); render(); toast('Cuenta guardada');
+    if (isEdit && c.users && c.users.length) {
+      /* Modo/enlace nuevos se reflejan en los portales ya vinculados
+         sin tener que republicar a mano. */
+      c.users.forEach(function(u){
+        var k = u.name.trim().toLowerCase(), uUid = S.portalMap[k];
+        if (uUid && !isRevokedPortalUid(k, uUid, u.phone)) refreshClientPortalSafe(k, uUid);
+      });
+    }
     if (isEdit && v.pw && c.users && c.users.length) {
       var notified = 0;
       c.users.forEach(function(u){
@@ -1255,6 +1273,14 @@ function showUserSummary(cid, id){
     : '';
   openS('<div style="text-align:center;margin:10px 0 20px"><h2 style="margin:0;font-size:24px">' + esc(u.name) + '</h2><p style="margin-top:4px">' + (u.pfl ? 'Perfil: ' + esc(u.pfl) : 'Sin perfil') + (u.pin ? ' (PIN ' + esc(u.pin) + ')' : '') + '</p></div>' +
   '<div class="card"><div class="tt"><span>Monto mensual</span><b>' + money(u.amount) + '</b></div>' + prorRow + '<div class="tt"><span>Día de cobro</span><b>Día ' + u.day + '</b></div>' + cancelRow + '<div class="tt"><span>Estado</span><b>' + esc(bill.statusText) + '</b></div><div class="tt"><span>Saldo vencido</span><b>' + money(bill.overdueDebt) + '</b></div><div class="tt"><span>Total a pagar</span><b>' + money(bill.totalPay) + '</b></div>' + (bill.creditBalance > 0 ? '<div class="tt"><span>Saldo a favor</span><b style="color:var(--ok)">' + money(bill.creditBalance) + '</b></div>' : '') + '</div>' + paymentCalendarHtml(u) +
+  (isInviteMode(c.mode) ? (function(){
+      var link = safeHttpsUrl(u.inviteLink || c.inviteLink), email = (S.clientEmails || {})[u.name.trim().toLowerCase()] || '';
+      return '<div class="card" style="margin:12px 0"><div class="tt"><span>' + accessModeLabel(c.mode) + '</span><b>' + (link ? 'Invitación lista' : 'Sin enlace') + '</b></div>' +
+        '<p style="font-size:12px;margin-top:6px">' + (link ? 'El cliente ve este enlace en su portal para activar su lugar.' + (u.inviteLink ? ' Es su enlace único.' : ' Es el enlace de la cuenta.') : 'Pega el enlace en Editar servicio / perfil (único para este cliente) o en Editar cuenta.') + '</p>' +
+        (link ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn g" target="_blank" rel="noopener" href="' + esc(link) + '">Abrir enlace</a><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(link) + '\'))">Copiar</button>' +
+          (email ? '<button class="btn" onclick="sendInviteEmail(\'' + cid + '\',\'' + id + '\')">'+ic('mail')+' Enviar invitación por correo</button>' : '<span style="font-size:12px;color:var(--mu);align-self:center">Sin correo del cliente para enviarla.</span>') + '</div>' : '') +
+      '</div>';
+    })() : '') +
   '<button class="btn" style="width:100%;margin:12px 0" onclick="openRegisterPayment(\'' + cid + '\',\'' + id + '\')">'+ic('payments')+' Registrar pago / adelanto</button>' +
   '<button class="btn g" style="width:100%;margin-bottom:12px" onclick="showUserForm(\'' + cid + '\',\'' + id + '\')">'+ic('edit')+' Editar servicio / perfil</button>' +
   '<div style="display:flex;gap:8px;flex-direction:column"><button class="btn" style="justify-content:flex-start" onclick="ticket(\'' + cid + '\',\'' + id + '\')">'+ic('receipt_long')+' Estado de cuenta de este servicio</button><button class="btn g" style="justify-content:flex-start" onclick="ticketCliFor(\'' + cid + '\',\'' + id + '\')">'+ic('account_balance_wallet')+' Estado de cuenta consolidado</button><button class="btn g" style="justify-content:flex-start" onclick="welcomeCard(\'' + cid + '\',\'' + id + '\')">'+ic('celebration')+' Tarjeta de bienvenida</button></div>' +
@@ -1370,10 +1396,16 @@ function showUserForm(cid, id){
           '<label>Forma de pago del cliente</label><select id="ufBilling"><option value="propia" selected>Transferencia</option><option value="efectivo">Efectivo</option><option value="externa">Somos Lank</option></select>' +
           '<p style="font-size:12px;margin-top:6px">Se configura al crear el cliente; después se edita desde la sección Clientes, no al activar su portal.</p>' +
         '</div>') +
-    '<div class="form-sec" style="' + (c.mode === 'fam' ? 'display:none' : '') + '">' +
-      '<div class="form-sec-title">'+ic('tv', 'font-size:14px')+' Perfil asignado</div>' +
-      '<div class="grid-2"><div><label style="margin-top:8px">Nombre de perfil</label><input id="uf10" placeholder="Ej. Perfil 2" value="' + esc(u && u.pfl || '') + '"></div><div><label style="margin-top:8px">PIN (opcional)</label><input id="uf11" inputmode="numeric" placeholder="Ej. 1234" value="' + esc(u && u.pin || '') + '"></div></div>' +
-    '</div>' +
+    (isInviteMode(c.mode)
+      ? '<div class="form-sec"><div class="form-sec-title">'+ic('group', 'font-size:14px')+' ' + accessModeLabel(c.mode) + ' · Invitación</div>' +
+          '<label style="margin-top:8px">Enlace de invitación único de este cliente (opcional)</label><input id="ufInvite" type="url" inputmode="url" autocapitalize="none" placeholder="https://..." value="' + esc(u && u.inviteLink || '') + '">' +
+          '<p style="font-size:12px;margin-top:6px">' + (safeHttpsUrl(c.inviteLink) ? 'Si lo dejas vacío, el cliente verá el enlace de la cuenta en su portal.' : 'La cuenta no tiene enlace general: pega aquí el de este cliente para que lo vea en su portal y puedas enviárselo por correo.') + '</p>' +
+          '<input type="hidden" id="uf10" value=""><input type="hidden" id="uf11" value="">' +
+        '</div>'
+      : '<div class="form-sec">' +
+          '<div class="form-sec-title">'+ic('tv', 'font-size:14px')+' Perfil asignado</div>' +
+          '<div class="grid-2"><div><label style="margin-top:8px">Nombre de perfil</label><input id="uf10" placeholder="Ej. Perfil 2" value="' + esc(u && u.pfl || '') + '"></div><div><label style="margin-top:8px">PIN (opcional)</label><input id="uf11" inputmode="numeric" placeholder="Ej. 1234" value="' + esc(u && u.pin || '') + '"></div></div>' +
+        '</div>') +
     '<div class="form-sec">' +
       '<div class="form-sec-title">'+ic('payments', 'font-size:14px')+' Cobro y ciclo</div>' +
       '<div class="grid-2">' +
@@ -1390,7 +1422,9 @@ function showUserForm(cid, id){
   setTimeout(updateChipNav, 60);
 }
 function saveUser(cid, id){
-  var c = findAcc(cid), n = $('#uf1').value.trim() || 'Usuario', a = parseFloat($('#uf2').value) || 0, d = Math.min(31, Math.max(1, parseInt($('#uf3').value) || 1)), phone = $('#uf9').value.replace(/\D/g, ''), pfl = c.mode === 'fam' ? '' : $('#uf10').value.trim(), pin = c.mode === 'fam' ? '' : $('#uf11').value.trim(), startMonth = $('#ufStart').value || mk(today()), paused = $('#ufPaused').value === '1', isCurPaidBox = $('#ufCurPaid') ? $('#ufCurPaid').checked : false;
+  var c = findAcc(cid), n = $('#uf1').value.trim() || 'Usuario', a = parseFloat($('#uf2').value) || 0, d = Math.min(31, Math.max(1, parseInt($('#uf3').value) || 1)), phone = $('#uf9').value.replace(/\D/g, ''), pfl = isInviteMode(c.mode) ? '' : $('#uf10').value.trim(), pin = isInviteMode(c.mode) ? '' : $('#uf11').value.trim(), startMonth = $('#ufStart').value || mk(today()), paused = $('#ufPaused').value === '1', isCurPaidBox = $('#ufCurPaid') ? $('#ufCurPaid').checked : false;
+  var inviteRaw = ($('#ufInvite') ? $('#ufInvite').value.trim() : ''), inviteLink = isInviteMode(c.mode) ? safeHttpsUrl(inviteRaw) : '';
+  if (isInviteMode(c.mode) && inviteRaw && !inviteLink) { toast('El enlace de invitación debe empezar con https://'); return; }
   var subReqId = PENDING_SUB_REQUEST_ID;
   var applyProrEl = $('#ufApplyPror');
   var appliedProration = null;
@@ -1411,7 +1445,7 @@ function saveUser(cid, id){
       }
     }
   }
-  var u = id ? c.users.filter(function(x){ return x.id === id; })[0] : null, wasPaused = u ? !!u.paused : false, data = { name: n, amount: a, day: d, phone: phone, pfl: pfl, pin: pin, startMonth: startMonth, paused: paused };
+  var u = id ? c.users.filter(function(x){ return x.id === id; })[0] : null, wasPaused = u ? !!u.paused : false, data = { name: n, amount: a, day: d, phone: phone, pfl: pfl, pin: pin, inviteLink: inviteLink, startMonth: startMonth, paused: paused };
   if (applyProrEl) {
     if (appliedProration) data.proration = appliedProration;
     else if (u) delete u.proration;
@@ -1566,9 +1600,9 @@ async function generateInviteCode(gi){
   save();
   var d = cliData(g);
   if (incPw) {
-    var needsKey = d.rows.some(function(r){ return !r.paused && r.mode !== 'fam' && r.hasPw; });
+    var needsKey = d.rows.some(function(r){ return !r.paused && !isInviteMode(r.mode) && r.hasPw; });
     if (needsKey && !KEY_CRYPTO && !DEMO_MODE) { withKey(function(){ openPortalPublish(gi); }); return; }
-    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
+    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && !isInviteMode(r.mode) && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
     stripPausedCredentials(d);
   }
   var code = genInviteCode();
@@ -1592,9 +1626,9 @@ async function publishPortal(gi){
   if (!clientUid) { save(); closeS(); render(); toast('Etiqueta guardada'); return; }
   var d = cliData(g);
   if (incPw) {
-    var needsKey = d.rows.some(function(r){ return !r.paused && r.mode !== 'fam' && r.hasPw; });
+    var needsKey = d.rows.some(function(r){ return !r.paused && !isInviteMode(r.mode) && r.hasPw; });
     if (needsKey && !KEY_CRYPTO && !DEMO_MODE) { withKey(function(){ openPortalPublish(gi); }); return; }
-    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && r.mode !== 'fam' && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
+    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && !isInviteMode(r.mode) && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
     stripPausedCredentials(d);
   }
   if (S.portalRevoked && S.portalRevoked[key] && S.portalRevoked[key].uid === clientUid) delete S.portalRevoked[key];
@@ -1809,8 +1843,9 @@ function cliData(g){
       lastPayment: (function(){ var ph = (x.u.paymentHistory || []).filter(function(pp){ return !pp.annulled; }); var lp = ph[ph.length - 1]; return lp ? { date: lp.date || '', amount: +lp.amount || 0, months: lp.months || [] } : null; })(),
       logo: x.c.logo || '',
       mode: x.c.mode || 'cred',
-      login: x.u.paused ? '' : (x.c.login || ''),
-      hasPw: !x.u.paused && !!x.c.pw,
+      inviteLink: (!x.u.paused && isInviteMode(x.c.mode)) ? safeHttpsUrl(x.u.inviteLink || x.c.inviteLink) : '',
+      login: (x.u.paused || isInviteMode(x.c.mode)) ? '' : (x.c.login || ''),
+      hasPw: !x.u.paused && !isInviteMode(x.c.mode) && !!x.c.pw,
       pw: ''
     };
   });
