@@ -158,6 +158,7 @@ function closeClientSvc(){ CLIENT_SVC_IDX = null; renderClientPortal(); }
 function clientStatusHtml(cls, txt){
   return '<span class="cp-status ' + cls + '"><span class="cp-dot ' + cls + '" aria-hidden="true"></span>' + esc(txt) + '</span>';
 }
+function dismissPortalHint(){ try{ localStorage.setItem('passly_portal_hint_v1','1'); }catch(e){} renderClientPortal(); }
 function renderClientPortal(){
   clearAllClientPwTimers();
   document.body.className = 'client-mode';
@@ -166,10 +167,10 @@ function renderClientPortal(){
   var d = PORTAL_DATA;
 
   var clientName = d ? d.name : (CUR_USER.email || 'Cliente');
-  /* Sección 14.2: marca en azul, campana y avatar; sin logo img ni botón de tema. */
+  /* Marca completa: logo + nombre, campana y avatar. */
   var topBarHtml =
     '<header class="cp-topbar"><div class="cp-topbar-inner">' +
-      '<span class="cp-brand">Passly</span>' +
+      '<span class="cp-brand-wrap"><img src="logo.png" alt="" onerror="this.style.display=\'none\'"><span class="cp-brand">Passly</span></span>' +
       '<div class="cp-top-right">' + demoTopHtml() +
         '<button class="cp-bell" type="button" title="Avisos" aria-label="Avisos" onclick="openClientNotifications()">' +
           ic('notifications', 'font-size:20px') +
@@ -249,7 +250,7 @@ function renderClientPortal(){
     '<nav class="cp-nav" aria-label="Portal del cliente"><div class="cp-nav-inner">' +
       navBtn('home', 'home', 'Inicio') +
       navBtn('payments', 'payments', 'Pagos') +
-      navBtn('catalog', 'layers', 'Servicios' + (pendingSubAdds ? ' (' + pendingSubAdds + ')' : '')) +
+      navBtn('catalog', 'add_circle', 'Contratar' + (pendingSubAdds ? ' (' + pendingSubAdds + ')' : '')) +
       navBtn('profile', 'account_circle', 'Cuenta') +
       '<button type="button" class="cp-nav-btn support" onclick="openSupportTicket()">' + ic('support_agent', 'font-size:20px') + '<span>Soporte</span></button>' +
     '</div></nav>';
@@ -326,11 +327,10 @@ function renderClientPortal(){
             (r.pw ? accRow('Contraseña', '<span id="cpw-' + idx + '">••••••••</span><span id="cpwt-' + idx + '" class="cp-acc-hint"></span>',
               '<button type="button" class="mini" id="cpwbtn-' + idx + '" onclick="toggleClientPw(' + idx + ')">' + ic('visibility', 'font-size:16px') + '<span id="cpwbtnlabel-' + idx + '">Ver</span></button>' +
               '<button type="button" class="mini" onclick="copyClientPw(' + idx + ')">' + ic('content_copy', 'font-size:16px') + ' Copiar</button>') : '') +
-            (r.pfl ? accRow('Perfil', esc(r.pfl), '<button type="button" class="mini" onclick="copyTxt(decodeURIComponent(\'' + encArg(r.pfl) + '\'))">' + ic('content_copy', 'font-size:16px') + ' Copiar</button>') : '') +
+            (r.pfl ? accRow('Perfil', esc(r.pfl), '') : '') +
             (r.pin ? accRow('PIN', '<span id="cpin-' + idx + '">••••</span><span id="cpint-' + idx + '" class="cp-acc-hint"></span>',
-              '<button type="button" class="mini" onclick="toggleClientPin(' + idx + ')">' + ic('visibility', 'font-size:16px') + '<span id="cpinbtnlabel-' + idx + '">Ver</span></button>' +
-              '<button type="button" class="mini" onclick="copyClientPin(' + idx + ')">' + ic('content_copy', 'font-size:16px') + ' Copiar</button>') : '') +
-            '</div><p class="cp-acc-note">1 pantalla · No modificar correo, contraseña ni PIN.</p>';
+              '<button type="button" class="mini" onclick="toggleClientPin(' + idx + ')">' + ic('visibility', 'font-size:16px') + '<span id="cpinbtnlabel-' + idx + '">Ver</span></button>') : '') +
+            '</div><p class="cp-acc-note cp-acc-note-icon">' + ic('tv','font-size:18px') + '<span>1 pantalla · No modificar correo, contraseña ni PIN.</span></p>';
         } else {
           credHtml = '<p class="cp-notice-msg">Sin credenciales publicadas para este servicio.</p>';
         }
@@ -346,11 +346,12 @@ function renderClientPortal(){
               ((+r.totalPay > 0) ? '<button type="button" class="btn" onclick="showClientPayments()">' + ic('payments') + ' Pagar ' + money(r.totalPay) + '</button>' : '') +
             '</div>' +
             '<div class="cp-label">Acceso</div>' + credHtml +
-            '<div class="cp-label">Cobro</div>' +
-            '<div class="cp-kv"><span>Próximo corte</span><b>' + esc(r.nextCycleText || '—') + '</b></div>' +
-            '<div class="cp-kv"><span>Monto</span><b>' + money(nextAmt) + '</b></div>' +
-            '<div class="cp-kv"><span>Ciclo</span><b>Mensual</b></div>' +
+            '<div class="cp-label cp-label-icon">' + ic('payments','font-size:18px') + '<span>Cobro</span></div>' +
+            '<div class="cp-kv"><span class="cp-kv-label">' + ic('calendar_month','font-size:18px') + 'Próximo corte</span><b>' + esc(r.nextCycleText || '—') + '</b></div>' +
+            '<div class="cp-kv"><span class="cp-kv-label">' + ic('payments','font-size:18px') + 'Monto</span><b>' + money(nextAmt) + '</b></div>' +
+            '<div class="cp-kv"><span class="cp-kv-label">' + ic('autorenew','font-size:18px') + 'Ciclo</span><b>Mensual</b></div>' +
             ((+r.prorationDue > 0 || +r.prorationScheduled > 0) ? '<div class="cp-kv"><span>Prorrateo incluido</span><b>' + money((+r.prorationDue || 0) + (+r.prorationScheduled || 0)) + '</b></div>' : '') +
+            ((r.manualCharges||[]).map(function(ch){ return '<div class="cp-kv"><span>Cargo: '+esc(ch.reason)+'</span><b>'+money(ch.remaining)+'</b></div>'; }).join('')) +
             ((+r.creditBalance > 0) ? '<div class="cp-kv"><span>Saldo a favor</span><b>' + money(r.creditBalance) + '</b></div>' : '') +
             (r.lastPayment ? '<div class="cp-kv"><span>Último pago aplicado</span><b>' + money(r.lastPayment.amount) + (r.lastPayment.date ? ' · ' + esc(r.lastPayment.date) : '') + '</b></div>' : '') +
             '<div class="cp-detail-actions">' +
@@ -368,7 +369,7 @@ function renderClientPortal(){
           badge({ logo: r.logo, name: r.svc }) +
           '<span class="cp-row-main"><span class="cp-row-name">' + esc(r.svc) + '</span>' +
           '<span class="cp-row-sub" style="display:block">' + esc(subTxt) + '</span></span>' +
-          '<span class="cp-row-side"><span class="cp-row-price">' + money(r.amt) + '</span>' + clientStatusHtml(stCls, stTxt) + '</span>' +
+          '<span class="cp-row-side"><span class="cp-row-price">' + money(r.amt) + '</span>' + clientStatusHtml(stCls, stTxt) + '<span class="cp-access-pill">' + (open ? 'Cerrar' : 'Ver acceso') + ' ' + ic(open ? 'expand_less' : 'chevron_right', 'font-size:16px') + '</span></span>' +
         '</button>' + detailHtml +
       '</div>';
     }).join('');
@@ -385,7 +386,7 @@ function renderClientPortal(){
           (breakParts.length ? '<div class="cp-break">' + esc(breakParts.join(' · ')) + '</div>' : '') +
         '</section>' + payBtnHtml + notifHtml + noticesHtml + alertHtml +
       '</div><div>' +
-        '<div class="cp-sec-head"><h2>Mis suscripciones</h2>' +
+        '<div class="cp-sec-head"><h2>Mis servicios</h2>' +
           '<button type="button" class="cp-link-btn" onclick="goPortalTab(\'catalog\')">' + ic('add', 'font-size:18px') + 'Agregar</button></div>' +
         '<div class="cp-list">' + subsHtml + '</div>' +
       '</div></div>';
@@ -439,7 +440,7 @@ function renderClientPortal(){
   } else if (PORTAL_TAB === 'catalog') {
     var cutISO = getClientNextCutDate(d);
     var cutDt = parseFechaLocal(cutISO);
-    bodyHtml += '<h1 class="cp-page-title">Servicios</h1>' +
+    bodyHtml += '<h1 class="cp-page-title">Contratar adicionales</h1>' +
       '<p class="cp-state">Tu próxima fecha de corte estimada es el ' + esc(cutDt ? fmt(cutDt) : 'próximo ciclo') + '. Al pedir un servicio verás el prorrateo exacto antes de confirmar.</p>';
     if (!CATALOG_DATA.length) {
       bodyHtml += emptyState('inbox', 'Sin lugares disponibles', 'Por ahora no hay lugares disponibles en el catálogo. Vuelve a revisar más tarde.');
@@ -502,24 +503,12 @@ function renderClientPortal(){
     bodyHtml += '<h1 class="cp-page-title">Cuenta</h1>' +
       '<div class="cp-profile-card"><span class="avatar-circle">' + esc(initials(d.name || 'C')) + '</span>' +
         '<div style="flex:1;min-width:0"><b>' + esc(d.name || 'Cliente') + '</b><small>' + esc(CUR_USER.email || '') + '</small></div></div>' +
-      '<div class="cp-group-label">Datos</div><div class="cp-group">' +
-        setRow('person', 'Nombre', d.name, "document.getElementById('cpPhone').focus()") +
-        setRow('chat', 'WhatsApp', d.phone || 'Sin registrar', "document.getElementById('cpPhone').focus()") +
-        setRow('mail', 'Correo de acceso', CUR_USER.email || '', "document.getElementById('cpPhone').focus()") +
-      '</div>' +
-      '<div class="cp-form-card"><label>Mi WhatsApp</label>' +
-        '<input id="cpPhone" type="tel" inputmode="numeric" value="' + esc(d.phone || '') + '">' +
-        '<button type="button" class="btn" style="width:100%;margin-top:12px" onclick="saveClientPhone()">' + ic('save') + ' Guardar WhatsApp</button></div>' +
-      '<div class="cp-group-label">Apariencia</div><div class="cp-group">' +
+      '<div class="cp-group-label">Tu cuenta</div><div class="cp-group">' +
+        setRow('person', 'Datos de contacto', d.phone || 'WhatsApp sin registrar', 'openClientContact()') +
+        setRow('shield', 'Seguridad', 'Contraseña de acceso a Passly', 'openClientSecurity()') +
+        setRow('notifications', 'Notificaciones', notifSt === 'granted' ? 'Activadas' : 'Desactivadas', 'askNotifPerm()') +
         setRow('contrast', 'Tema', themeTxt, 'cycleQuickTheme()') +
       '</div>' +
-      '<div class="cp-group-label">Avisos</div><div class="cp-group">' +
-        setRow('notifications', 'Notificaciones', notifSt === 'granted' ? 'Activadas' : 'Desactivadas', 'askNotifPerm()') +
-      '</div>' +
-      '<div class="cp-group-label">Seguridad</div>' +
-      '<div class="cp-form-card"><label>Nueva contraseña (mínimo 6 caracteres)</label>' +
-        '<div class="inp-eye"><input id="cpNewPw" type="password"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'cpNewPw\',this)">' + ic('visibility') + '</button></div>' +
-        '<button type="button" class="btn" style="width:100%;margin-top:12px" onclick="changeClientPass()">' + ic('key') + ' Cambiar contraseña</button></div>' +
       '<div class="cp-group-label">Ayuda</div><div class="cp-group">' +
         setRow('support_agent', 'Soporte', 'Cuéntanos qué sucede', 'openSupportTicket()') +
         (d.adminWa ? '<a class="cp-set-row" target="_blank" rel="noopener" href="' + waLink(d.adminWa, 'Hola, soy ' + d.name + ', te escribo desde mi portal de Passly.') + '">' +
@@ -540,6 +529,17 @@ function renderClientPortal(){
   $('#app').innerHTML = topBarHtml + tabsHtml + '<div class="content-area">' + bodyHtml + secFooterHtml + '</div>';
 }
 
+function openClientContact(){
+  var d=PORTAL_DATA||{};
+  openS('<h2>Datos de contacto</h2><p>Tu correo de acceso es <b>'+esc((CUR_USER&&CUR_USER.email)||d.email||'')+'</b>. Para cambiarlo, pide ayuda a soporte para no perder tu portal.</p>' +
+    '<label>Mi WhatsApp</label><input id="cpPhone" type="tel" inputmode="numeric" autocomplete="tel" value="'+esc(d.phone||'')+'">' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="saveClientPhone()">'+ic('save')+' Guardar WhatsApp</button></div>');
+}
+function openClientSecurity(){
+  openS('<h2>Seguridad</h2><p>Cambia la contraseña con la que entras a Passly. No es la contraseña de tus servicios.</p>' +
+    '<label>Nueva contraseña (mínimo 6 caracteres)</label><div class="inp-eye"><input id="cpNewPw" type="password" autocomplete="new-password"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'cpNewPw\',this)">'+ic('visibility')+'</button></div>' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="changeClientPass()">'+ic('key')+' Cambiar contraseña</button></div>');
+}
 function askNotifPerm(){
   if (isIOSDevice() && !isIOSPWAInstalled()) { openIOSInstallHint(); return; }
   if (DEMO_MODE) { toast('En modo demo no se activan notificaciones push'); return; }
@@ -554,7 +554,7 @@ async function saveClientPhone(){
   var ph = ($('#cpPhone').value || '').replace(/\D/g, '');
   try {
     await db.collection('portal').doc(CUR_USER.uid).update({ phone: ph, phoneUpdatedAt: Date.now() });
-    PORTAL_DATA.phone = ph; toast('WhatsApp actualizado');
+    PORTAL_DATA.phone = ph; closeS(); toast('WhatsApp actualizado'); renderClientPortal();
   } catch (e) { toast('Error al actualizar'); }
 }
 async function changeClientPass(){

@@ -47,7 +47,7 @@ try {
   });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v12-miembro-extra';
+const CACHE_NAME = 'passly-v13-cobranza-portal';
 const ASSETS = [
   './',
   './index.html',
@@ -62,7 +62,8 @@ const ASSETS = [
   './assets/js/08-ajustes.js',
   './assets/js/09-cobranza.js',
   './manifest.json',
-  './icon-192.png'
+  './icon-192.png',
+  './logo.png'
 ];
 
 // 1. Instalar y activar de inmediato sin esperar

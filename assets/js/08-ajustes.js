@@ -5,7 +5,7 @@
 function openAbout(){
   openS('<h2>'+ic('info')+' Acerca de Passly</h2>' +
     '<p><b>Versión ' + PASSLY_VERSION + '</b></p>' +
-    '<p>Gestor de suscripciones y cobros. Esta versión incluye Cobranza con pago consolidado, adelantos, abonos, descuentos y anulaciones, ficha 360 del cliente, Solicitudes con filtros y portal con filas de acceso seguras.</p>' +
+    '<p>Gestor de suscripciones y cobros. Esta versión incluye Cobrar con intención explícita, cargos manuales anulables, Clientes directo a la Ficha 360, Cuenta y acceso con restablecimiento por correo, y un portal más claro con logo, Ver acceso y Contratar adicionales.</p>' +
     '<p style="margin-top:10px">Créditos: creado por Nando, con Muse en el diseño y el desarrollo.</p>' +
     '<div class="acts" style="flex-direction:column;align-items:stretch">' +
     '<a class="btn g" style="width:100%;display:flex" target="_blank" rel="noopener" href="legal/aviso-de-privacidad.html">Aviso de Privacidad</a>' +

@@ -53,6 +53,7 @@ async function shareOrDownloadStatementImage(){
 
   var detailLines = [];
   if ((+d.overdueDebt || +d.pastDebt || 0) > 0) detailLines.push(['Saldo vencido', money(d.overdueDebt || d.pastDebt), '#f87171']);
+  if ((+d.manualDebt || 0) > 0) detailLines.push(['Cargos manuales', money(d.manualDebt), '#fbbf24']);
   if ((+d.upcomingDue || 0) > 0) detailLines.push(['Ciclo actual / próximo', money(d.upcomingDue), '#fafafa']);
   if ((+d.creditBalance || 0) > 0) detailLines.push(['Saldo a favor aplicado', '-' + money(Math.min(d.creditBalance, (d.overdueDebt||0)+(d.upcomingDue||0)+(d.prorationTotal||0))), '#4ade80']);
   if ((+d.prorationTotal || 0) > 0) detailLines.push(['Prorrateo (cargo único)', money(d.prorationTotal), '#a8c7fa']);
@@ -270,6 +271,7 @@ function ticket(cid, id){
     overdueDebt: bill.overdueDebt,
     upcomingDue: bill.upcomingDue,
     creditBalance: bill.creditBalance || 0,
+    manualDebt: bill.manualDebt || 0,
     curDue: bill.curDue,
     prorationTotal: bill.prorationDue || 0,
     totalPay: bill.totalPay,
@@ -326,6 +328,7 @@ function cliText(){
   var d = CT, lines = ['ESTADO DE CUENTA — Passly', 'Cliente: ' + d.name, 'Fecha: ' + d.date, '', 'Detalle de servicios:'];
   d.rows.forEach(function(r){ lines.push('• ' + r.svc + (r.pfl ? ' [' + r.pfl + ']' : '') + ': ' + (r.isUpToDate ? 'Al corriente — Próx: ' + r.nextCycleText : money(r.totalPay) + ' (' + r.statusText + ')')); });
   lines.push('', 'Saldo vencido: ' + money(d.overdueDebt || d.pastDebt), 'Ciclo actual/próximo: ' + money(d.upcomingDue || 0));
+  if (+d.manualDebt > 0) lines.push('Cargos manuales: ' + money(d.manualDebt));
   if (+d.creditBalance > 0) lines.push('Saldo a favor: ' + money(d.creditBalance));
   if (+d.prorationTotal > 0) lines.push('Prorrateo (cargo único): ' + money(d.prorationTotal));
   lines.push('TOTAL A PAGAR: ' + (d.totalPay > 0 ? money(d.totalPay) : '$0 (Al corriente)'));

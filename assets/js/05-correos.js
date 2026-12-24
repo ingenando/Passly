@@ -3,6 +3,15 @@
    correo, sin bloquear el flujo y sin duplicados (dedupe local +
    Idempotency-Key en Resend). En demo no se manda nada. */
 function mailFecha(ts){ try { return new Date(ts||Date.now()).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}); } catch(e){ return ''; } }
+function logPasslyMail(tipo, to, ok, dedupeKey){
+  try {
+    if (typeof USER_ROLE === 'undefined' || USER_ROLE !== 'admin' || !S) return;
+    if (!Array.isArray(S.mailLog)) S.mailLog = [];
+    S.mailLog.unshift({ tipo:tipo, to:String(to||'').trim().toLowerCase(), ok:!!ok, at:Date.now(), dedupeKey:dedupeKey||'' });
+    S.mailLog = S.mailLog.slice(0, 300);
+    if (typeof save === 'function') save();
+  } catch(e){}
+}
 function sendPasslyMail(tipo, to, variables, dedupeKey){
   /* Devuelve Promise<boolean>: true solo si el Worker aceptó. Antes
      era fire-and-forget y la bienvenida se perdía si CUR_USER aún
@@ -23,7 +32,7 @@ function sendPasslyMail(tipo, to, variables, dedupeKey){
         return true;
       }
       return false;
-    }).then(function(ok){ mailDone(); return ok; }).catch(function(){ mailDone(); return false; });
+    }).then(function(ok){ logPasslyMail(tipo, to, ok, key); mailDone(); return ok; }).catch(function(){ logPasslyMail(tipo, to, false, key); mailDone(); return false; });
   } catch(e){ return Promise.resolve(false); }
 }
 /* Lista consolidada de servicios activos para correos (sin login ni
@@ -169,7 +178,7 @@ function checkPaymentMailReminders(){
    Ojo: si solo el admin lee /logins, un cliente no puede consultar su
    historial para calcular newCity/newDevice y esos flags quedan en false;
    el cálculo fino para clientes debería hacerlo el Worker al registrar. */
-var PASSLY_VERSION = '15.4.0';
+var PASSLY_VERSION = '15.5.0';
 var FCM_VAPID_KEY = 'BPHmUs6CXRALhs-9hy0JikVOPfaA5MiLakuuUE8IKZDq6iz1Pq-gvUYF9OWLtw9GXjfhqtDWXXF8eNlhj8Oj7QY';
 var FCM_MESSAGING = null, FCM_TOKEN = null;
 function setupFCM(user, role){

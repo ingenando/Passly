@@ -84,20 +84,27 @@ function cobranzaView(){
 }
 
 /* ===== Pago consolidado por cliente (varios servicios, FIFO) ===== */
+var CONSOLIDATED_INTENT = 'cubrir';
+function setConsolidatedIntent(intent, gi){ CONSOLIDATED_INTENT = intent === 'abono' ? 'abono' : 'cubrir'; document.querySelectorAll('[data-cons-intent]').forEach(function(el){ el.classList.toggle('on', el.dataset.consIntent === CONSOLIDATED_INTENT); }); updateConsolidatedPreview(gi); }
+function updateConsolidatedPreview(gi){ var el=$('#cpPreview'); if(!el) return; var amt=Math.max(0,parseFloat(($('#cpAmt')||{}).value)||0); el.innerHTML = CONSOLIDATED_INTENT==='abono' ? '<b>Solo abono:</b> no se marcarán meses ni cargos como pagados; '+money(amt)+' quedará como saldo a favor.' : '<b>Cubrir adeudos:</b> se aplica primero a cargos y meses más viejos; solo el sobrante queda como saldo a favor.'; var btn=$('#cpSaveBtn'); if(btn) btn.innerHTML=ic('check')+(CONSOLIDATED_INTENT==='abono'?' Guardar abono':' Guardar pago'); }
 function openConsolidatedPayment(gi){
-  buildClientList(); var g = CL[gi]; if (!g) return;
+  buildClientList(); var g = CL[gi]; if (!g) return; CONSOLIDATED_INTENT='cubrir';
   var total = g.totalDue > 0 ? g.totalDue : g.tot;
   openS('<h2>Registrar pago consolidado</h2><p>' + esc(g.name) + ' · una sola transferencia para todos sus servicios. Se aplica primero a lo más viejo (FIFO); lo que sobre queda como saldo a favor.</p>' +
     '<div class="card">' + g.it.map(function(x){
       var b = getBillingInfo(x.u);
       return '<div class="tt"><span>' + esc(cleanSvcName(x.c.name)) + ' · ' + esc(b.statusText) + '</span><b>' + money(b.totalPay) + '</b></div>';
     }).join('') + '<div class="tt total"><span>Total a pagar</span><b>' + money(g.totalDue) + '</b></div></div>' +
-    '<div class="grid-2"><div><label>Monto recibido</label><input id="cpAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + total + '"></div>' +
+    '<label>¿Qué quieres registrar?</label><div class="segmented"><button type="button" class="seg-btn on" data-cons-intent="cubrir" onclick="setConsolidatedIntent(\'cubrir\',' + gi + ')">Cubrir adeudos</button><button type="button" class="seg-btn" data-cons-intent="abono" onclick="setConsolidatedIntent(\'abono\',' + gi + ')">Solo abono</button></div>' +
+    '<div class="grid-2"><div><label>Monto recibido</label><input id="cpAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + total + '" oninput="updateConsolidatedPreview(' + gi + ')"></div>' +
     '<div><label>Descuento (opcional)</label><input id="cpDisc" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div></div>' +
     '<div class="grid-2"><div><label>Fecha</label><input id="cpDate" type="date" value="' + toISODate(today()) + '"></div>' +
     '<div><label>Método</label><select id="cpMethod"><option>Transferencia</option><option>Efectivo</option><option>Somos Lank</option><option>Otro</option></select></div></div>' +
     '<label>Nota / folio (opcional)</label><input id="cpNote" placeholder="Ej. folio SPEI">' +
-    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="saveConsolidatedPayment(' + gi + ')">' + ic('check') + ' Guardar pago</button></div>');
+    '<div id="cpPreview" class="pay-preview" aria-live="polite"></div>' +
+    '<button type="button" class="btn g" style="width:100%;margin-top:10px" onclick="openManualCharge(' + gi + ')">' + ic('receipt_long') + ' Registrar cargo / deuda</button>' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" id="cpSaveBtn" onclick="saveConsolidatedPayment(' + gi + ')">' + ic('check') + ' Guardar pago</button></div>');
+  updateConsolidatedPreview(gi);
 }
 function saveConsolidatedPayment(gi){
   buildClientList(); var g = CL[gi]; if (!g) return;
@@ -107,6 +114,19 @@ function saveConsolidatedPayment(gi){
   var method = ($('#cpMethod') || {}).value || 'Transferencia';
   var note = (($('#cpNote') || {}).value || '').trim();
   if (amount <= 0 && discount <= 0) { toast('Escribe el monto recibido'); return; }
+  if (CONSOLIDATED_INTENT === 'abono') {
+    var firstItem = g.it.filter(function(x){ return !x.u.paused; })[0] || g.it[0];
+    if (!firstItem) { toast('Este cliente no tiene servicios'); return; }
+    var fu = firstItem.u, creditBeforeAbono = Math.max(0, +fu.creditBalance || 0);
+    fu.creditBalance = Math.round((creditBeforeAbono + amount) * 100) / 100;
+    if (!Array.isArray(fu.paymentHistory)) fu.paymentHistory = [];
+    fu.paymentHistory.push({ id: uid(), date: date, amount: amount, method: method, intent:'abono', months: [], chargeAllocations: [], note: note, consolidated: true, creditBefore: creditBeforeAbono, creditAfter: fu.creditBalance, at: Date.now() });
+    ledgerAdd(fu, { type:'abono', amount:amount, method:method, date:date, note:note, consolidated:true });
+    save();
+    var abonoUid = (S.portalMap || {})[g.key];
+    if (abonoUid && !DEMO_MODE) refreshClientPortalSafe(g.key, abonoUid);
+    closeS(); render(true); toast('Abono guardado como saldo a favor'); return;
+  }
   var pool = Math.round((amount + discount) * 100) / 100, coveredAll = [];
   /* FIFO: primero servicios con deuda vencida, luego próximos cortes. */
   var items = g.it.filter(function(x){ return !x.u.paused; }).slice().sort(function(a, b){
@@ -121,12 +141,15 @@ function saveConsolidatedPayment(gi){
     var months = (b.deb.unpaid || []).slice();
     if (!b.deb.isCurPaid && months.indexOf(mk(today())) === -1) months.push(mk(today()));
     if (!months.length) months.push(b.deb.nextMonth || addMonthKey(mk(today()), 1));
-    var covered = [], rem = avail;
+    var chargePreview = previewManualChargeAllocation(u, avail);
+    var covered = [], rem = chargePreview.remaining;
     if (pror > 0 && rem >= pror) rem = Math.round((rem - pror) * 100) / 100;
     months.forEach(function(m){
       if (u.paidMonths.indexOf(m) !== -1) return;
       if (rem >= (+u.amount || 0)) { covered.push(m); rem = Math.round((rem - (+u.amount || 0)) * 100) / 100; }
     });
+    var paymentId = uid();
+    applyManualChargeAllocation(u, chargePreview.allocations, paymentId, date);
     covered.forEach(function(m){ u.paidMonths.push(m); });
     u.paidMonths.sort();
     if (pror > 0 && avail >= pror && covered.length) { u.lastClearedProration = { month: covered[0], data: u.proration }; delete u.proration; }
@@ -134,11 +157,11 @@ function saveConsolidatedPayment(gi){
        previo de este servicio ya entró en avail. */
     pool = Math.max(0, Math.min(rem, pool));
     u.creditBalance = Math.round(Math.max(0, rem - pool) * 100) / 100;
-    if (covered.length || creditBefore !== u.creditBalance) {
+    if (covered.length || chargePreview.total > 0 || creditBefore !== u.creditBalance) {
       if (!Array.isArray(u.paymentHistory)) u.paymentHistory = [];
       var share = Math.round(Math.max(0, avail - rem - creditBefore) * 100) / 100;
-      u.paymentHistory.push({ date: date, amount: share, method: method, months: covered.slice(), discount: discount, note: note, consolidated: true, creditBefore: creditBefore, creditAfter: u.creditBalance, at: Date.now() });
-      ledgerAdd(u, { type: 'pago', amount: share, discount: discount, method: method, date: date, months: covered.slice(), note: note, consolidated: true });
+      u.paymentHistory.push({ id: paymentId, date: date, amount: share, method: method, intent:'cubrir', months: covered.slice(), chargeAllocations: chargePreview.allocations, discount: discount, note: note, consolidated: true, creditBefore: creditBefore, creditAfter: u.creditBalance, at: Date.now() });
+      ledgerAdd(u, { type: 'pago', amount: share, discount: discount, method: method, date: date, months: covered.slice(), chargeAllocations: chargePreview.allocations, note: note, consolidated: true });
       coveredAll = coveredAll.concat(covered.map(function(m){ return cleanSvcName(x.c.name) + ' ' + monthLabel(m); }));
     }
   });
@@ -153,7 +176,72 @@ function saveConsolidatedPayment(gi){
   var email = (S.clientEmails || {})[g.key];
   if (email && coveredAll.length) sendPasslyMail('pago_recibido', email, clientMailVars(g.name, '', '', money(amount), 'Pago consolidado. Cubre: ' + coveredAll.join(', ')), g.key + ':pago-cons:' + Date.now());
   closeS(); render(true);
-  toast(coveredAll.length ? 'Pago consolidado registrado' : 'Abono guardado como saldo a favor');
+  toast(coveredAll.length ? 'Pago consolidado registrado' : 'Pago aplicado a cargos o saldo a favor');
+}
+
+/* ===== Cargo / deuda manual ===== */
+function openManualCharge(gi){
+  buildClientList(); var g=CL[gi]; if(!g) return;
+  openS('<h2>Registrar cargo / deuda</h2><p>'+esc(g.name)+' · úsalo para un adeudo nuevo o una diferencia. Si un pago ya registrado no se reflejó, mejor anula ese pago para que el mes vuelva a pendiente.</p>' +
+    '<label>Servicio</label><select id="mcService">'+g.it.map(function(x){ return '<option value="'+x.c.id+'|'+x.u.id+'">'+esc(cleanSvcName(x.c.name))+'</option>'; }).join('')+'</select>' +
+    '<div class="grid-2"><div><label>Monto del cargo</label><input id="mcAmt" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00"></div>' +
+    '<div><label>Fecha del cargo</label><input id="mcDate" type="date" value="'+toISODate(today())+'"></div></div>' +
+    '<label>Vencimiento (opcional)</label><input id="mcDue" type="date">' +
+    '<label>Motivo</label><input id="mcReason" placeholder="Ej. diferencia de pago, servicio extra, reposición">' +
+    '<div class="pay-preview">El cargo se sumará al total a pagar y aparecerá separado de la mensualidad en la ficha, el portal y el estado de cuenta.</div>' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="saveManualCharge()">'+ic('check')+' Guardar cargo</button></div>');
+}
+function openManualChargeForUser(cid, uid){
+  buildClientList();
+  var gi=CL.findIndex(function(g){ return g.it.some(function(x){ return x.c.id===cid && x.u.id===uid; }); });
+  if(gi>=0){ openManualCharge(gi); setTimeout(function(){ var el=$('#mcService'); if(el) el.value=cid+'|'+uid; },0); }
+}
+function saveManualCharge(){
+  var parts=(($('#mcService')||{}).value||'').split('|'), c=findAcc(parts[0]), u=c && c.users.filter(function(x){return x.id===parts[1];})[0];
+  var amount=Math.round((parseFloat(($('#mcAmt')||{}).value)||0)*100)/100;
+  var reason=(($('#mcReason')||{}).value||'').trim();
+  if(!u){ toast('Elige un servicio'); return; }
+  if(amount<=0){ toast('Escribe un monto mayor a cero'); return; }
+  if(!reason){ toast('Escribe el motivo del cargo'); return; }
+  if(!Array.isArray(u.manualCharges)) u.manualCharges=[];
+  var charge={ id:uid(), amount:amount, remaining:amount, date:($('#mcDate')||{}).value||toISODate(today()), dueDate:($('#mcDue')||{}).value||'', reason:reason, createdAt:Date.now(), payments:[] };
+  u.manualCharges.push(charge);
+  ledgerAdd(u,{type:'cargo',amount:amount,date:charge.date,dueDate:charge.dueDate,note:reason,chargeId:charge.id});
+  save();
+  var key=u.name.trim().toLowerCase(), targetUid=(S.portalMap||{})[key];
+  if(targetUid && !DEMO_MODE) refreshClientPortalSafe(key,targetUid);
+  closeS(); render(true); toast('Cargo registrado: '+money(amount));
+}
+function openAnnulManualCharge(cid, uid, chargeId){
+  var c=findAcc(cid), u=c && c.users.filter(function(x){return x.id===uid;})[0];
+  var ch=u && (u.manualCharges||[]).filter(function(x){return x.id===chargeId;})[0]; if(!ch || ch.annulled) return;
+  openS('<h2>Anular cargo</h2><p>'+esc(u.name)+' · '+esc(cleanSvcName(c.name))+' · '+money(ch.remaining)+' pendiente de '+money(ch.amount)+'</p><p>El cargo dejará de sumar al total, pero quedará en el historial como anulado.</p>' +
+    '<label>Motivo de anulación</label><input id="mcAnnulReason" placeholder="Ej. cargo duplicado">' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn d" onclick="saveAnnulManualCharge(\''+cid+'\',\''+uid+'\',\''+chargeId+'\')">Anular cargo</button></div>');
+}
+function saveAnnulManualCharge(cid, uid, chargeId){
+  var c=findAcc(cid), u=c && c.users.filter(function(x){return x.id===uid;})[0];
+  var ch=u && (u.manualCharges||[]).filter(function(x){return x.id===chargeId;})[0]; if(!ch || ch.annulled) return;
+  var reason=(($('#mcAnnulReason')||{}).value||'').trim(); if(!reason){ toast('Escribe el motivo'); return; }
+  ch.annulled=true; ch.annulReason=reason; ch.annulledAt=Date.now();
+  ledgerAdd(u,{type:'anulacion_cargo',amount:ch.remaining,note:reason,chargeId:ch.id});
+  save();
+  var key=u.name.trim().toLowerCase(), targetUid=(S.portalMap||{})[key];
+  if(targetUid && !DEMO_MODE) refreshClientPortalSafe(key,targetUid);
+  closeS(); render(true); toast('Cargo anulado');
+}
+function manualChargesHtml(g, gi){
+  var rows=[];
+  g.it.forEach(function(x){ (x.u.manualCharges||[]).forEach(function(ch){ rows.push({c:x.c,u:x.u,ch:ch}); }); });
+  rows.sort(function(a,b){ return (b.ch.createdAt||0)-(a.ch.createdAt||0); });
+  var h='<div class="cp-group-label">Cargos / deudas manuales</div>' +
+    '<button class="btn g" style="width:100%;margin-bottom:10px" onclick="openManualCharge('+gi+')">'+ic('receipt_long')+' Registrar cargo / deuda</button>';
+  if(!rows.length) return h+'<p>Sin cargos manuales.</p>';
+  return h+rows.map(function(it){
+    var ch=it.ch, done=!ch.annulled && (+ch.remaining||0)<=0;
+    return '<div class="row"><div class="grow"><b>'+esc(cleanSvcName(it.c.name))+' · '+esc(ch.reason||'Cargo manual')+'</b><small><span>'+esc(ch.date||'')+'</span>'+(ch.dueDate?'<span>Vence '+esc(ch.dueDate)+'</span>':'')+'<span>Total '+money(ch.amount)+'</span><span>Pendiente '+money(ch.remaining)+'</span>'+(ch.annulled?'<span style="color:var(--bad);font-weight:700">Anulado: '+esc(ch.annulReason||'')+'</span>':'')+'</small></div>' +
+      (ch.annulled?'<span class="chip bad">Anulado</span>':done?'<span class="chip ok">Pagado</span>':'<button class="mini" onclick="openAnnulManualCharge(\''+it.c.id+'\',\''+it.u.id+'\',\''+ch.id+'\')">Anular</button>')+'</div>';
+  }).join('');
 }
 
 /* ===== Anulación de pago (nunca se borra el historial) ===== */
@@ -175,6 +263,7 @@ function saveAnnulPayment(cid, uid, idx){
     var stillCovered = (u.paymentHistory || []).some(function(o){ return o !== p && !o.annulled && (o.months || []).indexOf(m) !== -1; });
     if (!stillCovered && Array.isArray(u.paidMonths)) u.paidMonths = u.paidMonths.filter(function(x){ return x !== m; });
   });
+  restoreManualChargeAllocation(u, p.chargeAllocations || []);
   var creditDelta = Math.round(((+p.creditAfter || 0) - (+p.creditBefore || 0)) * 100) / 100;
   u.creditBalance = Math.max(0, Math.round(((+u.creditBalance || 0) - creditDelta) * 100) / 100);
   ledgerAdd(u, { type: 'anulacion', amount: p.amount, months: (p.months || []).slice(), note: reason });
@@ -203,13 +292,79 @@ function saveClientStatus(v){
   S.clientStatus[CLIENT360_KEY] = v;
   save(); render(true); toast('Estado actualizado');
 }
+var CLIENT_ACCESS_CACHE = {};
+function logClientActivity(key, title, detail){
+  if (!S.clientActivity) S.clientActivity = {};
+  if (!Array.isArray(S.clientActivity[key])) S.clientActivity[key] = [];
+  S.clientActivity[key].unshift({ title:title, detail:detail||'', at:Date.now() });
+  S.clientActivity[key] = S.clientActivity[key].slice(0, 100);
+  save();
+}
+async function loadClientAccess(gi){
+  buildClientList(); var g=CL[gi]; if(!g) return;
+  var uid=(S.portalMap||{})[g.key]||'';
+  if(!uid || !db || DEMO_MODE) return;
+  try {
+    var snap=await db.collection('portal').doc(uid).get();
+    var d=snap.exists ? (snap.data()||{}) : {};
+    CLIENT_ACCESS_CACHE[g.key]={ email:d.email||'', updatedAt:d.updatedAt||0 };
+    if(CLIENT360_KEY===g.key && CLIENT360_TAB==='cuenta') render(true);
+  } catch(e){}
+  if(typeof loadLoginLogs==='function' && !LOGIN_LOGS && !LOGIN_LOGS_LOADING) loadLoginLogs();
+}
+function clientAccessHtml(g, gi){
+  var uid=(S.portalMap||{})[g.key]||'';
+  var cached=CLIENT_ACCESS_CACHE[g.key]||{};
+  var accessEmail=cached.email||g.email||'';
+  var pending=(S.pendingInvites&&S.pendingInvites[g.key])||null;
+  if(uid && !cached.email && !DEMO_MODE) setTimeout(function(){ loadClientAccess(gi); },0);
+  var sessions=(LOGIN_LOGS||[]).filter(function(l){ return uid && l.uid===uid && l.result!=='failed'; }).slice(0,8);
+  var mails=(Array.isArray(S.mailLog)?S.mailLog:[]).filter(function(m){ return accessEmail && m.to===String(accessEmail).toLowerCase(); }).slice(0,12);
+  var acts=((S.clientActivity&&S.clientActivity[g.key])||[]).slice(0,8);
+  var h='<div class="card"><div class="tt"><span>Portal del cliente</span><b>'+(uid?'Activo':pending?'Pendiente de activación':'Sin activar')+'</b></div>' +
+    '<div class="tt"><span>Correo de acceso</span><b>'+esc(accessEmail||'Sin registrar')+'</b></div>' +
+    '<div class="tt"><span>Correo de contacto</span><b>'+esc(g.email||'Sin registrar')+'</b></div>' +
+    (pending&&pending.expiresAt?'<div class="tt"><span>Código pendiente vence</span><b>'+esc(fmtDT(pending.expiresAt))+'</b></div>':'') +
+    '<div class="acts" style="flex-wrap:wrap">' +
+      '<button class="btn g" onclick="openPortalPublish('+gi+')">'+ic('public')+' '+(uid?'Actualizar portal':'Generar código')+'</button>' +
+      '<button class="btn g" onclick="openSendNotice(\'cli\','+gi+')">'+ic('campaign')+' Enviar aviso</button>' +
+      (accessEmail?'<button class="btn" onclick="openResetClientPassword('+gi+')">'+ic('key')+' Enviar restablecimiento</button>':'') +
+    '</div><p style="font-size:12px;margin-top:10px">El restablecimiento manda un enlace al correo del cliente. Tú no ves ni defines su contraseña.</p></div>';
+  h+='<div class="cp-group-label">Últimos ingresos</div>' + (sessions.length ? sessions.map(function(l){
+    return '<div class="row"><div class="grow"><b>'+esc(l.device||'Dispositivo')+'</b><small><span>'+esc((l.geo&&l.geo.city)||l.city||'Ubicación desconocida')+'</span></small></div><span>'+fmtDT(l.at)+'</span></div>';
+  }).join('') : '<p>'+(uid?'Sin ingresos registrados en el historial cargado.':'Activa el portal para ver ingresos.')+'</p>');
+  h+='<div class="cp-group-label">Correos enviados</div>' + (mails.length ? mails.map(function(m){
+    return '<div class="row"><div class="grow"><b>'+esc(m.tipo||'Correo')+'</b><small><span>'+esc(m.to)+'</span><span>'+(m.ok?'Aceptado por el proveedor':'No se pudo enviar')+'</span></small></div><span>'+fmtDT(m.at)+'</span></div>';
+  }).join('') : '<p>Sin correos registrados desde esta actualización. El historial anterior de avisos sigue en Seguridad.</p>');
+  h+='<div class="cp-group-label">Acciones administrativas</div>' + (acts.length ? acts.map(function(a){
+    return '<div class="row"><div class="grow"><b>'+esc(a.title||'Acción')+'</b><small>'+(a.detail?'<span>'+esc(a.detail)+'</span>':'')+'</small></div><span>'+fmtDT(a.at)+'</span></div>';
+  }).join('') : '<p>Sin acciones registradas.</p>');
+  return h;
+}
+function openResetClientPassword(gi){
+  buildClientList(); var g=CL[gi]; if(!g) return;
+  var email=(CLIENT_ACCESS_CACHE[g.key]&&CLIENT_ACCESS_CACHE[g.key].email)||g.email||'';
+  if(!email){ toast('Este cliente no tiene correo de acceso registrado'); return; }
+  openS('<h2>Restablecer contraseña</h2><p>Se enviará un enlace de recuperación a <b>'+esc(email)+'</b> para '+esc(g.name)+'.</p><p>La contraseña actual no se muestra ni se cambia desde aquí; el cliente crea la nueva desde su correo.</p>' +
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="sendResetClientPassword('+gi+')">'+ic('mail')+' Enviar enlace</button></div>');
+}
+async function sendResetClientPassword(gi){
+  buildClientList(); var g=CL[gi]; if(!g) return;
+  var email=(CLIENT_ACCESS_CACHE[g.key]&&CLIENT_ACCESS_CACHE[g.key].email)||g.email||'';
+  if(!email || DEMO_MODE){ toast(DEMO_MODE?'En demo no se envía el correo':'Sin correo de acceso'); return; }
+  try {
+    await auth.sendPasswordResetEmail(email);
+    logClientActivity(g.key,'Enlace de restablecimiento enviado',email);
+    closeS(); render(true); toast('Enlace enviado a '+email);
+  } catch(e){ toast('No se pudo enviar el enlace de restablecimiento'); }
+}
 function cliente360View(){
   buildClientList();
   var gi = CL.findIndex(function(g){ return g.key === CLIENT360_KEY; });
   var g = CL[gi];
   if (!g) return emptyState('group', 'Cliente no encontrado', 'Vuelve a Clientes y elige uno.', '<button class="btn" onclick="go(\'clients\')">Ir a Clientes</button>');
   var status = (S.clientStatus && S.clientStatus[g.key]) || (g.debt > 0 ? 'Moroso' : 'Activo');
-  var tabs = [['servicios','Servicios'],['pagos','Pagos'],['actividad','Actividad'],['datos','Datos y notas']];
+  var tabs = [['servicios','Servicios'],['pagos','Pagos'],['cuenta','Cuenta y acceso'],['actividad','Actividad'],['datos','Datos y notas']];
   var h = '<button class="cp-back" onclick="go(\'clients\')">' + ic('chevron_right', 'font-size:18px;transform:rotate(180deg)') + ' Clientes</button>' +
     '<div class="page-head"><div><h1>' + esc(g.name) + '</h1><p>' + money(g.tot) + '/mes · ' + g.it.length + (g.it.length === 1 ? ' servicio' : ' servicios') +
     (g.phone ? ' · ' + esc(g.phone) : '') + (g.email ? ' · ' + esc(g.email) : '') + '</p></div>' +
@@ -228,12 +383,13 @@ function cliente360View(){
   if (CLIENT360_TAB === 'servicios') {
     h += g.it.map(function(x){ return urow({ c: x.c, u: x.u, deb: x.deb }, true) + paymentCalendarHtml(x.u); }).join('');
   } else if (CLIENT360_TAB === 'pagos') {
+    h += manualChargesHtml(g, gi) + '<div class="cp-group-label">Pagos y abonos</div>';
     var pays = clientPayments(g);
     h += pays.length ? pays.map(function(it){
       var p = it.p;
       return '<div class="row"><div class="grow"><b>' + esc(cleanSvcName(it.c.name)) + ' · ' + money(p.amount) + (p.discount ? ' <small>(descuento ' + money(p.discount) + ')</small>' : '') + '</b>' +
         '<small><span>' + esc(p.date || '') + '</span><span>' + esc(p.method || 'Transferencia') + '</span>' +
-        ((p.months || []).length ? '<span>Cubre: ' + p.months.map(monthLabelFull).join(', ') + '</span>' : '<span>Abono / saldo a favor</span>') +
+        ((p.months || []).length ? '<span>Cubre: ' + p.months.map(monthLabelFull).join(', ') + '</span>' : ((p.chargeAllocations||[]).length ? '<span>Aplicado a cargos: ' + money(p.chargeAllocations.reduce(function(a,x){return a+(+x.amount||0);},0)) + '</span>' : '<span>Abono / saldo a favor</span>')) +
         (p.note ? '<span>' + esc(p.note) + '</span>' : '') +
         (p.annulled ? '<span style="color:var(--bad);font-weight:700">Anulado: ' + esc(p.annulReason || '') + '</span>' : '') +
         '</small></div>' +
@@ -250,11 +406,15 @@ function cliente360View(){
           (it.e.note ? '<span>' + esc(it.e.note) + '</span>' : '') + '</small></div><b>' + money(it.e.amount || 0) + '</b></div>';
       }).join('');
     }
+  } else if (CLIENT360_TAB === 'cuenta') {
+    h += clientAccessHtml(g, gi);
   } else if (CLIENT360_TAB === 'actividad') {
     var logs = getClientAuditLogs(g);
     var reqs = ADMIN_REQS.filter(function(r){ return (r.clientName || '').trim().toLowerCase() === g.key; });
     var subReqs = ADMIN_SUB_REQS.filter(function(r){ return (r.clientName || '').trim().toLowerCase() === g.key; });
-    h += '<div class="cp-group-label">Solicitudes</div>' +
+    var adminActs = ((S.clientActivity && S.clientActivity[g.key]) || []);
+    h += '<div class="cp-group-label">Acciones administrativas</div>' + (adminActs.length ? adminActs.slice(0,20).map(function(a){ return '<div class="row"><div class="grow"><b>'+esc(a.title||'Acción')+'</b><small>'+(a.detail?'<span>'+esc(a.detail)+'</span>':'')+'</small></div><span>'+fmtDT(a.at)+'</span></div>'; }).join('') : '<p>Sin acciones administrativas registradas.</p>') +
+      '<div class="cp-group-label">Solicitudes</div>' +
       ((reqs.length || subReqs.length)
         ? reqs.map(function(r){ return '<div class="row"><div class="grow"><b>' + esc(r.type === 'payment' ? 'Pago reportado' : r.type === 'ticket' ? 'Ticket' : 'Servicio') + '</b><small><span>' + esc(r.status || '') + '</span><span>' + fmtDT(r.createdAt) + '</span></small></div></div>'; }).join('') +
           subReqs.map(function(r){ return '<div class="row"><div class="grow"><b>' + esc((r.type === 'cancel' ? 'Baja: ' : 'Alta: ') + (r.platformName || '')) + '</b><small><span>' + esc(r.status || '') + '</span><span>' + fmtDT(getTsMs(r.createdAt) || r.createdAtMs) + '</span></small></div></div>'; }).join('')

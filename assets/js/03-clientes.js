@@ -809,6 +809,44 @@ function getDebt(u){
   return { paused: false, unpaid: unpaid, count: unpaid.length, debt: unpaid.length * (+u.amount || 0), isCurPaid: isCurPaid, nextD: dueDate(pTarget[0], pTarget[1] - 1, u.day || 1), nextMonth: targetM, paidMonths: paid, paidAhead: paidAhead };
 }
 
+function manualCharges(u){
+  return (Array.isArray(u && u.manualCharges) ? u.manualCharges : []).filter(function(ch){ return ch && !ch.annulled && (+ch.remaining || 0) > 0; })
+    .slice().sort(function(a,b){ return String(a.dueDate || a.date || '').localeCompare(String(b.dueDate || b.date || '')) || ((a.createdAt||0)-(b.createdAt||0)); });
+}
+function manualChargeTotals(u){
+  var t=today(), debt=0, overdue=0;
+  manualCharges(u).forEach(function(ch){
+    var rem=Math.max(0, Math.round((+ch.remaining||0)*100)/100); debt+=rem;
+    if (ch.dueDate && parseFechaLocal(ch.dueDate) && parseFechaLocal(ch.dueDate) < t) overdue+=rem;
+  });
+  return { debt:Math.round(debt*100)/100, overdue:Math.round(overdue*100)/100 };
+}
+function previewManualChargeAllocation(u, available){
+  var rem=Math.max(0, Math.round((+available||0)*100)/100), alloc=[];
+  manualCharges(u).forEach(function(ch){
+    if (rem<=0) return;
+    var take=Math.min(rem, Math.max(0,+ch.remaining||0));
+    if (take>0) { alloc.push({chargeId:ch.id, amount:Math.round(take*100)/100, reason:ch.reason||'Cargo manual'}); rem=Math.round((rem-take)*100)/100; }
+  });
+  return { allocations:alloc, remaining:rem, total:Math.round(alloc.reduce(function(a,x){return a+x.amount;},0)*100)/100 };
+}
+function applyManualChargeAllocation(u, allocations, paymentId, date){
+  (allocations||[]).forEach(function(a){
+    var ch=(u.manualCharges||[]).filter(function(x){return x.id===a.chargeId;})[0]; if(!ch) return;
+    ch.remaining=Math.max(0, Math.round(((+ch.remaining||0)-(+a.amount||0))*100)/100);
+    if(!Array.isArray(ch.payments)) ch.payments=[];
+    ch.payments.push({paymentId:paymentId||'', amount:+a.amount||0, date:date||toISODate(today()), at:Date.now()});
+    if(ch.remaining<=0) ch.paidAt=Date.now();
+  });
+}
+function restoreManualChargeAllocation(u, allocations){
+  (allocations||[]).forEach(function(a){
+    var ch=(u.manualCharges||[]).filter(function(x){return x.id===a.chargeId;})[0]; if(!ch) return;
+    ch.remaining=Math.min(+ch.amount||0, Math.round(((+ch.remaining||0)+(+a.amount||0))*100)/100);
+    delete ch.paidAt;
+  });
+}
+
 function getBillingInfo(u){
   /* REGLA ÚNICA DE ESTADO (Fase 2): todas las vistas usan esto.
      Vencido = corte ya pasado sin pagar. Pendiente = ciclo actual/
@@ -816,12 +854,13 @@ function getBillingInfo(u){
      Saldo a favor se aplica al total, sin borrar meses ni historial. */
   var deb = getDebt(u), t = today(), curM = mk(t), amt = +u.amount || 0;
   var credit = Math.max(0, Math.round((+u.creditBalance || 0) * 100) / 100);
-  if (u.paused) return { deb: deb, pastMonths: [], pastDebt: 0, overdueDebt: 0, upcomingDue: 0, curDue: 0, prorationDue: 0, prorationScheduled: 0, prorationDays: 0, creditBalance: credit, creditApplied: 0, grossTotal: 0, totalPay: 0, statusText: 'Servicio pausado', shortStatus: 'Pausado', badgeCls: 'warn', nextCycleText: 'Pausado', nextDueISO: '', isUpToDate: true, state: 'pausado' };
+  var manual = manualChargeTotals(u);
+  if (u.paused) { var pausedTotal = Math.max(0, Math.round((manual.debt - Math.min(credit, manual.debt)) * 100) / 100); return { deb: deb, pastMonths: [], pastDebt: 0, overdueDebt: manual.overdue, upcomingDue: 0, curDue: 0, manualDebt: manual.debt, manualOverdue: manual.overdue, prorationDue: 0, prorationScheduled: 0, prorationDays: 0, creditBalance: credit, creditApplied: Math.min(credit, manual.debt), grossTotal: manual.debt, totalPay: pausedTotal, statusText: manual.debt > 0 ? 'Servicio pausado · cargo pendiente ' + money(manual.debt) : 'Servicio pausado', shortStatus: 'Pausado', badgeCls: 'warn', nextCycleText: 'Pausado', nextDueISO: '', isUpToDate: pausedTotal === 0, state: 'pausado' }; }
   var pastMonths = deb.unpaid.filter(function(m){ return m < curM; });
   var pastDebt = pastMonths.length * amt;
   var curOverdue = deb.unpaid.indexOf(curM) !== -1;
   var curDue = deb.isCurPaid ? 0 : amt;
-  var overdueDebt = pastDebt + (curOverdue ? amt : 0);
+  var overdueDebt = pastDebt + (curOverdue ? amt : 0) + manual.overdue;
   var upcomingDue = (!deb.isCurPaid && !curOverdue) ? amt : 0;
   var hasPror = !!(u.proration && +u.proration.amount > 0);
   var prorAmt = hasPror ? (Math.round((+u.proration.amount) * 100) / 100) : 0;
@@ -831,18 +870,20 @@ function getBillingInfo(u){
     if (!deb.isCurPaid || (u.proration.targetMonth && curM >= u.proration.targetMonth && deb.paidMonths.indexOf(u.proration.targetMonth) === -1)) prorDue = prorAmt;
     else prorScheduled = prorAmt;
   }
-  var grossTotal = Math.round((pastDebt + curDue + prorDue) * 100) / 100;
+  var grossTotal = Math.round((pastDebt + curDue + prorDue + manual.debt) * 100) / 100;
   var creditApplied = Math.min(credit, grossTotal);
   var totalPay = Math.round((grossTotal - creditApplied) * 100) / 100;
   var nextDateStr = deb.nextD ? fmt(deb.nextD) : '', nextDueISO = deb.nextD ? toISODate(deb.nextD) : '', diff = deb.nextD ? Math.round((deb.nextD - t) / 864e5) : 0;
   var statusText = '', shortStatus = '', badgeCls = 'ok', state = 'ok';
   if (overdueDebt > 0 && totalPay > 0) {
     state = 'vencido'; badgeCls = 'bad'; shortStatus = 'Vencido';
-    statusText = 'Vencido: debe ' + mesesTxt(deb.count) + ' (' + deb.unpaid.map(monthLabel).join(', ') + ')';
+    statusText = deb.count ? 'Vencido: debe ' + mesesTxt(deb.count) + ' (' + deb.unpaid.map(monthLabel).join(', ') + ')' : 'Vencido: cargo pendiente';
+    if (manual.debt > 0 && deb.count) statusText += ' + cargos ' + money(manual.debt);
     if (upcomingDue > 0) statusText += ' + ciclo actual';
   } else if (totalPay > 0) {
     state = 'pendiente'; badgeCls = 'warn'; shortStatus = 'Pendiente';
-    statusText = diff === 0 ? 'Fecha de pago hoy (' + nextDateStr + ')' : 'Pendiente — corte ' + nextDateStr + (diff > 0 ? ' (en ' + diff + (diff === 1 ? ' día)' : ' días)') : '');
+    statusText = manual.debt > 0 && deb.isCurPaid ? 'Pendiente — cargos ' + money(manual.debt) : (diff === 0 ? 'Fecha de pago hoy (' + nextDateStr + ')' : 'Pendiente — corte ' + nextDateStr + (diff > 0 ? ' (en ' + diff + (diff === 1 ? ' día)' : ' días)') : ''));
+    if (manual.debt > 0 && !deb.isCurPaid) statusText += ' + cargos ' + money(manual.debt);
   } else {
     state = 'ok'; badgeCls = 'ok'; shortStatus = 'Al corriente';
     statusText = 'Al corriente — Siguiente ciclo: ' + nextDateStr;
@@ -856,7 +897,7 @@ function getBillingInfo(u){
     statusText = 'Baja programada al corte (' + (effDt ? fmt(effDt) : (u.cancelEffectiveDate || nextDateStr)) + ')' + (totalPay > 0 ? ' · ' + statusText : '');
     shortStatus = 'Baja al corte'; badgeCls = 'warn'; state = 'baja';
   }
-  return { deb: deb, pastMonths: pastMonths, pastDebt: pastDebt, overdueDebt: overdueDebt, upcomingDue: upcomingDue, curDue: curDue, prorationDue: prorDue, prorationScheduled: prorScheduled, prorationDays: prorDays, creditBalance: credit, creditApplied: creditApplied, grossTotal: grossTotal, totalPay: totalPay, statusText: statusText, shortStatus: shortStatus, badgeCls: badgeCls, nextCycleText: nextDateStr, nextDueISO: nextDueISO, isUpToDate: (totalPay === 0), state: state };
+  return { deb: deb, pastMonths: pastMonths, pastDebt: pastDebt, overdueDebt: overdueDebt, upcomingDue: upcomingDue, curDue: curDue, manualDebt: manual.debt, manualOverdue: manual.overdue, prorationDue: prorDue, prorationScheduled: prorScheduled, prorationDays: prorDays, creditBalance: credit, creditApplied: creditApplied, grossTotal: grossTotal, totalPay: totalPay, statusText: statusText, shortStatus: shortStatus, badgeCls: badgeCls, nextCycleText: nextDateStr, nextDueISO: nextDueISO, isUpToDate: (totalPay === 0), state: state };
 }
 
 function userChip(deb, u){
@@ -933,9 +974,17 @@ function paymentCalendarHtml(u){
   }
   return '<div style="margin-top:12px"><b>Calendario de meses</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:8px">' + cells + '</div></div>';
 }
+var PAY_INTENT = 'meses';
+function setPayIntent(intent, cid, uid){
+  PAY_INTENT = intent === 'abono' ? 'abono' : 'meses';
+  document.querySelectorAll('[data-pay-intent]').forEach(function(el){ el.classList.toggle('on', el.dataset.payIntent === PAY_INTENT); });
+  var months = $('#payMonthsWrap'); if (months) months.style.display = PAY_INTENT === 'abono' ? 'none' : '';
+  updatePayPreview(cid, uid);
+}
 function openRegisterPayment(cid, uid){
   var c = findAcc(cid), u = c && c.users.filter(function(x){ return x.id === uid; })[0];
   if (!c || !u) return;
+  PAY_INTENT = 'meses';
   var b = getBillingInfo(u), paid = Array.isArray(u.paidMonths) ? u.paidMonths : (u.paidFor ? [u.paidFor] : []);
   var first = b.deb.unpaid[0] || b.deb.nextMonth || mk(today());
   if (paid.indexOf(first) !== -1) first = addMonthKey(mk(today()), 1);
@@ -945,17 +994,22 @@ function openRegisterPayment(cid, uid){
   openS('<h2>Registrar pago</h2><p>' + esc(u.name) + ' · ' + esc(cleanSvcName(c.name)) + ' · ' + money(u.amount) + '/mes · corte día ' + (u.day || 1) + '</p>' +
     '<div class="card"><div class="tt"><span>Estado</span><b>' + esc(b.statusText) + '</b></div>' +
     '<div class="tt"><span>Saldo vencido</span><b>' + money(b.overdueDebt) + '</b></div>' +
+    (b.manualDebt > 0 ? '<div class="tt"><span>Cargos manuales pendientes</span><b>' + money(b.manualDebt) + '</b></div>' : '') +
     '<div class="tt"><span>Total a pagar</span><b>' + money(b.totalPay) + '</b></div>' +
     (b.creditBalance > 0 ? '<div class="tt"><span>Saldo a favor disponible</span><b style="color:var(--ok)">' + money(b.creditBalance) + '</b></div>' : '') + '</div>' +
-    '<label>Meses a cubrir / adelantar</label><div id="payMonths" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0">' +
-      months.map(function(m, idx){ return '<label class="chk" style="border:1px solid var(--line);border-radius:12px;padding:10px"><input type="checkbox" class="pay-month" value="' + m + '"' + (idx === 0 ? ' checked' : '') + ' onchange="updatePayPreview(\'' + cid + '\',\'' + uid + '\')"> ' + esc(monthLabelFull(m)) + ' · ' + money(u.amount) + '</label>'; }).join('') + '</div>' +
+    '<label>¿Qué quieres registrar?</label><div class="segmented" role="tablist" aria-label="Tipo de registro">' +
+      '<button type="button" class="seg-btn on" data-pay-intent="meses" onclick="setPayIntent(\'meses\',\'' + cid + '\',\'' + uid + '\')">Cubrir meses</button>' +
+      '<button type="button" class="seg-btn" data-pay-intent="abono" onclick="setPayIntent(\'abono\',\'' + cid + '\',\'' + uid + '\')">Solo abono</button></div>' +
+    '<div id="payMonthsWrap"><label>Meses a cubrir / adelantar</label><div id="payMonths" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0">' +
+      months.map(function(m, idx){ return '<label class="chk" style="border:1px solid var(--line);border-radius:12px;padding:10px"><input type="checkbox" class="pay-month" value="' + m + '"' + (idx === 0 ? ' checked' : '') + ' onchange="updatePayPreview(\'' + cid + '\',\'' + uid + '\')"> ' + esc(monthLabelFull(m)) + ' · ' + money(u.amount) + '</label>'; }).join('') + '</div></div>' +
     '<div class="grid-2"><div><label>Monto recibido</label><input id="payAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + suggested + '" oninput="updatePayPreview(\'' + cid + '\',\'' + uid + '\')"></div>' +
     '<div><label>Fecha</label><input id="payDate" type="date" value="' + toISODate(today()) + '"></div></div>' +
     '<label>Descuento (opcional)</label><input id="payDisc" type="number" inputmode="decimal" min="0" step="0.01" value="0" oninput="updatePayPreview(\'' + cid + '\',\'' + uid + '\')">' +
     '<label>Método</label><select id="payMethod"><option>Transferencia</option><option>Efectivo</option><option>Somos Lank</option><option>Otro</option></select>' +
-    '<p id="payPreview" style="margin-top:10px"></p>' +
+    '<div id="payPreview" class="pay-preview" aria-live="polite"></div>' +
+    '<button type="button" class="btn g" style="width:100%;margin-top:10px" onclick="openManualChargeForUser(\'' + cid + '\',\'' + uid + '\')">' + ic('receipt_long') + ' Registrar cargo / deuda</button>' +
     paymentCalendarHtml(u) +
-    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" onclick="saveRegisterPayment(\'' + cid + '\',\'' + uid + '\')">' + ic('check') + ' Guardar pago</button></div>');
+    '<div class="acts"><button class="btn g" onclick="closeS()">Cancelar</button><button class="btn" id="paySaveBtn" onclick="saveRegisterPayment(\'' + cid + '\',\'' + uid + '\')">' + ic('check') + ' Guardar pago</button></div>');
   updatePayPreview(cid, uid);
 }
 function paySelection(cid, uid){
@@ -965,38 +1019,54 @@ function paySelection(cid, uid){
   var credit = Math.max(0, +u.creditBalance || 0);
   var pror = (u.proration && +u.proration.amount > 0) ? +u.proration.amount : 0;
   var discount = Math.max(0, parseFloat((($('#payDisc') || {}).value)) || 0);
+  if (PAY_INTENT === 'abono') {
+    return { c:c, u:u, intent:'abono', selected:[], amount:amount, discount:0, creditBefore:credit, pror:0, covered:[], chargeAllocations:[], chargeTotal:0, creditAfter:Math.round((credit+amount)*100)/100, available:amount };
+  }
   var available = Math.round((amount + credit + discount) * 100) / 100;
-  var remaining = available, covered = [];
-  if (pror > 0 && remaining >= pror) remaining = Math.round((remaining - pror) * 100) / 100; else if (pror > 0) { /* prorrateo se cubre primero si alcanza; si no, queda abono */ }
+  var chargePreview = previewManualChargeAllocation(u, available);
+  var remaining = chargePreview.remaining, covered = [];
+  if (pror > 0 && remaining >= pror) remaining = Math.round((remaining - pror) * 100) / 100;
   selected.forEach(function(m){ if (remaining >= (+u.amount || 0)) { covered.push(m); remaining = Math.round((remaining - (+u.amount || 0)) * 100) / 100; } });
-  return { c: c, u: u, selected: selected, amount: amount, discount: discount, creditBefore: credit, pror: pror, covered: covered, creditAfter: Math.max(0, Math.round((remaining - discount) * 100) / 100), available: available };
+  return { c: c, u: u, intent:'meses', selected: selected, amount: amount, discount: discount, creditBefore: credit, pror: pror, covered: covered, chargeAllocations: chargePreview.allocations, chargeTotal: chargePreview.total, creditAfter: Math.max(0, Math.round((remaining - discount) * 100) / 100), available: available };
 }
 function updatePayPreview(cid, uid){
   var el = $('#payPreview'); if (!el) return;
-  var p = paySelection(cid, uid);
-  el.innerHTML = 'Cubre: <b>' + (p.covered.length ? p.covered.map(monthLabelFull).join(', ') : 'ningún mes completo todavía') + '</b>' +
+  var p = paySelection(cid, uid), btn = $('#paySaveBtn');
+  if (p.intent === 'abono') {
+    el.innerHTML = '<b>Solo abono:</b> no se marcará ningún mes como pagado. Los <b>' + money(p.amount) + '</b> quedarán como saldo a favor.' +
+      '<br>Saldo a favor después: <b>' + money(p.creditAfter) + '</b>';
+    if (btn) { btn.disabled = p.amount <= 0; btn.innerHTML = ic('check') + ' Guardar abono'; }
+    return;
+  }
+  el.innerHTML = (p.chargeTotal > 0 ? 'Primero cubre cargos: <b>' + money(p.chargeTotal) + '</b><br>' : '') +
+    'Cubre: <b>' + (p.covered.length ? p.covered.map(monthLabelFull).join(', ') : 'ningún mes completo todavía') + '</b>' +
     (p.creditBefore > 0 ? '<br>Usa saldo a favor: ' + money(p.creditBefore) : '') +
     '<br>Saldo a favor después: <b>' + money(p.creditAfter) + '</b>' +
+    (!p.selected.length ? '<br><span style="color:var(--bad);font-weight:700">Elige al menos un mes o cambia a Solo abono.</span>' : '') +
     (p.selected.length > p.covered.length ? '<br><span style="color:var(--warn)">Lo que no alcance queda como saldo a favor/abono, no se marca pagado.</span>' : '');
+  if (btn) { btn.disabled = !p.selected.length || (p.amount <= 0 && p.discount <= 0 && p.creditBefore <= 0); btn.innerHTML = ic('check') + ' Guardar pago'; }
 }
 function saveRegisterPayment(cid, uid){
   var p = paySelection(cid, uid), u = p.u;
-  if (!p.selected.length && p.amount <= 0) { toast('Elige meses o escribe un monto'); return; }
+  if (p.intent === 'meses' && !p.selected.length) { toast('Elige al menos un mes o cambia a Solo abono'); return; }
+  if (p.amount <= 0 && p.discount <= 0 && p.creditBefore <= 0) { toast('Escribe el monto recibido'); return; }
   if (!Array.isArray(u.paidMonths)) u.paidMonths = u.paidFor ? [u.paidFor] : [];
+  var paymentId = uid(), payDate = ($('#payDate') || {}).value || toISODate(today()), method = ($('#payMethod') || {}).value || 'Transferencia';
+  if (p.intent === 'meses') applyManualChargeAllocation(u, p.chargeAllocations, paymentId, payDate);
   p.covered.forEach(function(m){ if (u.paidMonths.indexOf(m) === -1) u.paidMonths.push(m); });
   u.paidMonths.sort();
   if (p.pror > 0 && p.available >= p.pror && p.covered.length) { u.lastClearedProration = { month: p.covered[0], data: u.proration }; delete u.proration; }
   u.creditBalance = p.creditAfter;
   if (!Array.isArray(u.paymentHistory)) u.paymentHistory = [];
-  u.paymentHistory.push({ date: ($('#payDate') || {}).value || toISODate(today()), amount: p.amount, discount: p.discount || 0, method: ($('#payMethod') || {}).value || 'Transferencia', months: p.covered.slice(), selectedMonths: p.selected.slice(), creditBefore: p.creditBefore, creditAfter: p.creditAfter, at: Date.now() });
-  if (typeof ledgerAdd === 'function') ledgerAdd(u, { type: 'pago', amount: p.amount, discount: p.discount || 0, method: ($('#payMethod') || {}).value || 'Transferencia', date: ($('#payDate') || {}).value || toISODate(today()), months: p.covered.slice() });
+  u.paymentHistory.push({ id: paymentId, date: payDate, amount: p.amount, discount: p.discount || 0, method: method, intent: p.intent, months: p.covered.slice(), selectedMonths: p.selected.slice(), chargeAllocations: p.chargeAllocations || [], creditBefore: p.creditBefore, creditAfter: p.creditAfter, at: Date.now() });
+  if (typeof ledgerAdd === 'function') ledgerAdd(u, { type: p.intent === 'abono' ? 'abono' : 'pago', amount: p.amount, discount: p.discount || 0, method: method, date: payDate, months: p.covered.slice(), chargeAllocations: p.chargeAllocations || [] });
   save();
   var key = u.name.trim().toLowerCase(), targetUid = (S.portalMap || {})[key];
   if (targetUid && !DEMO_MODE) refreshClientPortalSafe(key, targetUid);
   var email = (S.clientEmails || {})[key];
   if (email && p.covered.length) sendPasslyMail('pago_recibido', email, clientMailVars(u.name, cleanSvcName(p.c.name), '', money(p.amount), 'Meses cubiertos: ' + p.covered.map(monthLabelFull).join(', ') + (p.creditAfter > 0 ? '. Saldo a favor: ' + money(p.creditAfter) : '')), key+':pago:'+Date.now());
   closeS(); render();
-  toast(p.covered.length ? 'Pago registrado: ' + p.covered.map(monthLabel).join(', ') : 'Abono guardado como saldo a favor');
+  toast(p.intent === 'abono' ? 'Abono guardado como saldo a favor' : (p.covered.length ? 'Pago registrado: ' + p.covered.map(monthLabel).join(', ') : 'Pago aplicado a cargos/abono'));
 }
 function undoLastPaidMonth(cid, uid){
   var c = findAcc(cid), u = c && c.users.filter(function(x){ return x.id === uid; })[0];
@@ -1713,7 +1783,7 @@ function clients(){
   var filters = [['all','Todos'],['late','Atrasados'],['pending','Pendientes'],['ok','Al corriente'],['prueba','Prueba'],['vip','VIP']];
   var q = (CLI_SEARCH || '').trim().toLowerCase();
   var realCount = CL.filter(function(g){ return g.tag !== 'prueba'; }).length;
-  var h = '<div class="page-head"><div><h1>Clientes (' + realCount + ')</h1><p>Toca cualquier cliente para ver sus servicios, portal y actividad</p></div>' +
+  var h = '<div class="page-head"><div><h1>Clientes (' + realCount + ')</h1><p>Toca un cliente para abrir su ficha completa</p></div>' +
     '<button class="btn" onclick="openQuickAddClient()">'+ic('person_add')+' Nuevo cliente</button></div>' +
     '<div class="search-box">'+ic('search')+'<input type="search" data-search-id="clients" autocomplete="off" placeholder="Buscar por nombre, WhatsApp o correo..." value="' + esc(CLI_SEARCH) + '" oninput="CLI_SEARCH=this.value;renderClientsListOnly()"></div>' +
     '<div class="filter-bar">' + filters.map(function(f){ return '<button class="f-pill ' + (CLI_FILTER === f[0] ? 'on' : '') + '" onclick="CLI_FILTER=\'' + f[0] + '\';render()">' + f[1] + '</button>'; }).join('') + '</div>' +
@@ -1742,65 +1812,32 @@ function renderClientsCards(q){
   if (!filtered.length) return emptyState('search', 'Sin clientes que coincidan', 'Prueba con otro nombre o limpia la búsqueda.', '<button class="btn" onclick="CLI_SEARCH=\'\';render()">Limpiar búsqueda</button>');
 
   return filtered.map(function(item){
-    var g = item.g, gi = item.idx, exp = !!CLI_EXP[g.key];
+    var g = item.g, gi = item.idx;
     var bChip = '<span class="chip">Pago: ' + esc(billingLabel(g.billing)) + '</span>';
     var stChip = g.debt > 0 ? '<span class="chip bad">Vencido ' + money(g.debt) + '</span>' : (g.totalDue > 0 ? '<span class="chip warn">Pendiente ' + money(g.totalDue) + '</span>' : '<span class="chip ok">Al corriente</span>') + (g.credit > 0 ? '<span class="chip">A favor ' + money(g.credit) + '</span>' : '');
     var tChip = g.tag === 'prueba' ? '<span class="chip info">Prueba</span>' : (g.tag === 'vip' ? '<span class="chip ok">VIP</span>' : '');
     var hasPortal = !!(S.portalMap && S.portalMap[g.key]);
-
-    var miniLogos = '<div class="logo-strip" role="button" tabindex="0" aria-label="Ver servicios del cliente" onclick="toggleCli(decodeURIComponent(\'' + encArg(g.key) + '\'))" style="cursor:pointer">' +
+    var miniLogos = '<div class="logo-strip" aria-label="Servicios del cliente">' +
       g.it.map(function(x){ return badge(x.c, 2); }).join('') +
-      '<span style="color:var(--mu);font-size:12px;margin-left:4px">' + g.it.length + (g.it.length === 1 ? ' servicio' : ' servicios') + (hasPortal ? ' • Portal activo' : '') + '</span>' +
-    '</div>';
-
-    var body = '';
-    if (exp) {
-      var cliLogs = getClientAuditLogs(g);
-      var auditMiniHtml = '<div class="audit-mini-box">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">' +
-          '<b style="font-size:12px;color:var(--tx);display:flex;align-items:center;gap:5px">'+ic('shield', 'font-size:14px;color:var(--primary)')+' Actividad de credenciales (' + cliLogs.length + ')</b>' +
-          '<button class="mini" onclick="openClientAuditModal(' + gi + ')">Ver historial</button>' +
-        '</div>' +
-        (cliLogs.length ? cliLogs.slice(0, 3).map(function(l){
-          var ts = getTsMs(l.timestamp) || l.timestampMs || 0;
-          var city = (l.geo && l.geo.city) || 'Desconocida';
-          return '<div class="audit-mini-item">' +
-            '<span><b>' + esc(l.platformName || 'Plataforma') + '</b> · ' + (l.action === 'copy' ? 'Copió' : 'Vio') + ' · ' + esc(city) + '</span>' +
-            '<span style="color:var(--mu);white-space:nowrap">' + fmtDT(ts) + '</span>' +
-          '</div>';
-        }).join('') : '<div style="font-size:12px;color:var(--mu)">Sin consultas de contraseñas registradas.</div>') +
-      '</div>';
-
-      body = '<div style="margin-top:12px">' + g.it.map(function(x){
-        var prorNote = (x.u.proration && +x.u.proration.amount > 0) ? ('<span style="color:var(--primary);font-weight:700">+Prorrateo ' + money(x.u.proration.amount) + '</span>') : '';
-        return '<div class="row ' + (x.u.paused ? 'paused' : '') + '">' + badge(x.c, 1) +
-          '<div class="grow" role="button" tabindex="0" onclick="editUser(\'' + x.c.id + '\',\'' + x.u.id + '\')"><b>' + esc(x.c.name) + '</b><small><span>' + money(x.u.amount) + '</span><span>Corte día ' + x.u.day + '</span>' + prorNote + '</small></div>' +
-          userChip(x.deb, x.u) + '<button class="mini primary" onclick="openRegisterPayment(\'' + x.c.id + '\',\'' + x.u.id + '\')">Cobrar</button><button class="mini" onclick="ticket(\'' + x.c.id + '\',\'' + x.u.id + '\')">Ticket</button></div>';
-      }).join('') +
-      auditMiniHtml +
-      '<div class="grid-2" style="margin-top:10px"><button class="btn" onclick="editClient(' + gi + ')">'+ic('edit')+' Editar cliente</button><button class="btn g" style="white-space:nowrap" onclick="ticketCli(' + gi + ')">'+ic('receipt')+' Estado de cuenta</button></div>' +
-      '<button class="btn g" style="width:100%;margin-top:10px" onclick="openPortalPublish(' + gi + ')">'+ic('public')+' Portal / Código</button>' +
-      '<button class="btn" style="width:100%;margin-top:10px" onclick="openClient360(' + gi + ')">'+ic('person')+' Ficha 360 · Pagos y notas</button></div>';
-    }
-
+      '<span style="color:var(--mu);font-size:12px;margin-left:4px">' + g.it.length + (g.it.length === 1 ? ' servicio' : ' servicios') + (hasPortal ? ' • Portal activo' : ' • Portal sin activar') + '</span></div>';
     var contactRows =
       '<div class="client-contact-row"><span class="client-contact-ico">' + ic('payments') + '</span><span>' + money(g.tot) + '/mes</span></div>' +
       (g.phone ? '<div class="client-contact-row"><span class="client-contact-ico">' + ic('chat') + '</span><span>' + esc(g.phone) + '</span></div>' : '') +
       (g.email ? '<div class="client-contact-row"><span class="client-contact-ico">' + ic('mail') + '</span><span>' + esc(g.email) + '</span></div>' : '');
-    return '<div class="card">' +
+    return '<div class="card client-card-link" role="button" tabindex="0" aria-label="Abrir ficha de ' + esc(g.name) + '" onclick="openClient360(' + gi + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openClient360(' + gi + ');}">' +
       '<div class="card-header client-card-head">' +
-        '<div class="client-main" role="button" tabindex="0" onclick="toggleCli(decodeURIComponent(\'' + encArg(g.key) + '\'))">' +
+        '<div class="client-main">' +
           '<b class="client-name">' + esc(g.name) + '</b>' +
           '<div class="client-contact">' + contactRows + '</div>' +
           '<div class="client-chip-row">' + stChip + bChip + tChip + '</div>' +
         '</div>' +
-        '<button class="mini" style="width:44px;height:44px;padding:0;flex:0 0 44px" aria-label="Expandir o contraer cliente" onclick="toggleCli(decodeURIComponent(\'' + encArg(g.key) + '\'))">' + ic(exp ? 'expand_less' : 'expand_more') + '</button>' +
-      '</div>' + (exp ? body : miniLogos) + '</div>';
+        '<span class="mini" style="width:44px;height:44px;padding:0;flex:0 0 44px" aria-hidden="true">' + ic('chevron_right') + '</span>' +
+      '</div>' + miniLogos + '</div>';
   }).join('');
 }
 
 function cliData(g){
-  var pastDebt = 0, curDue = 0, prorationTotal = 0, overdueDebt = 0, upcomingDue = 0, creditBalance = 0, grossTotal = 0;
+  var pastDebt = 0, curDue = 0, prorationTotal = 0, overdueDebt = 0, upcomingDue = 0, creditBalance = 0, grossTotal = 0, manualDebt = 0;
   var cutDates = [];
   var rows = g.it.map(function(x){
     var b = getBillingInfo(x.u);
@@ -1810,6 +1847,7 @@ function cliData(g){
     upcomingDue += b.upcomingDue;
     creditBalance += b.creditBalance || 0;
     grossTotal += b.grossTotal || 0;
+    manualDebt += b.manualDebt || 0;
     prorationTotal += (b.prorationDue || 0);
     if (!x.u.paused && b.nextDueISO) cutDates.push(b.nextDueISO);
     var effDt = x.u.cancelEffectiveDate ? parseFechaLocal(x.u.cancelEffectiveDate) : null;
@@ -1828,6 +1866,8 @@ function cliData(g){
       curDue: b.curDue,
       prorationDue: b.prorationDue || 0,
       prorationScheduled: b.prorationScheduled || 0,
+      manualDebt: b.manualDebt || 0,
+      manualCharges: manualCharges(x.u).map(function(ch){ return { id:ch.id, amount:+ch.amount||0, remaining:+ch.remaining||0, date:ch.date||'', dueDate:ch.dueDate||'', reason:ch.reason||'Cargo manual' }; }),
       prorationDays: b.prorationDays || 0,
       totalPay: b.totalPay,
       statusText: b.statusText,
@@ -1867,6 +1907,7 @@ function cliData(g){
     creditBalance: creditBalance,
     curDue: curDue,
     prorationTotal: Math.round(prorationTotal * 100) / 100,
+    manualDebt: Math.round(manualDebt * 100) / 100,
     totalPay: totalPay,
     mainCutDateISO: cutDates[0] || '',
     incPw: false,
