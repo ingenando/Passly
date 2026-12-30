@@ -1046,8 +1046,8 @@ function updatePayPreview(cid, uid){
     (p.selected.length > p.covered.length ? '<br><span style="color:var(--warn)">Lo que no alcance queda como saldo a favor/abono, no se marca pagado.</span>' : '');
   if (btn) { btn.disabled = !p.selected.length || (p.amount <= 0 && p.discount <= 0 && p.creditBefore <= 0); btn.innerHTML = ic('check') + ' Guardar pago'; }
 }
-function saveRegisterPayment(cid, uid){
-  var p = paySelection(cid, uid), u = p.u;
+function saveRegisterPayment(cid, userId){
+  var p = paySelection(cid, userId), u = p.u;
   if (p.intent === 'meses' && !p.selected.length) { toast('Elige al menos un mes o cambia a Solo abono'); return; }
   if (p.amount <= 0 && p.discount <= 0 && p.creditBefore <= 0) { toast('Escribe el monto recibido'); return; }
   if (!Array.isArray(u.paidMonths)) u.paidMonths = u.paidFor ? [u.paidFor] : [];
