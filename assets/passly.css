@@ -1268,3 +1268,57 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .cp-brand-wrap img{height:30px;width:auto;max-width:118px;object-fit:contain;border-radius:6px}
 
 .cp-brand-wrap{width:76px;height:34px;overflow:hidden;border-radius:6px;background:#000}.cp-brand-wrap img{width:118px;height:118px;max-width:none;object-fit:contain;transform:translate(-20px,-39px);border-radius:0}
+
+/* v15.5.1: indicadores de carga Material 3 Expressive.
+   Circular con arco redondeado y morphing suave; lineal ondulada
+   (wavy) para procesos, sin cambiar la estructura existente. */
+.spinner{
+  --spin-size:20px;
+  position:relative;flex:0 0 auto;width:var(--spin-size);height:var(--spin-size);
+  border:0;border-radius:42% 58% 55% 45% / 48% 42% 58% 52%;
+  display:inline-block;color:var(--primary);
+  animation:passlyExpressiveSpin 1.15s cubic-bezier(.45,.05,.25,1) infinite;
+}
+.spinner::before,.spinner::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));
+}
+.spinner::before{background:color-mix(in srgb,currentColor 18%,transparent)}
+.spinner::after{
+  background:conic-gradient(from -35deg,transparent 0 18%,currentColor 42%,currentColor 72%,transparent 92% 100%);
+  filter:drop-shadow(0 0 5px color-mix(in srgb,currentColor 38%,transparent));
+}
+.spinner.lg-spin{--spin-size:44px;width:44px;height:44px;border:0;color:var(--primary)}
+.spinner.lg-spin::before,.spinner.lg-spin::after{
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4.5px));
+}
+.boot-splash .spinner{--spin-size:38px;width:38px;height:38px;color:#60a5fa}
+.busy-pill .spinner{--spin-size:20px;color:#93c5fd}
+@keyframes passlyExpressiveSpin{
+  0%{transform:rotate(0deg) scale(1);border-radius:42% 58% 55% 45% / 48% 42% 58% 52%}
+  38%{transform:rotate(155deg) scale(.94);border-radius:58% 42% 45% 55% / 42% 58% 48% 52%}
+  72%{transform:rotate(285deg) scale(1.04);border-radius:48% 52% 60% 40% / 56% 44% 52% 48%}
+  100%{transform:rotate(360deg) scale(1);border-radius:42% 58% 55% 45% / 48% 42% 58% 52%}
+}
+.g-progress{
+  height:8px;top:-18px;border-radius:999px;overflow:hidden;
+  background:color-mix(in srgb,var(--primary) 18%,transparent);
+}
+.g-progress::after{
+  top:0;left:-42%;width:42%;height:100%;border-radius:999px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='8' viewBox='0 0 36 8'%3E%3Cpath d='M0 4 Q4.5 0 9 4 T18 4 T27 4 T36 4' fill='none' stroke='%2360a5fa' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-size:36px 8px;background-repeat:repeat-x;background-position:0 0;
+  animation:passlyWavyBar 1.25s cubic-bezier(.45,.05,.25,1) infinite;
+}
+@keyframes passlyWavyBar{
+  0%{left:-42%;background-position:0 0}
+  100%{left:100%;background-position:36px 0}
+}
+.skeleton{border-radius:24px}
+.skeleton.sk-lg{border-radius:28px}
+@media (prefers-reduced-motion:reduce){
+  .spinner{animation-duration:2.2s !important}
+  .g-progress::after{animation:none !important;left:28%}
+}
