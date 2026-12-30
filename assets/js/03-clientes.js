@@ -155,6 +155,90 @@ function stripPausedCredentials(d){
   });
   return d;
 }
+/* Seguridad invitaciones: nunca guardar pw, login, pin ni inviteLink en
+   invites/{code}.portalData; solo lo mínimo para armar el portal inicial. */
+function stripInviteCredentials(d){
+  if (!d || typeof d !== 'object') return { name: '', rows: [], incPw: false };
+  d.incPw = false;
+  if (Array.isArray(d.rows)) {
+    d.rows.forEach(function(r){
+      if (!r || typeof r !== 'object') return;
+      r.pw = '';
+      r.login = '';
+      r.pin = '';
+      r.inviteLink = '';
+      r.hasPw = false;
+    });
+  }
+  return d;
+}
+function buildInvitePortalData(g){
+  var base = cliData(g);
+  var rows = (base.rows || []).map(function(r){
+    return {
+      uid: r.uid || '',
+      cid: r.cid || '',
+      svc: r.svc || '',
+      pfl: r.pfl || '',
+      pin: '',
+      day: r.day || 1,
+      amt: +r.amt || 0,
+      pastDebt: +r.pastDebt || 0,
+      overdueDebt: +r.overdueDebt || 0,
+      upcomingDue: +r.upcomingDue || 0,
+      creditBalance: +r.creditBalance || 0,
+      curDue: +r.curDue || 0,
+      prorationDue: +r.prorationDue || 0,
+      prorationScheduled: +r.prorationScheduled || 0,
+      manualDebt: +r.manualDebt || 0,
+      manualCharges: [],
+      prorationDays: +r.prorationDays || 0,
+      totalPay: +r.totalPay || 0,
+      statusText: r.statusText || '',
+      shortStatus: r.shortStatus || '',
+      badgeCls: r.badgeCls || 'ok',
+      nextCycleText: r.nextCycleText || '',
+      nextDueISO: r.nextDueISO || '',
+      cancelScheduled: !!r.cancelScheduled,
+      cancelEffectiveDate: r.cancelEffectiveDate || '',
+      cancelEffectiveText: r.cancelEffectiveText || '',
+      isUpToDate: !!r.isUpToDate,
+      paused: !!r.paused,
+      lastPayment: null,
+      logo: r.logo || '',
+      mode: r.mode || 'cred',
+      inviteLink: '',
+      login: '',
+      hasPw: false,
+      pw: ''
+    };
+  });
+  return stripInviteCredentials({
+    name: base.name || '',
+    phone: '',
+    email: '',
+    billing: base.billing || 'propia',
+    tag: base.tag || '',
+    date: base.date || '',
+    rows: rows,
+    tot: +base.tot || 0,
+    pastDebt: +base.pastDebt || 0,
+    overdueDebt: +base.overdueDebt || 0,
+    upcomingDue: +base.upcomingDue || 0,
+    creditBalance: +base.creditBalance || 0,
+    curDue: +base.curDue || 0,
+    prorationTotal: +base.prorationTotal || 0,
+    manualDebt: +base.manualDebt || 0,
+    totalPay: +base.totalPay || 0,
+    mainCutDateISO: base.mainCutDateISO || '',
+    incPw: false,
+    owner: '',
+    bank: '',
+    clabe: '',
+    mpLink: '',
+    adminWa: ''
+  });
+}
 
 /* =========================================================
    ADMIN: LISTENER DE CÓDIGOS ACTIVADOS EN VIVO + LOGINS
@@ -1623,7 +1707,9 @@ function openPortalPublish(gi){
   openS('<h2>Portal Web — ' + esc(g.name) + '</h2>' +
     '<label>Etiqueta del cliente</label><select id="pTag"><option value=""' + (!curTag ? ' selected' : '') + '>Normal</option><option value="prueba"' + (curTag === 'prueba' ? ' selected' : '') + '>Cliente de prueba</option><option value="vip"' + (curTag === 'vip' ? ' selected' : '') + '>Cliente VIP</option></select>' +
     '<div class="tt" style="margin-top:12px"><span>Forma de pago</span><b>' + esc(billingLabel(curBilling)) + '</b></div><p style="font-size:12px;margin-top:4px">Se cambia al editar el cliente, no desde el portal.</p>' +
-    '<label class="chk"><input type="checkbox" id="pIncPw" checked> Incluir correos y contraseñas de sus servicios</label>' +
+    (savedUid
+      ? '<label class="chk"><input type="checkbox" id="pIncPw" checked> Incluir correos y contraseñas de sus servicios</label>'
+      : '<div class="banner-info" style="margin-top:12px">' + ic('shield', 'font-size:18px;flex:none') + '<span>El código solo activa la cuenta; una vez que el cliente entre, publica sus accesos desde Portal / Actualizar portal.</span></div>') +
     '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">' +
       (savedUid ? '<p style="color:var(--ok);margin-bottom:10px">✓ Portal ya vinculado (UID: ' + esc(savedUid.slice(0,8)) + '...)</p><div class="grid-2"><button class="btn" onclick="publishPortal(' + gi + ')">'+ic('cloud_upload')+' Actualizar portal</button><button class="btn g" onclick="openSendNotice(\'cli\',' + gi + ')">'+ic('campaign')+' Enviar aviso</button></div>'
       : '<div id="portalInviteBox"><p style="margin-bottom:10px">Genera un código único para que <b>' + esc(g.name) + '</b> cree su propia cuenta sin que entres a Firebase:</p><button class="btn" style="width:100%" onclick="generateInviteCode(' + gi + ')">'+ic('vpn_key')+' Generar código de activación</button></div>') +
@@ -1654,7 +1740,7 @@ async function refreshPendingInvite(gi){
   var box = $('#portalInviteBox'); if (!box) return;
   if (!pend || !pend.code || (pend.expiresAt && pend.expiresAt <= Date.now())) return;
   var url = location.href.split('?')[0];
-  var msg = '¡Hola ' + g.name + '! Ya tienes listo tu portal de Passly para ver tus accesos y pagos.\n\n1. Entra aquí: ' + url + '\n2. Toca "Activar con código"\n3. Usa este código: ' + pend.code + '\n\nCrea tu correo y contraseña y listo. El código vence en 7 días.';
+  var msg = '¡Hola ' + g.name + '! Ya tienes listo tu portal de Passly para activar tu cuenta y consultar tus servicios y pagos.\n\n1. Entra aquí: ' + url + '\n2. Toca "Activar con código"\n3. Usa este código: ' + pend.code + '\n\nCrea tu correo y contraseña y listo. El código vence en 7 días.';
   box.innerHTML = '<p style="color:var(--warn);font-weight:700;margin-bottom:6px">' + ic('schedule') + ' Pendiente de activación</p>' +
     '<p style="margin-bottom:10px">Ya generaste un código para <b>' + esc(g.name) + '</b>' + (pend.expiresAt ? ' · vence el ' + esc(fmtDT(pend.expiresAt)) : '') + '. Cuando se registre, su portal se vincula solo.</p>' +
     '<div class="code-box">' + esc(pend.code) + '</div>' +
@@ -1665,33 +1751,29 @@ async function refreshPendingInvite(gi){
 }
 
 async function generateInviteCode(gi){
-  var g = CL[gi], key = g.name.toLowerCase(), tag = $('#pTag').value, incPw = $('#pIncPw').checked;
+  var g = CL[gi], key = g.name.toLowerCase(), tag = $('#pTag').value;
   if (!S.clientTags) S.clientTags = {}; S.clientTags[key] = tag;
   save();
-  var d = cliData(g);
-  if (incPw) {
-    var needsKey = d.rows.some(function(r){ return !r.paused && !isInviteMode(r.mode) && r.hasPw; });
-    if (needsKey && !KEY_CRYPTO && !DEMO_MODE) { withKey(function(){ openPortalPublish(gi); }); return; }
-    for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && !isInviteMode(r.mode) && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
-    stripPausedCredentials(d);
-  }
+  /* Seguridad: la invitación nunca lleva contraseñas, correos de cuentas,
+     PINs ni enlaces de invitación; solo lo mínimo para activar la cuenta. */
+  var d = buildInvitePortalData(g);
   var code = genInviteCode();
   try {
     /* Código nuevo = códigos viejos muertos, usados y sin usar. */
     await deleteInvitesForClient(key, false);
     var inviteExp = Date.now() + (7 * 864e5);
-    await db.collection('invites').doc(code).set({ code: code, clientKey: key, clientName: g.name, clientPhone: g.phone || '', portalData: d, used: false, createdAt: Date.now(), expiresAt: inviteExp });
+    await db.collection('invites').doc(code).set({ code: code, clientKey: key, clientName: g.name, clientPhone: '', portalData: d, used: false, createdAt: Date.now(), expiresAt: inviteExp });
     if (!S.pendingInvites) S.pendingInvites = {};
     S.pendingInvites[key] = { code: code, expiresAt: inviteExp }; save();
     var url = location.href.split('?')[0];
-    var msg = '¡Hola ' + g.name + '! Ya tienes listo tu portal de Passly para ver tus accesos y pagos.\n\n1. Entra aquí: ' + url + '\n2. Toca "Activar con código"\n3. Usa este código: ' + code + '\n\nCrea tu correo y contraseña y listo. El código vence en 7 días.';
-    openS('<h2>Código generado</h2><p>Envía este código a <b>' + esc(g.name) + '</b> para que active su cuenta:</p><div class="code-box">' + code + '</div><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(msg) + '\'))">'+ic('content_copy')+' Copiar mensaje</button></div>' + (g.phone ? '<a class="btn w" style="margin-top:10px;display:flex" target="_blank" rel="noopener" href="' + waLink(g.phone, msg) + '">'+ic('chat')+' Enviar por WhatsApp</a>' : '') + '<div class="acts"><button class="btn g" onclick="closeS()">Listo</button></div>');
+    var msg = '¡Hola ' + g.name + '! Ya tienes listo tu portal de Passly para activar tu cuenta y consultar tus servicios y pagos.\n\n1. Entra aquí: ' + url + '\n2. Toca "Activar con código"\n3. Usa este código: ' + code + '\n\nCrea tu correo y contraseña y listo. El código vence en 7 días.';
+    openS('<h2>Código generado</h2><p>Envía este código a <b>' + esc(g.name) + '</b> para que active su cuenta:</p><div class="code-box">' + code + '</div><p style="font-size:12px;margin-bottom:10px">El código solo activa la cuenta y no incluye contraseñas. Cuando entre, toca <b>Actualizar portal</b> para publicar sus accesos.</p><div class="acts"><button class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(msg) + '\'))">'+ic('content_copy')+' Copiar mensaje</button></div>' + (g.phone ? '<a class="btn w" style="margin-top:10px;display:flex" target="_blank" rel="noopener" href="' + waLink(g.phone, msg) + '">'+ic('chat')+' Enviar por WhatsApp</a>' : '') + '<div class="acts"><button class="btn g" onclick="closeS()">Listo</button></div>');
   } catch (e) { toast('Error al generar código: revisa tus reglas de Firestore'); }
 }
 
 async function publishPortal(gi){
   var clientUid = ($('#pUid') && $('#pUid').value ? $('#pUid').value.trim() : '') || (S.portalMap[CL[gi].name.toLowerCase()] || '');
-  var tag = $('#pTag').value, incPw = $('#pIncPw').checked, g = CL[gi], key = g.name.toLowerCase();
+  var tag = $('#pTag').value, incPwEl = $('#pIncPw'), incPw = !!(incPwEl && incPwEl.checked), g = CL[gi], key = g.name.toLowerCase();
   if (!S.clientTags) S.clientTags = {}; S.clientTags[key] = tag;
   if (!clientUid) { save(); closeS(); render(); toast('Etiqueta guardada'); return; }
   var d = cliData(g);
@@ -1699,7 +1781,10 @@ async function publishPortal(gi){
     var needsKey = d.rows.some(function(r){ return !r.paused && !isInviteMode(r.mode) && r.hasPw; });
     if (needsKey && !KEY_CRYPTO && !DEMO_MODE) { withKey(function(){ openPortalPublish(gi); }); return; }
     for (var i = 0; i < d.rows.length; i++) { var r = d.rows[i]; if (!r.paused && !isInviteMode(r.mode) && r.hasPw) { var c = findAcc(r.cid); if (c && c.pw) r.pw = DEMO_MODE ? c.pw : await dec(c.pw); } }
+    d.incPw = true;
     stripPausedCredentials(d);
+  } else {
+    stripInviteCredentials(d);
   }
   if (S.portalRevoked && S.portalRevoked[key] && S.portalRevoked[key].uid === clientUid) delete S.portalRevoked[key];
   S.portalMap[key] = clientUid; save();

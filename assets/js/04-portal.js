@@ -270,6 +270,14 @@ function renderClientPortal(){
     } catch (e) {}
 
     var pendingCount = activeRows.filter(function(r){ return !r.isUpToDate; }).length;
+    var hasAnyPublishedCred = activeRows.some(function(r){
+      return isInviteMode(r.mode) ? !!safeHttpsUrl(r.inviteLink) : !!(r.login || r.pw || r.pin);
+    });
+    var pendingCredsHtml = !hasAnyPublishedCred
+      ? '<div class="cp-notice"><span class="cp-notice-ico">' + ic('lock', 'font-size:20px') + '</span>' +
+        '<div class="cp-notice-main"><div class="cp-notice-title">Aún no hay credenciales publicadas</div>' +
+        '<p class="cp-notice-msg">Tu cuenta ya está activa y puedes ver tus servicios y fechas de corte. Tus accesos aparecerán aquí automáticamente cuando tu administrador actualice tu portal.</p></div></div>'
+      : '';
     var stateTxt = pendingPayReq ? 'Tu pago está en revisión'
       : ((+d.overdueDebt || +d.pastDebt || 0) > 0 ? 'Tienes pagos vencidos'
       : (pendingCount > 0 ? ('Tienes ' + pendingCount + (pendingCount === 1 ? ' pago' : ' pagos') + ' por vencer')
@@ -317,8 +325,8 @@ function renderClientPortal(){
                 '<button type="button" class="btn g" onclick="sendMyInviteEmail(' + idx + ')">' + ic('mail') + ' Enviarme la invitación por correo</button>' +
               '</div>' +
               '<p class="cp-acc-note">El enlace es personal: no lo compartas. Si la plataforma dice que ya venció o ya se usó, pide uno nuevo con Reportar problema.</p>'
-            : '<p class="cp-notice-msg">Tu acceso es por ' + accessModeLabel(r.mode).toLowerCase() + ', pero tu administrador aún no publica tu enlace de invitación. En cuanto lo pegue, aparecerá aquí.</p>';
-        } else if (r.login || r.pw || r.pfl || r.pin) {
+            : '<p class="cp-notice-msg">Tu acceso es por ' + accessModeLabel(r.mode).toLowerCase() + ', pero tu administrador aún no publica tu enlace de invitación. En cuanto actualice tu portal, aparecerá aquí.</p>';
+        } else if (r.login || r.pw || r.pin) {
           var accRow = function(label, valHtml, btns){
             return '<div class="cp-acc-row"><div class="cp-acc-main"><span class="cp-acc-label">' + label + '</span><span class="cp-acc-val">' + valHtml + '</span></div><div class="cp-acc-btns">' + btns + '</div></div>';
           };
@@ -332,7 +340,7 @@ function renderClientPortal(){
               '<button type="button" class="mini" onclick="toggleClientPin(' + idx + ')">' + ic('visibility', 'font-size:16px') + '<span id="cpinbtnlabel-' + idx + '">Ver</span></button>') : '') +
             '</div><p class="cp-acc-note cp-acc-note-icon">' + ic('tv','font-size:18px') + '<span>1 pantalla · No modificar correo, contraseña ni PIN.</span></p>';
         } else {
-          credHtml = '<p class="cp-notice-msg">Sin credenciales publicadas para este servicio.</p>';
+          credHtml = '<p class="cp-notice-msg">Aún no hay credenciales publicadas para este servicio. En cuanto tu administrador actualice tu portal, tus accesos aparecerán aquí.</p>';
         }
         var nextAmt = (+r.prorationDue > 0) ? ((+r.amt || 0) + (+r.prorationDue || 0)) : ((+r.prorationScheduled > 0) ? ((+r.amt || 0) + (+r.prorationScheduled || 0)) : (+r.amt || 0));
         detailHtml =
@@ -384,7 +392,7 @@ function renderClientPortal(){
           '<div class="cp-amount">' + (d.totalPay > 0 ? money(d.totalPay) : '$0') + '<span class="cp-cur">MXN</span></div>' +
           '<div class="cp-next">Próximo corte ' + esc(nextDueRow ? nextDueRow.nextCycleText : '—') + (nextDueRow ? ' · ' + esc(nextDueRow.svc) : '') + '</div>' +
           (breakParts.length ? '<div class="cp-break">' + esc(breakParts.join(' · ')) + '</div>' : '') +
-        '</section>' + payBtnHtml + notifHtml + noticesHtml + alertHtml +
+        '</section>' + payBtnHtml + pendingCredsHtml + notifHtml + noticesHtml + alertHtml +
       '</div><div>' +
         '<div class="cp-sec-head"><h2>Mis servicios</h2>' +
           '<button type="button" class="cp-link-btn" onclick="goPortalTab(\'catalog\')">' + ic('add', 'font-size:18px') + 'Agregar</button></div>' +
