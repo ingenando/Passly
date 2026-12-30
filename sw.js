@@ -47,7 +47,7 @@ try {
   });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v13-cobranza-portal';
+const CACHE_NAME = 'passly-v15-5-1-cobrar';
 const ASSETS = [
   './',
   './index.html',
