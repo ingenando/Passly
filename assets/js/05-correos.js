@@ -12,7 +12,7 @@ function logPasslyMail(tipo, to, ok, dedupeKey){
     if (typeof save === 'function') save();
   } catch(e){}
 }
-function sendPasslyMail(tipo, to, variables, dedupeKey){
+function sendPasslyMail(tipo, to, variables, dedupeKey, extra){
   /* Devuelve Promise<boolean>: true solo si el Worker aceptó. Antes
      era fire-and-forget y la bienvenida se perdía si CUR_USER aún
      no existía (disparo antes de que la sesión quedara lista). */
@@ -23,9 +23,10 @@ function sendPasslyMail(tipo, to, variables, dedupeKey){
     try { sent = JSON.parse(localStorage.getItem('passly_mail_sent') || '{}') || {}; } catch(e){}
     if (dedupeKey && sent[key]) return Promise.resolve(true);
     var mailDone = busyPill('Enviando correo...');
+    var payload = Object.assign({ tipo:tipo, to:String(to).trim(), variables:variables||{}, dedupeKey:key }, extra || {});
     return CUR_USER.getIdToken().then(function(idToken){
       return fetch(MAIL_API_URL, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
-        body: JSON.stringify({ tipo:tipo, to:String(to).trim(), variables:variables||{}, dedupeKey:key }) });
+        body: JSON.stringify(payload) });
     }).then(function(r){
       if (r && r.ok) {
         if (dedupeKey) { sent[key] = Date.now(); try { localStorage.setItem('passly_mail_sent', JSON.stringify(sent)); } catch(e){} }
@@ -81,38 +82,30 @@ async function sendInviteEmail(cid, id){
   var ok = await sendPasslyMail('invitacion_miembro', email, inviteMailVars(u.name, cleanSvcName(c.name), c.mode, link), cid + ':' + id + ':inv:' + Date.now());
   toast(ok ? 'Invitación enviada a ' + email : 'No se pudo enviar la invitación; revisa el correo e inténtalo otra vez');
 }
-async function sendMyInviteEmail(idx){
-  var r = PORTAL_DATA && (PORTAL_DATA.rows || [])[idx];
-  if (!r) return;
-  var link = safeHttpsUrl(r.inviteLink);
-  var email = (CUR_USER && CUR_USER.email) || (PORTAL_DATA && PORTAL_DATA.email) || '';
-  if (!link) { toast('Tu administrador aún no publica tu enlace'); return; }
-  if (!email) { toast('No hay correo en tu cuenta para enviarla'); return; }
-  if (DEMO_MODE) { toast('Demo: la invitación no se envía de verdad'); return; }
-  var ok = await sendPasslyMail('invitacion_miembro', email, inviteMailVars(PORTAL_DATA.name, r.svc, r.mode, link), 'self:' + (r.cid || idx) + ':inv:' + Date.now());
-  toast(ok ? 'Invitación enviada a ' + email : 'No se pudo enviar; inténtalo otra vez en un momento');
+async function sendMyInviteEmail(){
+  /* Fase 1A: solo el admin puede disparar invitacion_miembro. */
+  toast('Por seguridad, solo el administrador puede enviar invitaciones por correo. Usa Abrir invitación o Copiar enlace.');
 }
 /* Aviso AL ADMIN cuando un cliente solicita algo (servicio, baja, pago
-   o soporte). Antes solo se guardaba el documento en Firestore y el admin
-   solo se enteraba si tenia la app abierta: por eso no llegaba aviso.
-   Ahora: push FCM a los dispositivos del admin (el Worker solo permite
-   a un cliente avisar al admin, nunca a otros clientes) + correo
-   'admin_solicitud' forzado a passly@cloud-nx.com en el Worker.
-   Nunca contraseñas; en demo no se manda nada. */
+   o soporte). El push y el correo usan eventType + refId; los Workers
+   arman el texto del lado del servidor (sin texto libre del cliente) y
+   fuerzan el destinatario al admin. En demo no se manda nada. */
 var ADMIN_ALERT_EMAIL = 'passly@cloud-nx.com';
-function notifyAdminRequest(detalle, servicio, monto, dedupeKey){
+function notifyAdminRequest(eventType, detalle, servicio, monto, refId){
   try {
     if (DEMO_MODE || !CUR_USER) return;
+    var ev = String(eventType || '');
     var clientName = (PORTAL_DATA && PORTAL_DATA.name) || CUR_USER.email || 'Cliente';
-    var title = 'Passly: nueva solicitud';
-    var body = clientName + ' · ' + detalle + (servicio ? ' · ' + servicio : '') + (monto ? ' · ' + monto : '');
-    CUR_USER.getIdToken().then(function(idToken){
-      return fetch(PUSH_API_URL, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
-        body: JSON.stringify({ uid: ADMIN_UID, title: title, body: body }) });
-    }).catch(function(){});
+    if (refId) {
+      CUR_USER.getIdToken().then(function(idToken){
+        return fetch(PUSH_API_URL, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},
+          body: JSON.stringify({ uid: ADMIN_UID, eventType: ev, refId: String(refId) }) });
+      }).catch(function(){});
+    }
     sendPasslyMail('admin_solicitud', ADMIN_ALERT_EMAIL,
-      clientMailVars(clientName, servicio || detalle, '', monto || '', detalle),
-      dedupeKey || (detalle + ':' + Date.now()));
+      clientMailVars(clientName, servicio || '', '', monto || '', detalle || ''),
+      refId || (ev + ':' + Date.now()),
+      { eventType: ev });
   } catch(e){}
 }
 /* Recordatorios de pago: al abrir como admin se revisan clientes con
@@ -178,7 +171,7 @@ function checkPaymentMailReminders(){
    Ojo: si solo el admin lee /logins, un cliente no puede consultar su
    historial para calcular newCity/newDevice y esos flags quedan en false;
    el cálculo fino para clientes debería hacerlo el Worker al registrar. */
-var PASSLY_VERSION = '15.5.4';
+var PASSLY_VERSION = '15.6.0';
 var FCM_VAPID_KEY = 'BPHmUs6CXRALhs-9hy0JikVOPfaA5MiLakuuUE8IKZDq6iz1Pq-gvUYF9OWLtw9GXjfhqtDWXXF8eNlhj8Oj7QY';
 var FCM_MESSAGING = null, FCM_TOKEN = null;
 function setupFCM(user, role){

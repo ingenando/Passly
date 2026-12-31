@@ -98,7 +98,7 @@ function renderLogin(focusInp){
   } else {
     modalInner = '<h2 class="g-title">Crea tu cuenta</h2>' +
       '<p class="g-sub">Regístrate con el código de invitación que te envió tu administrador</p>' +
-      '<div class="g-field"><input id="actCode" style="text-transform:uppercase;letter-spacing:1.5px;font-weight:700" aria-label="Código de activación" placeholder="Código (Ej. PASS-8F3K9X2M)"' + dis + '></div>' +
+      '<div class="g-field"><input id="actCode" style="text-transform:uppercase;letter-spacing:1.2px;font-weight:700" aria-label="Código de activación" placeholder="Ej. PASS-8F3K-9X2M-4T7Q"' + dis + '></div>' +
       '<div class="g-field"><input id="actEmail" type="email" autocomplete="email" aria-label="Tu correo electrónico" placeholder="Tu correo electrónico"' + dis + '></div>' +
       '<div class="g-field inp-eye"><input id="actPass" type="password" autocomplete="new-password" aria-label="Crea una contraseña" placeholder="Crea una contraseña (mín. 6)"' + dis + ' onkeydown="if(event.key===\'Enter\')doActivate()"><button class="eye-btn" type="button" aria-label="Mostrar u ocultar contraseña" onclick="toggleInp(\'actPass\', this)">'+ic('visibility', 'font-size:20px')+'</button></div>' +
       errHtml + loginStageHtml() +
@@ -692,7 +692,17 @@ async function doActivate(){
   renderLogin(false);
 
   try {
-    var invDoc = await withTimeout(db.collection('invites').doc(code).get(), 6000);
+    var invDoc;
+    try {
+      invDoc = await withTimeout(db.collection('invites').doc(code).get(), 6000);
+    } catch (invErr) {
+      LOGIN_LOADING = false;
+      LOGIN_ERR = (invErr && invErr.code === 'permission-denied')
+        ? 'Código inválido, vencido, revocado o ya utilizado. Pide uno nuevo al administrador.'
+        : ('No se pudo verificar el código: ' + ((invErr && invErr.message) || 'intenta de nuevo'));
+      renderLogin(false);
+      return;
+    }
     if (!invDoc.exists) {
       LOGIN_LOADING = false; LOGIN_ERR = 'Código de activación no encontrado.'; renderLogin(false); return;
     }
@@ -706,9 +716,25 @@ async function doActivate(){
     setLoginStage('Creando tu cuenta...');
     var cred = await auth.createUserWithEmailAndPassword(email, pass);
     var newUid = cred.user.uid;
+    var finalEmail = (cred.user && cred.user.email) || email;
+    var nowMs = Date.now();
     var safeInvitePortal = stripInviteCredentials(stripPausedCredentials(JSON.parse(JSON.stringify(inv.portalData || {}))));
-    await db.collection('portal').doc(newUid).set(Object.assign({}, safeInvitePortal, { email: email, updatedAt: Date.now() }));
-    await db.collection('invites').doc(code).update({ used: true, usedBy: newUid, usedEmail: email, usedAt: Date.now(), portalData: firebase.firestore.FieldValue.delete() });
+    /* Lote atómico: crea portal/{uid} ligado al inviteCode y marca
+       invites/{code} como usado (borrando portalData) en una sola operación. */
+    var batch = db.batch();
+    batch.set(db.collection('portal').doc(newUid), Object.assign({}, safeInvitePortal, {
+      email: finalEmail,
+      updatedAt: nowMs,
+      inviteCode: code
+    }));
+    batch.update(db.collection('invites').doc(code), {
+      used: true,
+      usedBy: newUid,
+      usedEmail: finalEmail,
+      usedAt: nowMs,
+      portalData: firebase.firestore.FieldValue.delete()
+    });
+    await batch.commit();
     LOGIN_ERR = '';
     toast('¡Cuenta activada con éxito!');
     /* Bienvenida garantizada: primero la sesión (CUR_USER) y luego

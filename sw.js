@@ -47,20 +47,20 @@ try {
   });
 } catch (e) {}
 
-const CACHE_NAME = 'passly-v15-5-4';
+const CACHE_NAME = 'passly-v15-6-0';
 const ASSETS = [
   './',
   './index.html',
-  './assets/passly.css?v=20261230d',
-  './assets/js/01-core.js?v=20261230d',
-  './assets/js/02-auth.js?v=20261230d',
-  './assets/js/03-clientes.js?v=20261230d',
-  './assets/js/04-portal.js?v=20261230d',
-  './assets/js/05-correos.js?v=20261230d',
-  './assets/js/06-estado.js?v=20261230d',
-  './assets/js/07-seguridad.js?v=20261230d',
-  './assets/js/08-ajustes.js?v=20261230d',
-  './assets/js/09-cobranza.js?v=20261230d',
+  './assets/passly.css?v=20261231a',
+  './assets/js/01-core.js?v=20261231a',
+  './assets/js/02-auth.js?v=20261231a',
+  './assets/js/03-clientes.js?v=20261231a',
+  './assets/js/04-portal.js?v=20261231a',
+  './assets/js/05-correos.js?v=20261231a',
+  './assets/js/06-estado.js?v=20261231a',
+  './assets/js/07-seguridad.js?v=20261231a',
+  './assets/js/08-ajustes.js?v=20261231a',
+  './assets/js/09-cobranza.js?v=20261231a',
   './manifest.json',
   './icon-192.png',
   './logo.png'
