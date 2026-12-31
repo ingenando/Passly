@@ -117,12 +117,16 @@ async function fetchGeoInfo(){
   var fallback = { ip: 'desconocida', city: 'Desconocida', region: 'Desconocida' };
   /* En modo demo no hay internet: ubicación de prueba, sin llamar a la API. */
   if (DEMO_MODE) return { ip: '189.203.45.67', city: 'Toluca', region: 'Estado de México', country: 'MX', org: 'Totalplay Telecomunicaciones' };
+  var user = (typeof CUR_USER !== 'undefined' && CUR_USER) || (typeof auth !== 'undefined' && auth && auth.currentUser) || null;
+  if (!user || typeof user.getIdToken !== 'function') return fallback;
   try {
+    var idToken = await user.getIdToken();
+    if (!idToken) return fallback;
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var tid = ctrl ? setTimeout(function(){ ctrl.abort(); }, 4000) : null;
     var res = await fetch(GEO_API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
       body: '{}',
       signal: ctrl ? ctrl.signal : undefined
     });

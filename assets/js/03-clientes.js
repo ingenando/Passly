@@ -1,15 +1,15 @@
 /* Passly 03-clientes: cuentas, clientes, solicitudes, invitaciones y publicación de portal. */
-/* Codigo de invitacion criptografico (antes Math.random). */
+/* Código de invitación criptográfico de alta entropía (60 bits: 12 chars base32). */
 function genInviteCode(){
   var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
-  while (out.length < 8) {
-    var bytes = new Uint8Array(16);
+  while (out.length < 12) {
+    var bytes = new Uint8Array(24);
     crypto.getRandomValues(bytes);
-    for (var i = 0; i < bytes.length && out.length < 8; i++) {
+    for (var i = 0; i < bytes.length && out.length < 12; i++) {
       if (bytes[i] < 248) out += chars[bytes[i] % chars.length];
     }
   }
-  return 'PASS-' + out;
+  return 'PASS-' + out.slice(0, 4) + '-' + out.slice(4, 8) + '-' + out.slice(8, 12);
 }
 /* Borra invitaciones de un cliente. onlyUnused=true deja las ya usadas
    (el listener del admin las necesita para vincular el portal). */

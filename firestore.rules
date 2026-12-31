@@ -1,0 +1,356 @@
+rules_version = '2';
+// =========================================================
+// REGLAS DE SEGURIDAD — PASSLY (Fase 1A)
+// Proyecto Firebase: pay-e73e8
+//
+// ANTES DE PUBLICAR en Firebase Console > Firestore > Reglas:
+//   Sustituye el texto  REEMPLAZAR_CON_ADMIN_UID  (aparece UNA sola vez,
+//   en la función isAdmin) por el UID del administrador: es el mismo
+//   valor de ADMIN_UID en assets/js/01-core.js y el mismo que ya usan
+//   las reglas vigentes (28 nov 2026). Firestore Rules NO admite
+//   variables de entorno; por eso es un marcador de texto.
+//   Si se publica sin sustituir, nadie es admin: falla cerrado (seguro),
+//   pero el panel del admin deja de funcionar.
+//
+// Principios:
+//   - Nada se lee sin sesión, salvo un código de invitación VIGENTE
+//     consultado por su ID exacto (no se pueden listar).
+//   - Cada cliente solo ve y escribe lo suyo; lo demás, solo el admin.
+//   - Lo que no está aquí, queda bloqueado por defecto.
+// =========================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Utilidades ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.uid == 'REEMPLAZAR_CON_ADMIN_UID';
+    }
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function nowMs() {
+      return request.time.toMillis();
+    }
+    function str(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+    function optStr(m, key, maxLen) {
+      return !(key in m) || str(m[key], maxLen);
+    }
+    function tokenEmail() {
+      return request.auth.token.get('email', '');
+    }
+    function docPath(col, id) {
+      return /databases/$(database)/documents/$(col)/$(id);
+    }
+
+    // ---------- Invitaciones: datos sin credenciales ----------
+    // Un renglón de servicio limpio: sin contraseña, login, PIN ni enlace.
+    function rowClean(rows, i) {
+      return i >= rows.size() || (
+        rows[i] is map
+        && rows[i].get('pw', '') == ''
+        && rows[i].get('login', '') == ''
+        && rows[i].get('pin', '') == ''
+        && rows[i].get('inviteLink', '') == ''
+        && rows[i].get('hasPw', false) == false
+      );
+    }
+    // Las reglas no tienen ciclos: se revisan hasta 25 servicios.
+    function rowsClean(rows) {
+      return rows is list && rows.size() <= 25
+        && rowClean(rows, 0) && rowClean(rows, 1) && rowClean(rows, 2)
+        && rowClean(rows, 3) && rowClean(rows, 4) && rowClean(rows, 5)
+        && rowClean(rows, 6) && rowClean(rows, 7) && rowClean(rows, 8)
+        && rowClean(rows, 9) && rowClean(rows, 10) && rowClean(rows, 11)
+        && rowClean(rows, 12) && rowClean(rows, 13) && rowClean(rows, 14)
+        && rowClean(rows, 15) && rowClean(rows, 16) && rowClean(rows, 17)
+        && rowClean(rows, 18) && rowClean(rows, 19) && rowClean(rows, 20)
+        && rowClean(rows, 21) && rowClean(rows, 22) && rowClean(rows, 23)
+        && rowClean(rows, 24);
+    }
+    // portalData de una invitación: sin credenciales, teléfono, correo,
+    // titular, banco, CLABE, enlace de pago ni WhatsApp del admin.
+    function invitePortalClean(pd) {
+      return pd is map
+        && pd.get('incPw', true) == false
+        && !pd.keys().hasAny(['pw', 'login', 'pin', 'inviteLink'])
+        && pd.get('phone', '') == ''
+        && pd.get('email', '') == ''
+        && pd.get('owner', '') == ''
+        && pd.get('bank', '') == ''
+        && pd.get('clabe', '') == ''
+        && pd.get('mpLink', '') == ''
+        && pd.get('adminWa', '') == ''
+        && pd.get('clientPhone', '') == ''
+        && rowsClean(pd.get('rows', []));
+    }
+    // Código nuevo de alta entropía: PASS-XXXX-XXXX-XXXX (60 bits).
+    function strongInviteCode(code) {
+      return code is string
+        && code.matches('^PASS-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$');
+    }
+    function inviteRevoked(inv) {
+      return inv.get('revoked', false) == true || ('revokedAt' in inv);
+    }
+    // Vigente = sin usar, sin revocar, con portalData y antes de vencer.
+    function inviteRedeemable(inv) {
+      return inv.get('used', true) == false
+        && !inviteRevoked(inv)
+        && ('portalData' in inv)
+        && inv.get('expiresAt', 0) is int
+        && nowMs() < inv.get('expiresAt', 0);
+    }
+
+    // ---- ADMIN: datos globales de la plataforma ----
+    match /admin/{document=**} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---- CATÁLOGO: solo con sesión (contiene adminWa y mpLink) ----
+    match /catalog/{docId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---- PORTAL: cada cliente solo ve el suyo ----
+    match /portal/{uid} {
+      allow get: if isAdmin() || isSelf(uid);
+      allow list: if isAdmin();
+      allow delete: if isAdmin();
+
+      // Alta del portal por el propio cliente, SOLO al canjear un código
+      // vigente, en el mismo lote (batch) que marca el código como usado.
+      // Todo debe ser idéntico al portalData del código, salvo email,
+      // updatedAt e inviteCode. No se puede inventar precio, saldo ni rol.
+      allow create: if isAdmin() || (
+        isSelf(uid)
+        && request.resource.data.inviteCode is string
+        && strongInviteCode(request.resource.data.inviteCode)
+        && portalMatchesInvite(
+             get(docPath('invites', request.resource.data.inviteCode)).data,
+             getAfter(docPath('invites', request.resource.data.inviteCode)).data,
+             request.resource.data)
+      );
+
+      // El cliente solo puede cambiar su WhatsApp.
+      allow update: if isAdmin() || (
+        isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'phoneUpdatedAt'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[0-9]{0,15}$')
+        && request.resource.data.phoneUpdatedAt is int
+      );
+
+      function portalMatchesInvite(inv, invAfter, p) {
+        return inviteRedeemable(inv)
+          && invitePortalClean(inv.portalData)
+          // El código queda usado por ESTE usuario en el mismo lote.
+          && invAfter.get('used', false) == true
+          && invAfter.get('usedBy', '') == request.auth.uid
+          // Copia exacta de portalData + email/updatedAt/inviteCode.
+          && p.diff(inv.portalData).affectedKeys().hasOnly(['email', 'updatedAt', 'inviteCode'])
+          && p.rows == inv.portalData.rows
+          && p.get('totalPay', null) == inv.portalData.get('totalPay', null)
+          && p.get('name', null) == inv.portalData.get('name', null)
+          && p.get('billing', null) == inv.portalData.get('billing', null)
+          && p.get('tag', null) == inv.portalData.get('tag', null)
+          && p.email == tokenEmail()
+          && p.updatedAt is int;
+      }
+    }
+
+    // ---- INVITACIONES: un código = una activación ----
+    // get anónimo SOLO si el código existe y está vigente (sin usar, sin
+    // revocar, sin vencer). Código incorrecto, vencido, revocado o usado
+    // => permiso denegado. Nunca se pueden listar.
+    match /invites/{code} {
+      allow get: if isAdmin() || inviteRedeemable(resource.data);
+      allow list: if isAdmin();
+      allow delete: if isAdmin();
+
+      // El admin crea códigos fuertes, que vencen y sin credenciales.
+      allow create: if isAdmin()
+        && strongInviteCode(code)
+        && request.resource.data.get('code', '') == code
+        && request.resource.data.get('used', true) == false
+        && request.resource.data.get('clientPhone', '') == ''
+        && request.resource.data.expiresAt is int
+        && request.resource.data.expiresAt > nowMs()
+        && request.resource.data.expiresAt <= nowMs() + 8 * 86400000
+        && invitePortalClean(request.resource.data.portalData);
+
+      // Admin: puede revocar/editar, pero nunca meter credenciales.
+      // Cliente: canje único, en lote con la creación de SU portal.
+      allow update: if (
+        isAdmin()
+        && (!('portalData' in request.resource.data) || invitePortalClean(request.resource.data.portalData))
+      ) || (
+        signedIn()
+        && inviteRedeemable(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedEmail', 'usedAt', 'portalData'])
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.usedEmail == tokenEmail()
+        && request.resource.data.usedAt is int
+        && !('portalData' in request.resource.data)
+        && getAfter(docPath('portal', request.auth.uid)).data.get('inviteCode', '') == code
+      );
+    }
+
+    // ---- SOLICITUDES del cliente (pago reportado o ticket) ----
+    match /requests/{reqId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is int
+        && str(request.resource.data.clientName, 120)
+        && (validTicket(request.resource.data) || validPayment(request.resource.data))
+      );
+      function validTicket(d) {
+        return d.type == 'ticket'
+          && d.keys().hasOnly(['type', 'status', 'uid', 'clientName', 'category', 'description', 'createdAt'])
+          && str(d.category, 80)
+          && d.description is string && d.description.size() >= 8 && d.description.size() <= 1600;
+      }
+      function validPayment(d) {
+        return d.type == 'payment'
+          && d.keys().hasOnly(['type', 'status', 'uid', 'clientName', 'amount', 'method', 'reference', 'createdAt'])
+          && (d.amount is int || d.amount is float)
+          && d.amount > 0 && d.amount <= 100000
+          && d.method in ['Mercado Pago', 'Transferencia SPEI', 'Efectivo']
+          && str(d.reference, 200);
+      }
+    }
+
+    // ---- AVISOS del admin para un cliente ----
+    match /notices/{noticeId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      // El cliente solo puede marcar como leído su propio aviso.
+      allow update: if isAdmin() || (
+        signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
+        && request.resource.data.read == true
+        && request.resource.data.readAt is int
+      );
+    }
+
+    // ---- REGISTRO DE INICIOS DE SESIÓN ----
+    match /logins/{loginId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'name', 'role', 'device', 'ip', 'geo', 'result', 'sessionId', 'ua', 'newCity', 'newDevice', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && (request.resource.data.role == 'client' || (request.resource.data.role == 'admin' && isAdmin()))
+        && request.resource.data.result == 'ok'
+        && (request.resource.data.email == tokenEmail() || request.resource.data.email == '')
+        && str(request.resource.data.name, 120)
+        && optStr(request.resource.data, 'device', 120)
+        && optStr(request.resource.data, 'ip', 64)
+        && optStr(request.resource.data, 'sessionId', 128)
+        && optStr(request.resource.data, 'ua', 300)
+        && (!('geo' in request.resource.data) || (request.resource.data.geo is map && request.resource.data.geo.size() <= 6))
+        && request.resource.data.at is int;
+    }
+
+    // ---- AUDITORÍA: ver/copiar contraseñas (solo agregar) ----
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow update, delete: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'clientName', 'platformName', 'groupName', 'action', 'geo', 'userAgent', 'device', 'timestamp', 'timestampMs'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.action in ['reveal', 'copy']
+        && request.resource.data.timestamp == request.time
+        && request.resource.data.timestampMs is int
+        && str(request.resource.data.clientName, 120)
+        && str(request.resource.data.platformName, 120)
+        && str(request.resource.data.groupName, 200)
+        && optStr(request.resource.data, 'userAgent', 500)
+        && optStr(request.resource.data, 'device', 120)
+        && (!('geo' in request.resource.data) || (request.resource.data.geo is map && request.resource.data.geo.size() <= 6))
+        && exists(docPath('portal', request.auth.uid));
+    }
+
+    // ---- SESIONES REVOCADAS (las escribe solo el Worker) ----
+    // Cada quien puede consultar solo los documentos de su propio uid
+    // (uid__sessionId o uid__ALL), existan o no.
+    match /revokedSessions/{docId} {
+      allow get: if isAdmin() || (signedIn() && docId.split('__')[0] == request.auth.uid);
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // ---- SOLICITUDES DE SUSCRIPCIÓN (agregar / cancelar servicio) ----
+    match /subscription_requests/{reqId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdAtMs is int
+        && str(request.resource.data.clientName, 120)
+        && str(request.resource.data.platformName, 120)
+        && optStr(request.resource.data, 'platformId', 120)
+        && (validAdd(request.resource.data) || validCancel(request.resource.data))
+      );
+      function validAdd(d) {
+        return d.type == 'add'
+          && d.status == 'pending'
+          && d.keys().hasOnly(['type', 'uid', 'clientName', 'platformId', 'platformName', 'note', 'prorrateo', 'status', 'createdAt', 'createdAtMs'])
+          && optStr(d, 'note', 1000)
+          && (!('prorrateo' in d) || (d.prorrateo is map && d.prorrateo.size() <= 10));
+      }
+      function validCancel(d) {
+        return d.type == 'cancel'
+          && d.status == 'scheduled'
+          && d.keys().hasOnly(['type', 'uid', 'clientName', 'subscriptionId', 'platformId', 'platformName', 'profileName', 'effectiveDate', 'effectiveDateText', 'reason', 'status', 'createdAt', 'createdAtMs'])
+          && optStr(d, 'subscriptionId', 160)
+          && optStr(d, 'profileName', 120)
+          && optStr(d, 'effectiveDate', 40)
+          && optStr(d, 'effectiveDateText', 80)
+          && optStr(d, 'reason', 1000);
+      }
+    }
+
+    // ---- MÓDULOS (resto de otra versión): cerrado por completo ----
+    match /modules/{uid}/{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- NOTIFICACIONES PUSH (FCM) ----
+    function validFcmDoc(uid, d) {
+      return d.uid == uid
+        && (!('token' in d) || (d.token is string && d.token.size() > 0 && d.token.size() <= 4096))
+        && (!('role' in d) || d.role in ['client', ''] || (d.role == 'admin' && isAdmin()))
+        && optStr(d, 'email', 254)
+        && d.keys().size() <= 12;
+    }
+    match /fcmTokens/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow create, update: if isSelf(uid) && validFcmDoc(uid, request.resource.data);
+      allow delete: if isAdmin() || isSelf(uid);
+    }
+    // Un token por dispositivo: fcmTokens/{uid}/devices/{deviceId}.
+    match /fcmTokens/{uid}/devices/{deviceId} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow create, update: if isSelf(uid)
+        && validFcmDoc(uid, request.resource.data)
+        && request.resource.data.token is string
+        && request.resource.data.get('deviceId', deviceId) == deviceId
+        && deviceId.size() <= 80;
+      allow delete: if isAdmin() || isSelf(uid);
+    }
+  }
+}

@@ -143,7 +143,7 @@ function openSupportTicket(svcName){
 async function submitSupportTicket(){
   var cat=$('#supportCat').value, desc=($('#supportDesc').value||'').trim();
   if(desc.length<8){toast('Describe el problema con al menos 8 caracteres');return;}
-  try{var _tref=await db.collection('requests').add({type:'ticket',status:'pending',uid:CUR_USER.uid,clientName:(PORTAL_DATA && PORTAL_DATA.name)||'Cliente',category:cat,description:desc,createdAt:Date.now()});notifyAdminRequest('Ticket de soporte',cat,'',_tref.id);closeS();toast('Ticket enviado a soporte');await loadClientReqs();renderClientPortal();}
+  try{var _tref=await db.collection('requests').add({type:'ticket',status:'pending',uid:CUR_USER.uid,clientName:(PORTAL_DATA && PORTAL_DATA.name)||'Cliente',category:cat,description:desc,createdAt:Date.now()});notifyAdminRequest('ticket','Ticket de soporte',cat,'',_tref.id);closeS();toast('Ticket enviado a soporte');await loadClientReqs();renderClientPortal();}
   catch(e){console.error(e);toast('No se pudo enviar el ticket; revisa permisos de Firebase');}
 }
 async function resolveTicket(id){
@@ -322,9 +322,9 @@ function renderClientPortal(){
               '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
                 '<a class="btn" target="_blank" rel="noopener" href="' + esc(invLink) + '">' + ic('group') + ' ' + (r.mode === 'extra' ? 'Activar mi miembro extra' : 'Abrir invitación') + '</a>' +
                 '<button type="button" class="btn g" onclick="copyTxt(decodeURIComponent(\'' + encArg(invLink) + '\'))">' + ic('content_copy') + ' Copiar enlace</button>' +
-                '<button type="button" class="btn g" onclick="sendMyInviteEmail(' + idx + ')">' + ic('mail') + ' Enviarme la invitación por correo</button>' +
+                '<button type="button" class="btn g" disabled aria-disabled="true" title="Solo el administrador puede enviar invitaciones por correo">' + ic('mail') + ' Envío por correo solo desde admin</button>' +
               '</div>' +
-              '<p class="cp-acc-note">El enlace es personal: no lo compartas. Si la plataforma dice que ya venció o ya se usó, pide uno nuevo con Reportar problema.</p>'
+              '<p class="cp-acc-note">El enlace es personal: no lo compartas. Por seguridad, el reenvío de invitaciones por correo solo lo hace el administrador; aquí puedes abrirlo o copiarlo. Si venció o ya se usó, pide uno nuevo con Reportar problema.</p>'
             : '<p class="cp-notice-msg">Tu acceso es por ' + accessModeLabel(r.mode).toLowerCase() + ', pero tu administrador aún no publica tu enlace de invitación. En cuanto actualice tu portal, aparecerá aquí.</p>';
         } else if (r.login || r.pw || r.pin) {
           var accRow = function(label, valHtml, btns){
@@ -675,7 +675,7 @@ async function submitPaymentReport(){
   button.disabled = true;
   try {
     var _pref = await db.collection('requests').add({ type: 'payment', status: 'pending', uid: CUR_USER.uid, clientName: PORTAL_DATA.name, amount: amt, method: method, reference: ref, createdAt: Date.now() });
-    notifyAdminRequest('Pago reportado por revisar', method || 'Transferencia', money(amt), _pref.id);
+    notifyAdminRequest('payment', 'Pago reportado por revisar', method || 'Transferencia SPEI', money(amt), _pref.id);
     closeS(); toast('Aviso enviado. Tu pago está en revisión.');
     await loadClientReqs();
     showClientPayments(true);
@@ -733,7 +733,7 @@ async function submitServiceReq(){
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdAtMs: Date.now()
     });
-    notifyAdminRequest('Solicitud de servicio', ctx.name, money(pr.totalSiguientePago) + ' en su próximo corte', _sref.id);
+    notifyAdminRequest('service_request', 'Solicitud de servicio', ctx.name, money(pr.totalSiguientePago), _sref.id);
     closeS();
     toast('Solicitud con prorrateo enviada al administrador');
     await loadClientSubReqs();
@@ -799,7 +799,7 @@ async function submitCancelSubscription(){
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       createdAtMs: Date.now()
     });
-    notifyAdminRequest('Solicitud de baja', ctx.row.svc, 'efectiva ' + ctx.effectiveDateText, _cref.id);
+    notifyAdminRequest('cancel_request', 'Solicitud de baja', ctx.row.svc, '', _cref.id);
     closeS();
     toast('Baja programada al corte (' + ctx.effectiveDateText + ')');
     await loadClientSubReqs();
