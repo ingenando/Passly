@@ -706,7 +706,8 @@ async function doActivate(){
     setLoginStage('Creando tu cuenta...');
     var cred = await auth.createUserWithEmailAndPassword(email, pass);
     var newUid = cred.user.uid;
-    await db.collection('portal').doc(newUid).set(Object.assign({}, stripPausedCredentials(inv.portalData || {}), { email: email, updatedAt: Date.now() }));
+    var safeInvitePortal = stripInviteCredentials(stripPausedCredentials(JSON.parse(JSON.stringify(inv.portalData || {}))));
+    await db.collection('portal').doc(newUid).set(Object.assign({}, safeInvitePortal, { email: email, updatedAt: Date.now() }));
     await db.collection('invites').doc(code).update({ used: true, usedBy: newUid, usedEmail: email, usedAt: Date.now(), portalData: firebase.firestore.FieldValue.delete() });
     LOGIN_ERR = '';
     toast('¡Cuenta activada con éxito!');
@@ -716,8 +717,8 @@ async function doActivate(){
        falla, queda pendiente en este dispositivo y se reintenta al
        entrar al portal (ver handleUserSession). */
     CUR_USER = cred.user;
-    var welcomeRows = stripPausedCredentials(JSON.parse(JSON.stringify(inv.portalData||{}))).rows;
-    var welcomeVars = clientMailVars((inv.portalData&&inv.portalData.name)||email, '', '', '', email,
+    var welcomeRows = safeInvitePortal.rows || [];
+    var welcomeVars = clientMailVars((safeInvitePortal && safeInvitePortal.name)||email, '', '', '', email,
       mailServicesList(welcomeRows), mailServicesRows(welcomeRows));
     try { localStorage.setItem('passly_pending_welcome', JSON.stringify({ uid:newUid, email:email, vars:welcomeVars })); } catch(e){}
     setLoginStage('Enviando correo de bienvenida...');
